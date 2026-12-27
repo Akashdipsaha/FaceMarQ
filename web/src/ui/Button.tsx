@@ -32,7 +32,7 @@ export function Button({ kind = 'secondary', size = 'md', icon, iconEnd, busy, t
   const cls = `btn${className ? ` ${className}` : ''}`
   if (to && !disabled)
     return (
-      <Link to={to} className={cls} data-kind={kind} data-size={size} viewTransition>
+      <Link to={to} className={cls} data-kind={kind} data-size={size}>
         {inner}
       </Link>
     )

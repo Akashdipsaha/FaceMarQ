@@ -47,3 +47,14 @@ web/src/modules/*        the pages of each area
 
 - No real names, numbers, addresses or company names in code, tests, comments or docs. Test data is made up; network addresses come from 192.0.2.0/24.
 - Comments explain why, not what. No unused code.
+
+## Glass and motion
+
+Screens are panes of frosted glass over one still sky. It must feel calm, so these rules are not a matter of taste:
+
+- Panes on the page: `.panel`, or `background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--r-3); box-shadow: var(--shadow-pane)`. No `backdrop-filter` there: the sky behind is smooth already, and dozens of blurred panes make scrolling stutter.
+- Things that float over moving content (menus, drawers, dialogs, sticky bars): `var(--glass-float)` with `backdrop-filter: var(--frost)`. The shared components do it.
+- Cells and headers that text slides underneath stay solid: `var(--surface)`. Fields: `var(--glass-field)`. Never a pane inside a pane; divide with a hairline and space.
+- Animate only `opacity` and `transform`, 120 to 260 ms, never `height`, `width`, `top` or a scale on text. No bouncing. Nothing moves in a loop except a spinner.
+- Nothing may jump. Reserve room for what comes later (images have sizes, messages have a line, numbers use `.num`). Live updates change values in place; new rows never push away what somebody is reading. Moving to another page waits for its first data (`web/src/app/router.tsx`), so load what the first look needs in parallel with `useApi`, not one after the other.
+- `FACEMARQ_USER=admin node tools/smooth.ts <address> [path]` measures it. Every page must be "calm".

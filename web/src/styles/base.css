@@ -10,6 +10,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+  html:has(.app) {
     scrollbar-gutter: stable;
   }
   body {
@@ -66,7 +68,9 @@
 
 @layer base {
   html {
-    background: var(--page);
+    /* the sky stays still while pages scroll over it */
+    background: var(--sky) fixed;
+    background-color: var(--page);
     color: var(--ink);
     font-family: var(--font);
     font-size: 15.5px;
@@ -158,26 +162,11 @@
     }
   }
 
-  /* moving between pages: the old page lifts away, the new one settles */
-  ::view-transition-group(root) {
-    animation-duration: 220ms;
-  }
-  ::view-transition-old(root) {
-    animation: vt-out 120ms var(--ease-in) both;
-  }
+  /* Moving between pages: one short cross-fade of the whole window. Nothing shifts, and what stays the same stands still. */
+  ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation: vt-in 260ms var(--ease) 40ms both;
-  }
-  @keyframes vt-out {
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes vt-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
+    animation-duration: 170ms;
+    animation-timing-function: ease;
   }
 }
 

@@ -13,7 +13,7 @@ export function Page({ title, lead, actions, children, back, wide }: { title: Re
       <header className="page-head">
         <div style={{ minWidth: 0 }}>
           {back && (
-            <NavLink to={back.to} className="link sm row" style={{ gap: 5, marginBottom: 4 }} viewTransition>
+            <NavLink to={back.to} className="link sm row" style={{ gap: 5, marginBottom: 4 }}>
               <Icon name="arrow-left" size={15} />
               {back.label}
             </NavLink>
@@ -80,7 +80,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
           {t.icon && <Icon name={t.icon} size={19} fill={t.value === value} />}
           {t.label}
           {t.count != null && <span className="tag num">{t.count.toLocaleString('en-IN')}</span>}
-          {t.value === value && <motion.span className="bar" layoutId={`tab-${id}`} transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+          {t.value === value && <motion.span className="bar" layoutId={`tab-${id}`} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }} />}
         </button>
       ))}
     </div>

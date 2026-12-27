@@ -1,0 +1,135 @@
+/* Import from SmartFace. */
+@layer pages {
+  .bridge-stats {
+    display: grid;
+    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .bridge-options {
+    display: grid;
+    gap: var(--s-4) var(--s-6);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  }
+  .bridge-options .switch {
+    align-items: flex-start;
+  }
+  .bridge-plan {
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
+  }
+  .bridge-plan li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .bridge-plan svg {
+    margin-top: 2px;
+    color: var(--ink-3);
+  }
+
+  /* ---------- progress ---------- */
+  .bridge-stages {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bridge-stages li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .bridge-stages li:first-child {
+    border-top: 0;
+  }
+  .bridge-stages li[data-state='Waiting'] {
+    color: var(--ink-3);
+  }
+  .bridge-stages li[data-state='Running'] b {
+    color: var(--ink);
+  }
+  .bridge-stages .meter {
+    grid-column: 2 / -1;
+  }
+
+  /* ---------- things to look at ---------- */
+  .bridge-note {
+    border-top: 1px solid var(--line);
+  }
+  .bridge-note:first-child {
+    border-top: 0;
+  }
+  .bridge-note summary {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto 16px;
+    gap: 12px;
+    align-items: center;
+    padding: 13px var(--s-5);
+    cursor: pointer;
+    list-style: none;
+  }
+  .bridge-note summary::-webkit-details-marker {
+    display: none;
+  }
+  .bridge-note summary:hover {
+    background: var(--hover);
+  }
+  .bridge-note summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .bridge-note summary > svg:last-child {
+    color: var(--ink-3);
+    transition: transform 0.16s;
+  }
+  .bridge-note[open] summary > svg:last-child {
+    transform: rotate(180deg);
+  }
+  .bridge-note .inside {
+    padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 34px);
+  }
+  .bridge-note .inside > p {
+    max-width: 72ch;
+    margin: 0 0 var(--s-3);
+    color: var(--ink-2);
+  }
+  .bridge-note ul {
+    max-height: 320px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md, 10px);
+  }
+  .bridge-note li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px var(--s-4);
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+  }
+  .bridge-note li:first-child {
+    border-top: 0;
+  }
+  .bridge-note li span {
+    color: var(--ink-3);
+  }
+  @media (max-width: 640px) {
+    .bridge-note summary {
+      padding-inline: var(--s-4);
+    }
+    .bridge-note .inside {
+      padding-inline: var(--s-4);
+    }
+  }
+}

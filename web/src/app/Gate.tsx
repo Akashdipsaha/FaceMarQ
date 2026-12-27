@@ -6,26 +6,20 @@ import { call, fieldError, useSend } from './api'
 function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="gate">
-      <aside className="gate-side">
+      <header className="gate-side">
         <div className="brand">
-          <Mark size={42} tone="white" />
-          <span style={{ fontWeight: 640 }}>FaceMarq</span>
+          <Logo size={44} />
         </div>
-        <div>
+        <div className="gate-words">
           <h2>Every face, every shift, on time.</h2>
           <p>Attendance from every gate and every unit, as it happens.</p>
         </div>
-        <span className="ring">
-          <Mark size={620} tone="white" />
-        </span>
-      </aside>
+      </header>
       <main className="gate-form">
-        <div>
-          <div className="phone-brand row" style={{ fontSize: 22, fontWeight: 640 }}>
-            <Logo size={40} />
-          </div>
-          {children}
-        </div>
+        <span className="gate-mark" aria-hidden>
+          <Mark size={680} />
+        </span>
+        <div className="gate-card">{children}</div>
       </main>
     </div>
   )

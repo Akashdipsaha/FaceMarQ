@@ -316,7 +316,7 @@ export function BarList({ rows, format = count, max, color = 'var(--series-1)' }
         return (
           <li key={r.key}>
             {r.to ? (
-              <Link to={r.to} viewTransition>
+              <Link to={r.to}>
                 {inner}
               </Link>
             ) : (

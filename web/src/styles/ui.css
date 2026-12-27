@@ -62,15 +62,15 @@
     border-radius: 10px;
   }
   .btn[data-kind='primary'] {
-    background: var(--brand);
+    background: linear-gradient(color-mix(in srgb, #fff 13%, var(--brand)), var(--brand));
     color: var(--on-brand);
-    box-shadow: var(--shadow-1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(0 32 80 / 0.24), 0 8px 18px -8px color-mix(in srgb, var(--brand) 62%, transparent);
   }
   .btn[data-kind='primary']:hover:not(:disabled) {
-    background: var(--brand-hover);
+    background: linear-gradient(color-mix(in srgb, #fff 6%, var(--brand-hover)), var(--brand-hover));
   }
   .btn[data-kind='secondary'] {
-    background: var(--surface);
+    background: var(--glass-field);
     border-color: var(--line-strong);
     box-shadow: var(--shadow-1);
   }
@@ -188,7 +188,7 @@
     width: 100%;
     min-height: var(--control);
     padding: 0 11px;
-    background: var(--surface);
+    background: var(--glass-field);
     border: 1px solid var(--line-strong);
     border-radius: var(--r-2);
     transition: border-color var(--t-1), box-shadow var(--t-1);
@@ -345,8 +345,8 @@
     display: inline-flex;
     padding: 3px;
     gap: 2px;
-    background: color-mix(in srgb, var(--line) 62%, var(--page));
-    border-radius: 9px;
+    background: var(--hover);
+    border-radius: 11px;
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
@@ -377,12 +377,12 @@
     position: absolute;
     inset: 0;
     background: var(--surface);
-    border-radius: 7px;
-    box-shadow: 0 1px 2px rgb(23 27 38 / 0.1);
+    border-radius: 8px;
+    box-shadow: var(--shadow-1);
     z-index: -1;
   }
   :root[data-theme='dark'] .seg .thumb {
-    background: #2a3140;
+    background: rgb(150 185 255 / 0.18);
   }
   .seg .n {
     font-size: 13px;
@@ -732,7 +732,8 @@
     gap: 6px;
     padding: 6px 6px 6px 16px;
     border-radius: 11px;
-    background: var(--invert);
+    background: color-mix(in srgb, var(--invert) 86%, transparent);
+    backdrop-filter: var(--frost);
     color: var(--on-invert);
     box-shadow: var(--shadow-3);
   }
@@ -752,8 +753,9 @@
 
   /* ---------- floating things ---------- */
   .pop {
-    background: var(--raised);
-    border: 1px solid var(--line);
+    background: var(--glass-float);
+    backdrop-filter: var(--frost);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-3);
     box-shadow: var(--shadow-2);
     color: var(--ink);
@@ -838,7 +840,9 @@
     width: min(var(--w, 560px), calc(100vw - 16px));
     display: flex;
     flex-direction: column;
-    background: var(--surface);
+    background: var(--glass-float);
+    backdrop-filter: var(--frost);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-4);
     box-shadow: var(--shadow-3);
     outline: 0;
@@ -874,7 +878,6 @@
     gap: 8px;
     padding: 12px 16px;
     border-top: 1px solid var(--line);
-    background: var(--surface);
   }
   .dialog {
     position: fixed;
@@ -886,7 +889,9 @@
     max-height: calc(100dvh - 48px);
     display: flex;
     flex-direction: column;
-    background: var(--surface);
+    background: var(--glass-float);
+    backdrop-filter: var(--frost);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-4);
     box-shadow: var(--shadow-3);
     outline: 0;
@@ -934,7 +939,8 @@
     max-width: 100%;
     padding: 9px 10px 10px 13px;
     border-radius: 10px;
-    background: var(--invert);
+    background: color-mix(in srgb, var(--invert) 86%, transparent);
+    backdrop-filter: var(--frost);
     color: var(--on-invert);
     font-weight: 480;
     box-shadow: var(--shadow-3);

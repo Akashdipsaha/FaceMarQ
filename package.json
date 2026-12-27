@@ -12,6 +12,7 @@
     "build": "vite build web",
     "check": "tsc -p web/tsconfig.json --noEmit",
     "icons": "node tools/icons.ts",
+    "logo": "node tools/logo.mjs",
     "types": "dotnet run --project src/FaceMarq.Server -- types web/src/api"
   },
   "dependencies": {

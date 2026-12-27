@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { AlertRow } from '@/api/platform'
 import { showDay, today } from '@/lib/dates'
@@ -21,11 +22,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const [slim, setSlim] = useState(localStorage.getItem('fm-rail') === 'slim')
   const [finding, setFinding] = useState(false)
   const [more, setMore] = useState(false)
-  const [unfolded, setUnfolded] = useState<Area | null>(null)
 
   const current = screens.find((s) => matches(s.path, here))?.area ?? null
+  // unfolded while rendering, not in an effect: the menu must open in the same frame as the page
+  const [fold, setFold] = useState<{ at: Area | null; open: Area | null }>({ at: current, open: current })
+  if (fold.at !== current) setFold({ at: current, open: current })
+  const unfolded = fold.open
   const shown = (Object.keys(areas) as Area[]).map((a) => ({ area: a, ...areas[a], pages: menuOf(a).filter((s) => me.can(...(s.needs ?? []))) })).filter((a) => a.pages.length && (a.area !== 'me' || me.employeeId != null))
-  useEffect(() => setUnfolded(current), [current])
   useEffect(() => setMore(false), [here])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -84,12 +87,12 @@ export function Shell({ children }: { children: ReactNode }) {
             return (
               <div key={a.area}>
                 {a.pages.length === 1 || slim ? (
-                  <NavLink to={`/${a.pages[0]!.path}`} className="rail-item" aria-current={on ? 'page' : undefined} title={slim ? a.title : undefined} viewTransition>
+                  <NavLink to={`/${a.pages[0]!.path}`} className="rail-item" aria-current={on ? 'page' : undefined} title={slim ? a.title : undefined}>
                     <Icon name={a.icon} fill={on} />
                     <span className="label">{a.title}</span>
                   </NavLink>
                 ) : (
-                  <button type="button" className="rail-item" data-open={on || undefined} aria-expanded={open} onClick={() => setUnfolded(open ? null : a.area)}>
+                  <button type="button" className="rail-item" data-open={on || undefined} aria-expanded={open} onClick={() => setFold({ at: current, open: open ? null : a.area })}>
                     <Icon name={a.icon} fill={on} />
                     <span className="label" style={{ textAlign: 'left' }}>
                       {a.title}
@@ -97,13 +100,17 @@ export function Shell({ children }: { children: ReactNode }) {
                     <Icon name="caret-right" size={14} className="caret" style={open ? { rotate: '90deg' } : undefined} />
                   </button>
                 )}
-                {open && (
+                {a.pages.length > 1 && !slim && (
+                  <div className="rail-fold" data-open={open} inert={!open}>
+                    <div>
                   <div className="rail-sub">
                     {a.pages.map((s) => (
-                      <NavLink key={s.path} to={`/${s.path}`} end={a.pages.some((o) => o !== s && o.path.startsWith(`${s.path}/`))} viewTransition>
+                      <NavLink key={s.path} to={`/${s.path}`} end={a.pages.some((o) => o !== s && o.path.startsWith(`${s.path}/`))}>
                         {s.title}
                       </NavLink>
                     ))}
+                  </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -116,7 +123,9 @@ export function Shell({ children }: { children: ReactNode }) {
             className="rail-item"
             onClick={() => {
               localStorage.setItem('fm-rail', slim ? 'wide' : 'slim')
-              setSlim(!slim)
+              const change = () => flushSync(() => setSlim(!slim))
+              if (document.startViewTransition) document.startViewTransition(change)
+              else change()
             }}
             aria-label={slim ? 'Widen the menu' : 'Narrow the menu'}
           >

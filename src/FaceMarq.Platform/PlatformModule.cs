@@ -226,7 +226,7 @@ namespace FaceMarq.Platform
             await scope.ServiceProvider.GetRequiredService<DayKeeper>().Rebuild(people, from, today, null, stop);
 
             var files = scope.ServiceProvider.GetRequiredService<Files>();
-            while (await db.StoredFiles.Where(f => f.DeleteAfter < today).Take(200).Select(f => f.Id).ToListAsync(stop) is { Count: > 0 } old)
+            while (await db.StoredFiles.Where(f => f.DeleteAfter < today).OrderBy(f => f.Id).Take(200).Select(f => f.Id).ToListAsync(stop) is { Count: > 0 } old)
             {
                 await db.Punches.Where(p => p.PhotoId != null && old.Contains(p.PhotoId.Value)).ExecuteUpdateAsync(s => s.SetProperty(p => p.PhotoId, (Guid?)null), stop);
                 await db.PunchIssues.Where(p => p.PhotoId != null && old.Contains(p.PhotoId.Value)).ExecuteUpdateAsync(s => s.SetProperty(p => p.PhotoId, (Guid?)null), stop);

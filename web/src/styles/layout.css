@@ -55,26 +55,27 @@
   /* ---------- application frame ---------- */
   .app {
     display: grid;
-    grid-template-columns: var(--rail-w, 236px) minmax(0, 1fr);
+    grid-template-columns: var(--rail-w, 252px) minmax(0, 1fr);
     min-height: 100dvh;
-    transition: grid-template-columns var(--t-3) var(--ease);
   }
   .app[data-rail='slim'] {
-    --rail-w: 60px;
+    --rail-w: 76px;
   }
 
   .rail {
     position: sticky;
-    top: 0;
-    height: 100dvh;
+    top: 12px;
+    height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    border-radius: var(--r-4);
     background: var(--rail);
+    box-shadow: var(--shadow-pane), var(--glass-shine);
     color: var(--rail-ink);
-    border-right: 1px solid var(--rail-line);
+    border: 1px solid var(--glass-line);
     display: flex;
     flex-direction: column;
     z-index: 30;
     overflow: hidden;
-    view-transition-name: rail;
   }
   .rail-brand {
     display: flex;
@@ -135,7 +136,7 @@
   .rail-item[aria-current='page'] {
     color: var(--brand-ink);
     background: var(--rail-active);
-    font-weight: 560;
+    box-shadow: var(--shadow-1);
   }
   .rail-item .count {
     font-size: 12.5px;
@@ -149,8 +150,22 @@
     background: var(--late-wash);
     color: var(--late-ink);
   }
+  .rail-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows var(--t-2) var(--ease), visibility var(--t-2);
+  }
+  .rail-fold[data-open='true'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .rail-fold > div {
+    min-height: 0;
+    overflow: hidden;
+  }
   .rail-sub {
-    margin: 1px 0 6px 20px;
+    margin: 2px 2px 8px 20px;
     padding-left: 11px;
     border-left: 1px solid var(--rail-line);
     display: grid;
@@ -174,13 +189,13 @@
   .rail-sub a[aria-current='page'] {
     color: var(--brand-ink);
     background: var(--rail-active);
-    font-weight: 560;
+    box-shadow: var(--shadow-1);
   }
   .rail-foot {
     padding: 10px;
     border-top: 1px solid var(--rail-line);
   }
-  .app[data-rail='slim'] :is(.rail-item .label, .rail-item .count, .rail-item .caret, .rail-sub, .rail-brand .word) {
+  .app[data-rail='slim'] :is(.rail-item .label, .rail-item .count, .rail-item .caret, .rail-fold, .rail-brand .word) {
     display: none;
   }
   .app[data-rail='slim'] .rail-item {
@@ -202,9 +217,17 @@
     gap: var(--s-3);
     height: 60px;
     padding: 0 var(--s-7);
-    background: color-mix(in srgb, var(--page) 90%, transparent);
-    backdrop-filter: blur(10px);
-    view-transition-name: topbar;
+  }
+  /* frost that thins out towards the bottom, so there is no edge for content to cross */
+  .topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -14px;
+    z-index: -1;
+    backdrop-filter: blur(16px) saturate(1.4);
+    background: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent), color-mix(in srgb, var(--page) 30%, transparent));
+    mask-image: linear-gradient(#000 62%, transparent);
+    pointer-events: none;
   }
   .page {
     width: 100%;
@@ -237,9 +260,10 @@
 
   /* ---------- panel ---------- */
   .panel {
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-3);
+    box-shadow: var(--shadow-pane);
     min-width: 0;
   }
   .panel.clip {
@@ -323,9 +347,9 @@
       grid-auto-columns: 1fr;
       height: calc(66px + env(safe-area-inset-bottom));
       padding: 6px 6px env(safe-area-inset-bottom);
-      background: var(--surface);
-      border-top: 1px solid var(--line);
-      view-transition-name: tabbar;
+      background: var(--glass-float);
+      backdrop-filter: var(--frost);
+      border-top: 1px solid var(--glass-line);
     }
     .tabbar a,
     .tabbar button {

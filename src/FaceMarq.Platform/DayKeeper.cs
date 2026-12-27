@@ -19,7 +19,7 @@ public sealed class DayKeeper(Db db, Clock clock, Settings settings)
         if (to > clock.Today) to = clock.Today;
         if (from > to || employees.Count == 0) return;
         var shifts = (await db.Shifts.AsNoTracking().ToListAsync(cancel)).ToDictionary(s => s.Id, s => s.ToTimes());
-        var groups = (await db.AutoGroups.AsNoTracking().Include(g => g.Windows).Include(g => g.Shifts).ToListAsync(cancel)).ToDictionary(g => g.Id, g => g.ToAutoShifts());
+        var groups = (await db.AutoGroups.AsNoTracking().Include(g => g.Windows).Include(g => g.Shifts).AsSplitQuery().ToListAsync(cancel)).ToDictionary(g => g.Id, g => g.ToAutoShifts());
         var holidays = (await db.HolidayGroups.AsNoTracking().SelectMany(g => g.Holidays, (g, h) => new { g.Id, h.Date }).Where(x => x.Date >= from.AddDays(-1) && x.Date <= to.AddDays(2)).ToListAsync(cancel)).Select(x => (x.Id, x.Date)).ToHashSet();
         var calendars = await db.Units.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.HolidayGroupId, cancel);
         var slabs = (await db.OvertimeRanges.AsNoTracking().OrderBy(o => o.FromMinutes).ToListAsync(cancel)).Select(o => new OvertimeSlab(o.FromMinutes, o.ToMinutes, o.Counts)).ToList();

@@ -54,7 +54,7 @@ public static class Start
     public static void ForwardTo(WebApplication app, string web)
     {
         var client = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new Uri(web) };
-        app.MapFallback(async http =>
+        app.MapFallback("{**path}", async http =>
         {
             using var ask = new HttpRequestMessage(HttpMethod.Get, http.Request.Path + http.Request.QueryString);
             if (http.Request.Headers.Accept.ToString() is { Length: > 0 } accept) ask.Headers.TryAddWithoutValidation("Accept", accept);

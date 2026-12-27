@@ -213,7 +213,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.value === value && <motion.span layoutId={`seg-${id}`} className="thumb" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+          {o.value === value && <motion.span layoutId={`seg-${id}`} className="thumb" transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }} />}
           {o.icon && <Icon name={o.icon} size={18} fill={o.value === value} />}
           {o.label}
           {o.count != null && <span className="n num">{o.count.toLocaleString('en-IN')}</span>}

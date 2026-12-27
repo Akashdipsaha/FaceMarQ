@@ -3,67 +3,86 @@
   .gate {
     min-height: 100dvh;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    background: var(--surface);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  body:has(> #root > .gate) {
+    overflow-x: clip;
   }
   .gate-side {
-    position: relative;
-    overflow: hidden;
-    background: #002f70;
-    color: #fff;
     padding: var(--s-9);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
   }
-  .gate-side .ring {
-    position: absolute;
-    right: -140px;
-    bottom: -120px;
-    opacity: 0.13;
-    pointer-events: none;
-  }
-  .gate-side .brand {
+  .gate .brand {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 22px;
+    font-size: 24px;
+    font-weight: 640;
+    letter-spacing: -0.01em;
   }
-  .gate-side h2 {
-    font-size: clamp(28px, 3vw, 42px);
-    line-height: 1.12;
-    font-weight: 560;
-    letter-spacing: -0.015em;
-    max-width: 14ch;
-    color: #fff;
+  .gate-words {
+    align-self: center;
   }
-  .gate-side p {
-    color: #c3d5ee;
-    max-width: 44ch;
-    margin-top: var(--s-4);
-    font-size: 16.5px;
+  .gate-words h2 {
+    font-size: clamp(34px, 4vw, 56px);
+    line-height: 1.04;
+    font-weight: 620;
+    letter-spacing: -0.022em;
+    max-width: 11ch;
+  }
+  .gate-words p {
+    color: var(--ink-2);
+    max-width: 36ch;
+    margin-top: var(--s-5);
+    font-size: 18px;
   }
   .gate-form {
+    position: relative;
     display: grid;
     place-items: center;
     padding: var(--s-7) var(--s-5);
   }
-  .gate-form > div {
-    width: min(100%, 372px);
+  /* the mark stands behind the pane, so the glass has something to frost */
+  .gate-mark {
+    position: absolute;
+    translate: 70px -40px;
+    opacity: 0.2;
+    pointer-events: none;
   }
-  .gate-form .phone-brand {
-    display: none;
+  .gate-card {
+    position: relative;
+    width: min(100%, 440px);
+    padding: 36px 36px 38px;
+    background: color-mix(in srgb, var(--glass-float) 86%, transparent);
+    backdrop-filter: blur(30px) saturate(1.5);
+    border: 1px solid var(--glass-line);
+    border-radius: 28px;
+    box-shadow: var(--shadow-3), var(--glass-shine);
   }
   @media (max-width: 860px) {
     .gate {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
     }
     .gate-side {
+      padding: var(--s-6) var(--s-5) 0;
+    }
+    .gate-words {
       display: none;
     }
-    .gate-form .phone-brand {
-      display: block;
-      margin-bottom: var(--s-6);
+    .gate-form {
+      overflow: clip;
+      align-items: start;
+      padding-top: var(--s-7);
+    }
+    .gate-mark {
+      translate: 60px 120px;
+    }
+    .gate-card {
+      padding: 26px 22px 28px;
     }
   }
   .search-button {
@@ -73,9 +92,10 @@
     height: 38px;
     width: min(100%, 380px);
     padding: 0 10px 0 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-2);
-    background: var(--surface);
+    background: var(--glass-field);
+    box-shadow: var(--shadow-1);
     color: var(--ink-3);
     transition: border-color var(--t-1);
   }

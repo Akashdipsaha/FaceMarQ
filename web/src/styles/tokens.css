@@ -1,11 +1,14 @@
 /*
   FaceMarq design tokens.
 
-  Quiet by design: neutral surfaces, hairline borders, the deep blue of the logo as the one accent. Colour is kept for
+  Glass by design, quiet by nature: panes of frosted light over one still sky, and the blue of the logo as the accent. Colour is kept for
   meaning, so an attendance state is the most colourful thing on any screen:
     ok = present, late = came late, absent, away = weekly off or not expected,
     leave, holiday, half = half day, miss = a punch is missing.
   A state never appears without a word, letter or icon beside its colour.
+  --glass is for panes that lie on the sky; it needs no blur, because the sky is smooth already. --glass-float is for
+  everything that has content moving behind it, always together with --frost. --surface stays solid: use it where text
+  slides underneath, as in sticky cells.
   Series and state colours were checked for colour-blind separation and contrast in both themes.
 */
 @layer reset, tokens, base, layout, ui, pages, utilities;
@@ -25,13 +28,13 @@
     --blue-800: #002a63;
     --blue-900: #00204b;
 
-    --page: #f6f7f9;
-    --surface: #ffffff;
-    --sunken: #fafbfc;
+    --page: #eaf0f9;
+    --surface: #fbfdff;
+    --sunken: rgb(239 245 253 / 0.72);
     --raised: #ffffff;
-    --hover: #f1f3f7;
-    --line: #e6e9ef;
-    --line-strong: #cfd4df;
+    --hover: rgb(0 62 145 / 0.055);
+    --line: rgb(32 62 112 / 0.11);
+    --line-strong: rgb(32 62 112 / 0.23);
     --ink: #171b26;
     --ink-2: #4b5365;
     --ink-3: #656d80;
@@ -40,6 +43,10 @@
     --logo-blue: #003e91;
     --logo-green: #00bc7e;
     --logo-green-ink: #00845a;
+    --logo-blue-1: #1767d8;
+    --logo-blue-2: #062f7a;
+    --logo-green-1: #3fdcaa;
+    --logo-green-2: #009e70;
     --brand: var(--blue-600);
     --brand-hover: var(--blue-700);
     --brand-ink: var(--blue-600);
@@ -48,12 +55,22 @@
     --on-brand: #ffffff;
     --focus: var(--blue-400);
 
-    --rail: #fbfcfd;
+    --sky:
+      radial-gradient(60vw 55vw at 6% -8%, #cfe2ff 0, transparent 68%), radial-gradient(48vw 46vw at 98% 4%, #cdf3e6 0, transparent 66%),
+      radial-gradient(56vw 52vw at 82% 104%, #d3defc 0, transparent 68%), radial-gradient(46vw 40vw at 18% 108%, #d9f1f7 0, transparent 68%), linear-gradient(#edf2fa, #edf2fa);
+    --glass: rgb(255 255 255 / 0.66);
+    --glass-field: rgb(255 255 255 / 0.74);
+    --glass-float: rgb(250 252 255 / 0.8);
+    --glass-line: rgb(255 255 255 / 0.85);
+    --glass-shine: inset 0 1px 0 rgb(255 255 255 / 0.9);
+    --frost: blur(22px) saturate(1.7);
+
+    --rail: rgb(255 255 255 / 0.56);
     --rail-ink: #4b5365;
     --rail-ink-strong: #171b26;
-    --rail-hover: #f1f3f7;
-    --rail-active: #e6eef8;
-    --rail-line: #e6e9ef;
+    --rail-hover: rgb(0 62 145 / 0.06);
+    --rail-active: rgb(255 255 255 / 0.92);
+    --rail-line: rgb(32 62 112 / 0.11);
 
     /* inverted surface: selection bar, toasts, tips */
     --invert: #1c2130;
@@ -88,10 +105,11 @@
     --heat-4: #2c62ae;
     --heat-5: #00347b;
 
-    --shadow-1: 0 1px 2px rgb(23 27 38 / 0.05);
-    --shadow-2: 0 1px 3px rgb(23 27 38 / 0.06), 0 8px 24px rgb(23 27 38 / 0.09);
-    --shadow-3: 0 2px 8px rgb(23 27 38 / 0.08), 0 20px 56px rgb(23 27 38 / 0.18);
-    --scrim: rgb(23 27 38 / 0.34);
+    --shadow-1: 0 1px 2px rgb(16 42 92 / 0.07);
+    --shadow-pane: 0 1px 2px rgb(16 42 92 / 0.04), 0 10px 30px -12px rgb(16 42 92 / 0.14);
+    --shadow-2: 0 2px 6px rgb(16 42 92 / 0.07), 0 14px 36px -6px rgb(16 42 92 / 0.18);
+    --shadow-3: 0 4px 14px rgb(16 42 92 / 0.1), 0 30px 80px -10px rgb(16 42 92 / 0.32);
+    --scrim: rgb(18 36 74 / 0.26);
 
     --font: 'Anek Latin Variable', 'Anek Bangla Variable', 'Anek Devanagari Variable', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
@@ -107,10 +125,10 @@
     --s-9: 56px;
     --s-10: 72px;
 
-    --r-1: 5px;
-    --r-2: 8px;
-    --r-3: 12px;
-    --r-4: 14px;
+    --r-1: 6px;
+    --r-2: 10px;
+    --r-3: 18px;
+    --r-4: 22px;
     --r-full: 999px;
 
     --control: 38px;
@@ -136,13 +154,13 @@
   :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --page: #0f1218;
-    --surface: #161a22;
-    --sunken: #12161d;
-    --raised: #1c212b;
-    --hover: #1f2530;
-    --line: #262c38;
-    --line-strong: #3a4252;
+    --page: #0b1120;
+    --surface: #151d2d;
+    --sunken: rgb(8 14 27 / 0.42);
+    --raised: #1b2436;
+    --hover: rgb(160 195 255 / 0.075);
+    --line: rgb(165 195 255 / 0.11);
+    --line-strong: rgb(165 195 255 / 0.24);
     --ink: #e9ebf1;
     --ink-2: #aab1c0;
     --ink-3: #8b94a7;
@@ -151,6 +169,10 @@
     --logo-blue: #8fb4f2;
     --logo-green: #2fd39a;
     --logo-green-ink: #2fd39a;
+    --logo-blue-1: #7ab6ff;
+    --logo-blue-2: #3474e4;
+    --logo-green-1: #5ff0c0;
+    --logo-green-2: #12b886;
     --brand: #2f6bc4;
     --brand-hover: #3a78d2;
     --brand-ink: #93b8f0;
@@ -158,12 +180,21 @@
     --brand-line: #2b4a78;
     --focus: #6c9be0;
 
-    --rail: #12161d;
+    --sky:
+      radial-gradient(60vw 55vw at 6% -8%, #14316a 0, transparent 68%), radial-gradient(48vw 46vw at 98% 2%, #0c3b41 0, transparent 66%),
+      radial-gradient(56vw 52vw at 84% 106%, #1c2657 0, transparent 68%), linear-gradient(#0b1120, #0b1120);
+    --glass: rgb(27 37 58 / 0.62);
+    --glass-field: rgb(12 19 34 / 0.5);
+    --glass-float: rgb(24 33 52 / 0.84);
+    --glass-line: rgb(165 195 255 / 0.13);
+    --glass-shine: inset 0 1px 0 rgb(200 220 255 / 0.09);
+
+    --rail: rgb(22 31 50 / 0.55);
     --rail-ink: #aab1c0;
     --rail-ink-strong: #ffffff;
-    --rail-hover: #1b202a;
-    --rail-active: #1b293e;
-    --rail-line: #232935;
+    --rail-hover: rgb(160 195 255 / 0.08);
+    --rail-active: rgb(110 160 255 / 0.17);
+    --rail-line: rgb(165 195 255 / 0.11);
 
     --invert: #2a3140;
     --on-invert: #f3f5fa;
@@ -196,9 +227,23 @@
     --heat-5: #a9c8f5;
 
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-pane: 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -12px rgb(0 0 0 / 0.45);
     --shadow-2: 0 1px 3px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.36);
     --shadow-3: 0 2px 8px rgb(0 0 0 / 0.36), 0 20px 56px rgb(0 0 0 / 0.5);
     --scrim: rgb(4 6 10 / 0.6);
+  }
+
+  /* people who ask their device for less transparency, and screens with forced contrast, get solid panes */
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root,
+    :root[data-theme] {
+      --sky: linear-gradient(var(--page), var(--page));
+      --glass: var(--surface);
+      --glass-field: var(--surface);
+      --glass-float: var(--raised);
+      --rail: var(--surface);
+      --frost: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

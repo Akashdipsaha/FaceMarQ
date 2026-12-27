@@ -56,7 +56,7 @@ export function Popover({ trigger, children, placement = 'bottom-start', classNa
         },
       } as object)}
       {open && (
-        <motion.div ref={pop} popover="auto" className={`pop ${className}`} initial={{ opacity: 0, scale: 0.97, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.14, ease: [0.2, 0.8, 0.2, 1] }}>
+        <motion.div ref={pop} popover="auto" className={`pop ${className}`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.14, ease: [0.2, 0.8, 0.2, 1] }}>
           {typeof children === 'function' ? children(() => pop.current?.hidePopover?.()) : children}
         </motion.div>
       )}
@@ -177,10 +177,10 @@ function Sheet({ kind, open, onClose, title, sub, lead, children, footer, width,
           <motion.div
             className={kind}
             style={{ '--w': width ? `${width}px` : undefined } as React.CSSProperties}
-            initial={kind === 'drawer' ? { x: 60, opacity: 0 } : { y: 14, scale: 0.97, opacity: 0 }}
-            animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-            exit={kind === 'drawer' ? { x: 40, opacity: 0, transition: { duration: 0.16 } } : { scale: 0.98, opacity: 0, transition: { duration: 0.13 } }}
-            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+            initial={kind === 'drawer' ? { x: 48, opacity: 0 } : { y: 12, opacity: 0 }}
+            animate={{ x: 0, y: 0, opacity: 1 }}
+            exit={kind === 'drawer' ? { x: 40, opacity: 0, transition: { duration: 0.16 } } : { y: 6, opacity: 0, transition: { duration: 0.13 } }}
+            transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
           >
             {onSubmit ? (
               <form
@@ -347,7 +347,7 @@ export function ToastHost() {
     <div ref={box} popover="manual" className="toasts" role="status" aria-live="polite" style={{ background: 'none', border: 0, inset: 'auto auto 24px 50%', overflow: 'visible' }}>
       <AnimatePresence initial={false}>
         {list.map((t) => (
-          <motion.div key={t.id} layout className="toast" initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: 'spring', stiffness: 480, damping: 34 }}>
+          <motion.div key={t.id} layout="position" className="toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}>
             <Icon name={t.tone === 'ok' ? 'check-circle' : t.tone === 'absent' ? 'warning-circle' : 'info'} size={21} fill data-tone={t.tone} />
             <span className="grow">{t.text}</span>
             {t.action && (
