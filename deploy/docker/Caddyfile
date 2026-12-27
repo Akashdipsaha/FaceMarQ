@@ -1,0 +1,6 @@
+{$FACEMARQ_HOST} {
+	{$FACEMARQ_TLS}
+	reverse_proxy server:5080 {
+		flush_interval -1
+	}
+}
