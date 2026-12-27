@@ -1,0 +1,209 @@
+/* The day on one line, and one person's day as a strip. */
+@layer ui {
+  :root {
+    --flow-out: #8a93a7;
+    --night: #eef0f5;
+    --dawn: #f8f4ee;
+    --noon: #ffffff;
+  }
+  :root[data-theme='dark'] {
+    --flow-out: #6f7a90;
+    --night: #11151c;
+    --dawn: #1f1d22;
+    --noon: #1a202c;
+  }
+  .flow {
+    padding: 18px 20px 16px;
+    display: grid;
+    gap: 14px;
+  }
+  .flow-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px 32px;
+  }
+  .flow-headline {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .flow-headline strong {
+    font-size: 48px;
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 0.95;
+    padding-top: 0.08em;
+  }
+  .flow-headline div {
+    display: grid;
+    line-height: 1.32;
+  }
+  .flow-headline b {
+    font-size: 16px;
+    font-weight: 580;
+  }
+  .flow-headline div span {
+    color: var(--ink-3);
+    font-size: 14.5px;
+  }
+  .flow-figures {
+    display: flex;
+    flex-wrap: wrap;
+    margin-right: -10px;
+  }
+  .flow-figures > * {
+    display: grid;
+    gap: 1px;
+    padding: 6px 16px 4px;
+    line-height: 1.2;
+    position: relative;
+    border-radius: var(--r-2);
+    transition: background var(--t-1);
+  }
+  .flow-figures > *:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    left: -0.5px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: var(--line);
+  }
+  .flow-figures > button:hover {
+    background: var(--hover);
+  }
+  .flow-figures b {
+    font-size: 20px;
+    font-weight: 580;
+  }
+  .flow-figures span span {
+    display: inline;
+  }
+  .flow-figures > * > span {
+    font-size: 14px;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .flow-plot {
+    position: relative;
+    outline-offset: 6px;
+    touch-action: pan-y;
+  }
+  .flow-plot svg {
+    position: relative;
+    overflow: visible;
+  }
+  .flow-light {
+    position: absolute;
+    inset: 0 0 auto;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: linear-gradient(90deg, var(--night) 0 17%, var(--dawn) 25%, var(--noon) 34% 66%, var(--dawn) 75%, var(--night) 84%);
+  }
+  .flow-hour,
+  .flow-shift {
+    fill: var(--ink-3);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .flow-shift {
+    fill: var(--ink-2);
+  }
+  .flow-now {
+    position: absolute;
+    top: 5px;
+    translate: -50% 0;
+    padding: 0 6px 1px;
+    border-radius: 5px;
+    background: var(--invert);
+    color: var(--on-invert);
+    font-size: 12.5px;
+    font-weight: 520;
+    line-height: 17px;
+  }
+  .grow-bar {
+    transition: y 0.5s var(--ease), height 0.5s var(--ease);
+  }
+  @media (max-width: 720px) {
+    .flow {
+      padding: 16px 14px 14px;
+    }
+    .flow-figures {
+      width: 100%;
+      margin: 0 -10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+    }
+    .flow-figures > * {
+      padding: 6px 10px 4px;
+    }
+    .flow-figures > *::before {
+      display: none;
+    }
+  }
+
+  .strip {
+    display: grid;
+    gap: 5px;
+    min-width: 120px;
+  }
+  .strip-track {
+    position: relative;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--hover);
+  }
+  .strip[data-compact='true'] .strip-track {
+    height: 12px;
+    border-radius: 4px;
+  }
+  .strip-shift {
+    position: absolute;
+    inset: 0 auto;
+    border-radius: inherit;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+  }
+  .strip-span {
+    position: absolute;
+    inset: 7px auto;
+    border-radius: 2px;
+    min-width: 2px;
+  }
+  .strip[data-compact='true'] .strip-span {
+    inset: 4px auto;
+  }
+  .strip-punch {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+  .strip-punch[data-manual='true'] {
+    background: repeating-linear-gradient(to bottom, var(--ink) 0 3px, transparent 3px 5px);
+  }
+  .strip-now {
+    position: absolute;
+    inset: -4px auto;
+    width: 0;
+    border-left: 1px dashed var(--brand);
+  }
+  .strip-hours {
+    position: relative;
+    height: 17px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .strip-hours span {
+    position: absolute;
+    translate: -50% 0;
+  }
+}

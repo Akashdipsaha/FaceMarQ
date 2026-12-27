@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FaceMarq.Core/FaceMarq.Core.csproj" />
+    <Project Path="src/FaceMarq.Data/FaceMarq.Data.csproj" />
+    <Project Path="src/FaceMarq.Platform/FaceMarq.Platform.csproj" />
+    <Project Path="src/FaceMarq.Server/FaceMarq.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FaceMarq.Tests/FaceMarq.Tests.csproj" />
+  </Folder>
+</Solution>

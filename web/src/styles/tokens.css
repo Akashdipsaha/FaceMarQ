@@ -1,0 +1,211 @@
+/*
+  FaceMarq design tokens.
+
+  Quiet by design: neutral surfaces, hairline borders, the deep blue of the logo as the one accent. Colour is kept for
+  meaning, so an attendance state is the most colourful thing on any screen:
+    ok = present, late = came late, absent, away = weekly off or not expected,
+    leave, holiday, half = half day, miss = a punch is missing.
+  A state never appears without a word, letter or icon beside its colour.
+  Series and state colours were checked for colour-blind separation and contrast in both themes.
+*/
+@layer reset, tokens, base, layout, ui, pages, utilities;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    --blue-50: #eef4fb;
+    --blue-100: #dde8f6;
+    --blue-200: #bdd1ec;
+    --blue-300: #93b2de;
+    --blue-400: #5b86c6;
+    --blue-500: #2c62ae;
+    --blue-600: #003e91;
+    --blue-700: #00347b;
+    --blue-800: #002a63;
+    --blue-900: #00204b;
+
+    --page: #f6f7f9;
+    --surface: #ffffff;
+    --sunken: #fafbfc;
+    --raised: #ffffff;
+    --hover: #f1f3f7;
+    --line: #e6e9ef;
+    --line-strong: #cfd4df;
+    --ink: #171b26;
+    --ink-2: #4b5365;
+    --ink-3: #656d80;
+    --ink-disabled: #a6adbc;
+
+    --logo-blue: #003e91;
+    --logo-green: #00bc7e;
+    --logo-green-ink: #00845a;
+    --brand: var(--blue-600);
+    --brand-hover: var(--blue-700);
+    --brand-ink: var(--blue-600);
+    --brand-wash: var(--blue-50);
+    --brand-line: var(--blue-200);
+    --on-brand: #ffffff;
+    --focus: var(--blue-400);
+
+    --rail: #fbfcfd;
+    --rail-ink: #4b5365;
+    --rail-ink-strong: #171b26;
+    --rail-hover: #f1f3f7;
+    --rail-active: #e6eef8;
+    --rail-line: #e6e9ef;
+
+    /* inverted surface: selection bar, toasts, tips */
+    --invert: #1c2130;
+    --on-invert: #f3f5fa;
+
+    /* mark = fill for bars and dots, wash = tinted background, ink = text on the wash */
+    --ok: #177a4c;       --ok-wash: #e8f4ee;       --ok-ink: #17694a;
+    --late: #cc8606;     --late-wash: #fbf1dc;     --late-ink: #7d4e06;
+    --absent: #bf2f4f;   --absent-wash: #faeaee;   --absent-ink: #9c2541;
+    --away: #a9b0c0;     --away-wash: #eff1f5;     --away-ink: #4b5365;
+    --leave: #7257c7;    --leave-wash: #f0ecfa;    --leave-ink: #5a43a6;
+    --holiday: #2f7fae;  --holiday-wash: #e6f1f8;  --holiday-ink: #1f5f86;
+    --half: #17857d;     --half-wash: #e3f3f1;     --half-ink: #156a64;
+    --miss: #c5602a;     --miss-wash: #fbece3;     --miss-ink: #93431a;
+
+    --danger: #b52a49;
+    --danger-hover: #9c2541;
+
+    /* chart series, in fixed order; never reorder or extend */
+    --series-1: #1f5bb0;
+    --series-2: #cf7420;
+    --series-3: #169a8b;
+    --series-4: #9a7412;
+    --series-5: #8a63d0;
+    --series-6: #cd6194;
+    --grid: #edeff4;
+    --axis: #c9cedb;
+    --heat-0: #f1f3f7;
+    --heat-1: #d8e4f4;
+    --heat-2: #adc5e6;
+    --heat-3: #759bd0;
+    --heat-4: #2c62ae;
+    --heat-5: #00347b;
+
+    --shadow-1: 0 1px 2px rgb(23 27 38 / 0.05);
+    --shadow-2: 0 1px 3px rgb(23 27 38 / 0.06), 0 8px 24px rgb(23 27 38 / 0.09);
+    --shadow-3: 0 2px 8px rgb(23 27 38 / 0.08), 0 20px 56px rgb(23 27 38 / 0.18);
+    --scrim: rgb(23 27 38 / 0.34);
+
+    --font: 'Anek Latin Variable', 'Anek Bangla Variable', 'Anek Devanagari Variable', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+    --s-1: 4px;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 20px;
+    --s-6: 24px;
+    --s-7: 32px;
+    --s-8: 40px;
+    --s-9: 56px;
+    --s-10: 72px;
+
+    --r-1: 5px;
+    --r-2: 8px;
+    --r-3: 12px;
+    --r-4: 14px;
+    --r-full: 999px;
+
+    --control: 38px;
+    --control-sm: 32px;
+    --row: 48px;
+
+    --ease: cubic-bezier(0.25, 0.7, 0.25, 1);
+    --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+    --t-1: 110ms;
+    --t-2: 180ms;
+    --t-3: 280ms;
+  }
+
+  /* fingers need bigger targets than a mouse does */
+  @media (pointer: coarse) {
+    :root {
+      --control: 44px;
+      --control-sm: 38px;
+      --row: 54px;
+    }
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --page: #0f1218;
+    --surface: #161a22;
+    --sunken: #12161d;
+    --raised: #1c212b;
+    --hover: #1f2530;
+    --line: #262c38;
+    --line-strong: #3a4252;
+    --ink: #e9ebf1;
+    --ink-2: #aab1c0;
+    --ink-3: #8b94a7;
+    --ink-disabled: #596173;
+
+    --logo-blue: #8fb4f2;
+    --logo-green: #2fd39a;
+    --logo-green-ink: #2fd39a;
+    --brand: #2f6bc4;
+    --brand-hover: #3a78d2;
+    --brand-ink: #93b8f0;
+    --brand-wash: #17263e;
+    --brand-line: #2b4a78;
+    --focus: #6c9be0;
+
+    --rail: #12161d;
+    --rail-ink: #aab1c0;
+    --rail-ink-strong: #ffffff;
+    --rail-hover: #1b202a;
+    --rail-active: #1b293e;
+    --rail-line: #232935;
+
+    --invert: #2a3140;
+    --on-invert: #f3f5fa;
+
+    --ok: #2f9468;       --ok-wash: #17302a;       --ok-ink: #86cfab;
+    --late: #c98f2c;     --late-wash: #352b18;     --late-ink: #e9c07a;
+    --absent: #d65876;   --absent-wash: #3a1e29;   --absent-ink: #f0a0b1;
+    --away: #596173;     --away-wash: #232935;     --away-ink: #aab1c0;
+    --leave: #9a80ea;    --leave-wash: #2a2541;    --leave-ink: #c0b0ee;
+    --holiday: #4a9cc9;  --holiday-wash: #172d3d;  --holiday-ink: #93c4e2;
+    --half: #2ea399;     --half-wash: #173130;     --half-ink: #86cfc8;
+    --miss: #d97c48;     --miss-wash: #38261d;     --miss-ink: #edae8a;
+
+    --danger: #c03d5b;
+    --danger-hover: #cf4a68;
+
+    --series-1: #5b8fe0;
+    --series-2: #d57f34;
+    --series-3: #25a596;
+    --series-4: #a88a2c;
+    --series-5: #9b7de8;
+    --series-6: #e0708f;
+    --grid: #222834;
+    --axis: #3a4252;
+    --heat-0: #1b202a;
+    --heat-1: #1b2c46;
+    --heat-2: #23436f;
+    --heat-3: #2f66ab;
+    --heat-4: #5b8fe0;
+    --heat-5: #a9c8f5;
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-2: 0 1px 3px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.36);
+    --shadow-3: 0 2px 8px rgb(0 0 0 / 0.36), 0 20px 56px rgb(0 0 0 / 0.5);
+    --scrim: rgb(4 6 10 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --t-1: 1ms;
+      --t-2: 1ms;
+      --t-3: 1ms;
+    }
+  }
+}

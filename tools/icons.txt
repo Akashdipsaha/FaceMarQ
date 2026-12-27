@@ -1,0 +1,26 @@
+address-book airplane-takeoff alarm archive arrow-bend-up-left arrow-clockwise arrow-counter-clockwise arrow-down arrow-left
+arrow-right arrow-square-out arrow-up arrows-clockwise arrows-down-up arrows-left-right arrows-out arrows-in
+bank bell bell-ringing bell-slash briefcase broadcast buildings bug
+calendar calendar-blank calendar-check calendar-dots calendar-plus calendar-star calendar-x camera camera-rotate camera-slash caret-double-left caret-double-right caret-down
+caret-left caret-right caret-up caret-up-down chart-bar chart-bar-horizontal chart-line-up check check-circle check-square circle
+clipboard-text clock clock-clockwise clock-counter-clockwise clock-countdown cloud-slash code coffee columns command confetti copy
+credit-card currency-inr database desktop device-mobile device-tablet dots-six-vertical dots-three dots-three-vertical download-simple
+envelope eraser export eye eye-slash
+face-mask factory file-arrow-down file-arrow-up file-csv file-pdf file-text file-xls files fingerprint first-aid-kit flag flow-arrow folder-open funnel
+gauge gear gear-six globe globe-hemisphere-east graduation-cap grid-four
+hand-palm hand-waving hard-drives hard-hat heartbeat hourglass hourglass-medium house
+identification-badge identification-card image info
+key keyboard
+layout lifebuoy lightning link link-break list list-bullets list-checks lock lock-key lock-open
+magnifying-glass map-pin map-trifold mask-happy medal megaphone minus minus-circle monitor moon moon-stars
+note notebook number-circle-one
+paper-plane-tilt path pause pencil-simple percent person phone play plug plugs plugs-connected plus plus-circle power printer prohibit prohibit-inset pulse push-pin
+question
+receipt repeat robot rows
+scan scan-smiley scales seal-check shield-check shield-warning shuffle sidebar-simple sign-in sign-out siren sliders-horizontal smiley sort-ascending sort-descending sparkle spinner-gap
+squares-four stack star stop storefront suitcase-rolling sun sun-horizon swap syringe
+table tag target terminal terminal-window text-aa thermometer-simple thumbs-down thumbs-up timer trash tray tree-structure trend-down trend-up
+umbrella upload-simple user user-check user-circle user-circle-check user-circle-minus user-circle-plus user-focus user-gear user-list user-minus user-plus user-square user-switch users users-four users-three
+video-camera video-camera-slash
+wallet warning warning-circle warning-octagon watch wifi-high wifi-slash wrench
+x x-circle x-square

@@ -1,0 +1,29 @@
+# Built or downloaded
+node_modules/
+dist/
+.artifacts/
+bin/
+obj/
+.cache/
+nuget.config
+
+# People's data, keys and backups never belong in source control
+data/
+backups/
+*.db
+*.db-*
+*.pfx
+*.pem
+*.key
+certs/
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# This computer only
+*.log
+*.user
+.vs/
+.idea/
+.claude/settings.local.json

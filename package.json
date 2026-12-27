@@ -1,0 +1,40 @@
+{
+  "name": "facemarq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FaceMarq: face attendance for multi-unit factories. Web console, face terminal and terminal link.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite web",
+    "build": "vite build web",
+    "check": "tsc -p web/tsconfig.json --noEmit",
+    "icons": "node tools/icons.ts",
+    "types": "dotnet run --project src/FaceMarq.Server -- types web/src/api"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-bangla": "^6.0.0",
+    "@fontsource-variable/anek-devanagari": "^6.0.0",
+    "@fontsource-variable/anek-latin": "^6.0.1",
+    "@tanstack/react-query": "^5.108.11",
+    "@tanstack/react-virtual": "^3.15.4",
+    "motion": "^15.0.3",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@embedded-postgres/windows-x64": "^18.7.0-beta.19",
+    "@phosphor-icons/core": "^2.1.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

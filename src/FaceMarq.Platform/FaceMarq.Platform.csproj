@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="MailKit" />
+    <ProjectReference Include="../FaceMarq.Core/FaceMarq.Core.csproj" />
+    <ProjectReference Include="../FaceMarq.Data/FaceMarq.Data.csproj" />
+  </ItemGroup>
+</Project>
