@@ -13,11 +13,11 @@ export const states: Record<TerminalState, Look> = {
   Retired: { label: 'Retired', icon: 'archive' },
 }
 export const families: Record<TerminalFamily, { label: string; hint: string; icon: IconName }> = {
-  Fa: { label: 'Classic face terminal', hint: 'Hanvon with the FA algorithm. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
-  Vf: { label: 'New face terminal', hint: 'Hanvon with the VF algorithm. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
+  Fa: { label: 'Classic face terminal (FA)', hint: 'Older Hanvon models with the FA algorithm. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
+  Vf: { label: 'Newer face terminal (VF)', hint: 'Hanvon models with the VF algorithm. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
   Kiosk: { label: 'Tablet, phone or PC', hint: 'Any device with a camera and a browser becomes a FaceMarq terminal.', icon: 'device-tablet' },
 }
-export const familyShort: Record<TerminalFamily, string> = { Fa: 'Classic', Vf: 'New', Kiosk: 'FaceMarq' }
+export const familyShort: Record<TerminalFamily, string> = { Fa: 'FA', Vf: 'VF', Kiosk: 'FaceMarq' }
 export const modes: { value: TerminalMode; label: string }[] = [
   { value: 'Automatic', label: 'In and out' },
   { value: 'In', label: 'Entrance only' },
@@ -34,6 +34,15 @@ export const kinds: Record<JobKind, { label: string; icon: IconName }> = {
   RemoveManagers: { label: 'Remove managers', icon: 'key' },
   SetClock: { label: 'Set clock', icon: 'clock' },
   ReadInfo: { label: 'Read info', icon: 'info' },
+}
+/** What a finished job means, for those that bring nothing else back. */
+export const finished: Partial<Record<JobKind, string>> = {
+  SendFace: 'The face is on the terminal',
+  SendPerson: 'The name is on the terminal',
+  RemovePerson: 'No longer on the terminal',
+  Enrol: 'The face was taken at the terminal',
+  FetchFace: 'The face is stored here',
+  ReadInfo: 'Clock, memory and people were read',
 }
 export const jobStates: Record<JobState, Look> = {
   Waiting: { label: 'Waiting', tone: 'away', icon: 'hourglass' },
@@ -89,6 +98,18 @@ export const clockWrong = (t: TerminalRow) => t.clockOffset != null && Math.abs(
 export function clockWords(offset: number | null) {
   if (offset == null) return 'Not read yet'
   return Math.abs(offset) < 60 ? 'Right' : `${span(offset)} ${offset < 0 ? 'behind' : 'ahead'}`
+}
+
+/** The one thing to look at first, worst first. Null: all is well. */
+export function needs(t: TerminalRow): { text: string; icon: IconName; tone?: Tone } | null {
+  const all: { text: string; icon: IconName; tone?: Tone }[] = []
+  if (t.state === 'Offline' && t.contact) all.push({ text: `Call ${t.contact}${t.contactPhone ? `, ${t.contactPhone}` : ''}`, icon: 'phone' })
+  if (clockWrong(t)) all.push({ text: `The clock is ${clockWords(t.clockOffset)}`, icon: 'warning', tone: 'late' })
+  if (t.failedJobs) all.push({ text: `${plural(t.failedJobs, 'job')} failed`, icon: 'x-circle', tone: 'absent' })
+  if (t.extra) all.push({ text: `${plural(t.extra, 'person', 'people')} should not be on it`, icon: 'user-minus', tone: 'late' })
+  if (t.missing) all.push({ text: `${plural(t.missing, 'person is', 'people are')} missing`, icon: 'warning-circle', tone: 'miss' })
+  if (!all.length) return t.state === 'Offline' ? { text: 'No contact is set for this terminal', icon: 'info' } : t.state === 'Never' ? { text: 'Enter the server address on the device', icon: 'info' } : null
+  return all.length === 1 ? all[0]! : { ...all[0]!, text: `${all[0]!.text}, and ${all.length - 1} more` }
 }
 
 /* -------------------------------------------------------------------- others */

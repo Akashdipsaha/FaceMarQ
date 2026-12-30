@@ -14,11 +14,25 @@
     border: 1px solid var(--glass-line);
     box-shadow: var(--shadow-pane);
     border-radius: var(--r-3);
-    transition: border-color var(--t-1), box-shadow var(--t-1);
+    position: relative;
+    transition: transform var(--t-2) var(--ease);
+  }
+  /* the deeper shadow lies ready and only fades in */
+  .tm-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: var(--shadow-2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-2);
   }
   .tm-card:hover {
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-1);
+    transform: translateY(-2px);
+  }
+  .tm-card:hover::after {
+    opacity: 1;
   }
   .tm-name {
     font-size: 17px;
@@ -64,10 +78,62 @@
     display: flex;
     align-items: center;
     gap: 7px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
     font-size: 14px;
   }
+  .tm-line .ico {
+    flex: none;
+    color: var(--ok);
+  }
+  .tm-line[data-plain] .ico {
+    color: inherit;
+  }
   .tm-line[data-tone] {
-    color: var(--late-ink);
+    color: var(--tone-ink);
+  }
+  .tm-line[data-tone] .ico {
+    color: var(--tone);
+  }
+  .tm-clip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tm-bar {
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control);
+  }
+  .tm-bar > :first-child {
+    min-width: 0;
+  }
+  .tm-newer {
+    min-height: var(--control-sm);
+    white-space: nowrap;
+  }
+  /* loading rows are as high as the rows that follow, so nothing jumps */
+  @media (min-width: 721px) {
+    .tm-rows tr[aria-hidden]:not(.gap) {
+      height: 54.3px;
+    }
+  }
+  @media (max-width: 720px) {
+    .tm-h169 tr[aria-hidden]:not(.gap) {
+      min-height: 169px;
+    }
+    .tm-h204 tr[aria-hidden]:not(.gap) {
+      min-height: 204px;
+    }
+    .tm-h233 tr[aria-hidden]:not(.gap) {
+      min-height: 233px;
+    }
+  }
+  .tm-answers {
+    display: flex;
+    margin-top: 10px;
   }
   .tm-new {
     display: flex;
@@ -76,8 +142,9 @@
     gap: 12px 16px;
     padding: 16px 18px;
     background: var(--brand-wash);
-    border: 1px solid var(--line);
+    border: 1px solid var(--brand-line);
     border-radius: var(--r-3);
+    box-shadow: var(--shadow-pane);
   }
   .tm-new > .ico {
     color: var(--brand-ink);
@@ -121,7 +188,7 @@
     padding: 7px 13px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--glass);
     font-size: 14.5px;
     white-space: nowrap;
   }
@@ -145,8 +212,8 @@
     padding: 16px;
     text-align: left;
     border: 1px solid var(--line);
-    border-radius: var(--r-3);
-    background: var(--surface);
+    border-radius: var(--r-2);
+    background: var(--glass-field);
   }
   .tm-kind .ico {
     margin-bottom: 4px;
@@ -260,6 +327,13 @@
       flex: 1 1 100%;
       width: 100%;
       max-width: none;
+    }
+    .tm-filters > :is(.tm-fit, .tm-newer) {
+      flex: 1 1 auto;
+      width: auto;
+    }
+    .tm-newer {
+      text-align: right;
     }
     .tm-filters > .spacer {
       display: none;

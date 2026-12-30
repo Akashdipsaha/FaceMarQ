@@ -10,7 +10,7 @@ public sealed class Employee : IAudited
 {
     public int Id { get; set; }
     [MaxLength(40)] public required string EmpNo { get; set; }
-    /// <summary>The number terminals know this person by ("ID No" in SmartFace).</summary>
+    /// <summary>The number terminals know this person by.</summary>
     public long? DeviceNo { get; set; }
     [MaxLength(40)] public string? CardNo { get; set; }
     [MaxLength(200)] public required string Name { get; set; }

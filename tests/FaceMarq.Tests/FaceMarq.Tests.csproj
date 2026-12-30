@@ -7,5 +7,8 @@
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/FaceMarq.Core/FaceMarq.Core.csproj" />
+    <ProjectReference Include="../../src/Modules/FaceMarq.Bridge/FaceMarq.Bridge.csproj" />
+    <ProjectReference Include="../../src/Modules/FaceMarq.People/FaceMarq.People.csproj" />
+    <ProjectReference Include="../../src/Modules/FaceMarq.Terminals/FaceMarq.Terminals.csproj" />
   </ItemGroup>
 </Project>

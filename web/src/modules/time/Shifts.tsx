@@ -524,7 +524,7 @@ function GroupForm({ group, shifts, onClose, onChanged }: { group: AutoGroupRow 
 
 /* ------------------------------------------------------------------------ overtime */
 
-const BASIS = { AsSmartFace: 'Hours worked beyond the length of the shift', AfterShift: 'Time after the end of the shift', BeforeAndAfter: 'Time before the start and after the end of the shift' }
+const BASIS = { ByHoursMode: 'Hours worked beyond the length of the shift', AfterShift: 'Time after the end of the shift', BeforeAndAfter: 'Time before the start and after the end of the shift' }
 
 function Slabs({ onChanged }: { onChanged: (r: RecalcFor) => void }) {
   const me = useSession()

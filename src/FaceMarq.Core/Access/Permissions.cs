@@ -42,7 +42,7 @@ public static class Permissions
         new(SetupUnits, "Setup", "Change units and contacts", ""),
         new(SetupLists, "Setup", "Change lists", "Departments, designations, grades, batches and categories"),
         new(SetupUsers, "Setup", "Manage users and roles", "Whoever has this can give any right they hold"),
-        new(SetupSystem, "Setup", "Change settings", "Includes the SmartFace connection and mail server"),
+        new(SetupSystem, "Setup", "Change settings", "Includes data import and mail server"),
         new(AuditView, "Setup", "See the audit trail", ""),
     ];
 

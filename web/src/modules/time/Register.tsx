@@ -7,16 +7,17 @@ import { showDay, today } from '@/lib/dates'
 import { Button, Combobox, BulkBar, DayStepper, Dot, Empty, Icon, Note, Page, Panel, Person, Pill, type Sort, Table, type Tone, count } from '@/ui'
 import { BulkFix } from './BulkFix.tsx'
 import { DayDrawer } from './DayDrawer.tsx'
-import { Clock, ClosedNote, DayLine, FilterBar, Hours, LineScale, rangeOf, span, stateOf, useAddress, usePages, usePeopleFilters, Picks } from './parts.tsx'
+import { Clock, ClosedNote, DayLine, FilterBar, hours, Hours, LineScale, rangeOf, stateOf, useAddress, usePages, usePeopleFilters } from './parts.tsx'
 
+// the ones that are always there come first, so none of them moves when the numbers arrive
 const STATES: { value: RegisterState; label: string; tone?: Tone; always?: boolean; today?: string }[] = [
   { value: 'All', label: 'Everybody', always: true },
   { value: 'Present', label: 'Present', tone: 'ok', always: true, today: 'Came' },
-  { value: 'AtWork', label: 'At work', tone: 'ok' },
   { value: 'Absent', label: 'Absent', tone: 'absent', always: true, today: 'Not in yet' },
   { value: 'Late', label: 'Late', tone: 'late', always: true },
-  { value: 'LeftEarly', label: 'Left early', tone: 'late' },
   { value: 'SinglePunch', label: 'One punch', tone: 'miss', always: true },
+  { value: 'AtWork', label: 'At work', tone: 'ok' },
+  { value: 'LeftEarly', label: 'Left early', tone: 'late' },
   { value: 'Overtime', label: 'Overtime', tone: 'brand' },
   { value: 'DayOff', label: 'Day off', tone: 'away' },
   { value: 'OnLeave', label: 'Leave or duty', tone: 'leave' },
@@ -40,7 +41,7 @@ export default function Register() {
   const [picked, setPicked] = useState<Set<string | number>>(new Set())
   const [fixing, setFixing] = useState(false)
   const range = useMemo(() => rangeOf(rows?.map((r) => r.day) ?? []), [rows])
-  const manyUnits = (lists?.units.length ?? 0) > 1
+  const manyUnits = (lists?.units.length ?? 2) > 1
 
   useEffect(() => setPicked(new Set()), [date, state])
   // many people arrive within seconds, so the list follows once they have
@@ -91,7 +92,7 @@ export default function Register() {
         </Note>
       ) : (
         <Panel flush>
-          <Picks><Table
+          <Table
             rows={rows}
             loading={list.loading}
             stale={list.stale}
@@ -102,27 +103,27 @@ export default function Register() {
             onSort={(s) => a.set({ sort: s.key, desc: s.desc ? 'true' : null })}
             selected={me.can('time.correct') ? picked : undefined}
             onSelect={me.can('time.correct') ? setPicked : undefined}
-            height="calc(100dvh - 300px)"
+            height="max(calc(100dvh - 312px), var(--phone-list))"
             caption={`Attendance on ${showDay(date)}`}
             columns={[
               { key: 'name', head: 'Person', phone: 'title', pin: true, sortBy: () => 0, cell: (r) => <div className="reg-name"><Person name={r.name} sub={[r.empNo, r.department].filter(Boolean).join(' · ')} src={file(r.photoId)} /></div> },
-              manyUnits && { key: 'unit', head: 'Unit', phone: 'hide', width: 112, sortBy: () => 0, cell: (r) => <span className="nowrap">{r.unit}</span> },
-              { key: 'shift', head: 'Shift', phone: 'hide', width: 64, sortBy: () => 0, cell: (r) => (r.day.isRest && !r.day.punches.length ? <span className="faint">–</span> : (r.day.shift ?? <span className="faint">–</span>)) },
-              { key: 'line', width: '18%', head: <LineScale {...range} />, label: 'Timeline', phone: 'hide', cell: (r) => <DayLine compact day={r.day} range={range} /> },
-              { key: 'in', head: 'In', align: 'right', width: 64, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.firstIn} /> },
-              { key: 'out', head: 'Out', align: 'right', width: 72, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.punches.length > 1 ? r.day.lastPunch : null} /> },
-              { key: 'work', head: 'Worked', align: 'right', width: 84, sortBy: () => 0, cell: (r) => <Hours of={r.day.workMinutes} /> },
-              { key: 'late', head: 'Late', align: 'right', width: 76, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.lateMinutes} excused={r.day.excused} /> },
-              { key: 'early', head: 'Early', align: 'right', width: 76, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.earlyMinutes} excused={r.day.excused} /> },
-              { key: 'overtime', head: 'Overtime', align: 'right', width: 92, phone: 'hide', sortBy: () => 0, cell: (r) => <Hours of={r.day.overtimeMinutes} /> },
-              { key: 'symbol', head: 'Result', width: 160, phone: 'end', sortBy: () => 0, cell: (r) => <Result row={r} /> },
+              manyUnits && { key: 'unit', head: 'Unit', phone: 'hide', width: 98, sortBy: () => 0, cell: (r) => <span className="nowrap">{r.unit}</span> },
+              { key: 'shift', head: 'Shift', phone: 'hide', width: 74, sortBy: () => 0, cell: (r) => (r.day.isRest && !r.day.punches.length ? <span className="faint">–</span> : (r.day.shift ?? <span className="faint">–</span>)) },
+              { key: 'line', width: 112, head: rows ? <LineScale {...range} narrow /> : '', label: 'Timeline', phone: 'hide', cell: (r) => <DayLine compact day={r.day} range={range} /> },
+              { key: 'in', head: 'In', align: 'right', width: 66, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.firstIn} /> },
+              { key: 'out', head: 'Out', align: 'right', width: 68, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.punches.length > 1 ? r.day.lastPunch : null} /> },
+              { key: 'work', head: 'Worked', align: 'right', width: 88, sortBy: () => 0, cell: (r) => <Hours of={r.day.workMinutes} /> },
+              { key: 'late', head: 'Late', align: 'right', width: 68, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.lateMinutes} excused={r.day.excused} /> },
+              { key: 'early', head: 'Early', align: 'right', width: 74, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.earlyMinutes} excused={r.day.excused} /> },
+              { key: 'overtime', head: 'Overtime', align: 'right', width: 100, phone: 'hide', sortBy: () => 0, cell: (r) => <Hours of={r.day.overtimeMinutes} /> },
+              { key: 'symbol', head: 'Result', width: 166, phone: 'end', sortBy: () => 0, cell: (r) => <Result row={r} /> },
             ]}
             empty={
               <Empty icon="calendar-blank" title={state === 'All' ? 'Nobody to show' : 'Nobody in this group'} action={state !== 'All' && <Button onClick={() => a.set({ state: null })}>Show everybody</Button>}>
                 {state === 'All' ? 'No person fits these filters on this day.' : 'On this day nobody fits it with these filters.'}
               </Empty>
             }
-          /></Picks>
+          />
         </Panel>
       )}
       <BulkBar selected={picked} noun={picked.size === 1 ? 'person' : 'people'} onClear={() => setPicked(new Set())}>
@@ -147,8 +148,8 @@ export default function Register() {
 
 const Minutes = ({ of, excused }: { of: number; excused: boolean }) =>
   of ? (
-    <span className={excused ? 'faint nowrap' : 'nowrap'} title={excused ? 'Excused' : undefined}>
-      {span(of)}
+    <span className={excused ? 'num faint nowrap' : 'num nowrap'} title={excused ? 'Excused' : undefined}>
+      {hours(of)}
     </span>
   ) : (
     <span className="faint">–</span>

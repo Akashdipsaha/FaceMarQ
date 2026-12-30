@@ -1,34 +1,42 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { type ReactNode, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import type { Changed, TerminalJobRow, TerminalJobsPage } from '@/api/terminals'
 import { type ApiError, call, file, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
 import { showDay } from '@/lib/dates'
 import { BulkBar, Button, Empty, Icon, Panel, Person, Pill, Table, confirm } from '@/ui'
-import { Pager, Retry } from './parts'
-import { jobStates, kinds, moment, plural } from './words'
+import { Newer, Pager, Retry, useHeld } from './parts'
+import { finished, jobStates, kinds, moment, plural } from './words'
 
 const isOpen = (j: TerminalJobRow) => j.state === 'Waiting' || j.state === 'Sent'
 const canRetry = (j: TerminalJobRow) => j.state === 'Failed' || j.state === 'Cancelled'
 
 /** Jobs with what came of them. The same for one terminal and for all. */
-export function JobTable({ data, stale, error, again, page, onPage, one, empty }: { data: TerminalJobsPage | undefined; stale?: boolean; error?: ApiError | null; again: () => void; page: number; onPage: (p: number) => void; one?: boolean; empty: string }) {
+export function JobTable({ data, stale, error, again, page, onPage, one, empty, bar }: { data: TerminalJobsPage | undefined; stale?: boolean; error?: ApiError | null; again: () => void; page: number; onPage: (p: number) => void; one?: boolean; empty: string; bar: ReactNode }) {
   const { can } = useSession()
   const [picked, setPicked] = useState<Set<string | number>>(new Set())
   useEffect(() => setPicked(new Set()), [page, empty])
-  const rows = data?.rows ?? []
+  // the filters in the address say what is shown; open jobs come in the order of the terminal, new ones at the end
+  const [params] = useSearchParams()
+  const held = useHeld(params.get('state') === 'open' || page > 0 ? undefined : data?.rows, params.toString(), !stale)
+  const shown = held.rows ?? data?.rows
+  const rows = shown ?? []
   const chosen = rows.filter((j) => picked.has(j.id))
   const [toRetry, toCancel] = [chosen.filter(canRetry), chosen.filter(isOpen)]
   const clear = () => setPicked(new Set())
   const retry = useSend((jobs: number[]) => call<Changed>('POST', 'terminals/jobs/retry', { jobs }), { areas: ['terminals'], done: (r) => `${plural(r.count, 'job')} will be tried again.`, after: clear })
   const cancel = useSend((jobs: number[]) => call<Changed>('POST', 'terminals/jobs/cancel', { jobs }), { areas: ['terminals'], done: (r) => `${plural(r.count, 'job')} cancelled.`, after: clear })
   const ids = (l: TerminalJobRow[]) => l.map((j) => j.id)
-  if (error && !data) return <Retry error={error} again={again} />
+  if (error && !data) return <>{bar}<Retry error={error} again={again} /></>
   return (
     <>
-      <Panel flush foot={data && data.total > 100 ? <Pager page={page} total={data.total} onPage={onPage} /> : undefined}>
+      <div className="row between tm-bar">
+        {bar}
+        <Newer n={held.newer} one="job" more="jobs" onShow={held.show} />
+      </div>
+      <Panel flush className={`tm-rows ${one ? 'tm-h204' : 'tm-h233'}`} foot={data && data.total > 100 ? <Pager page={page} total={data.total} onPage={onPage} /> : undefined}>
         <Table
-          rows={data?.rows}
+          rows={shown}
           rowKey={(j) => j.id}
           loading={!data}
           stale={stale}
@@ -66,7 +74,7 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty }
               key: 'result', head: 'Result', width: '26%',
               cell: (j) => (
                 <span className="tm-two tm-wrap">
-                  <span>{j.result ?? (j.state === 'Waiting' ? 'Goes out when the terminal calls in' : j.state === 'Sent' ? 'The terminal is working on it' : 'Done')}</span>
+                  <span>{j.result ?? (j.state === 'Waiting' ? 'Goes out when the terminal calls in' : j.state === 'Sent' ? 'The terminal is working on it' : (finished[j.kind] ?? 'Done'))}</span>
                   {j.nextTry && <small>Tried {plural(j.attempts, 'time')}, next after {moment(j.nextTry)}</small>}
                 </span>
               ),

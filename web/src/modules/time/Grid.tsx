@@ -1,8 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { type CSSProperties, type ReactNode, memo, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { file } from '@/app/api'
-import { type Day, today, weekday } from '@/lib/dates'
+import { type Day, weekday } from '@/lib/dates'
 import { Avatar, Skeleton, type Tone } from '@/ui'
+import { today } from './parts.tsx'
 
 export type GridPerson = { employeeId: number; name: string; empNo: string; photoId: string | null; department: string | null; unit: string }
 export type GridCell = { text: ReactNode; tone?: Tone; title: string; /** quiet = taken from the rule, not set by hand */ quiet?: boolean; mark?: boolean; locked?: boolean }
@@ -52,8 +53,39 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
     return () => window.removeEventListener('pointerup', stop)
   }, [])
 
+  // The cells are only drawn again when what they show changes, so they ask here for what a press means now.
+  const act = useRef<Act>(null!)
+  act.current = {
+    down: (r, c, e) => {
+      setAt({ r, c })
+      if (!onBlock) return
+      if (e.shiftKey && block) onBlock({ ...block, r1: r, c1: c })
+      else {
+        dragging.current = e.pointerType === 'mouse'
+        onBlock({ r0: r, c0: c, r1: r, c1: c })
+      }
+    },
+    over: (r, c) => dragging.current && block && onBlock?.({ ...block, r1: r, c1: c }),
+    open: (r, c) => rows?.[r] && p.onOpen?.(rows[r], c),
+  }
+
   const columns = { '--cols': `var(--names) repeat(${days.length}, minmax(${width}px, 1fr))${totals.length ? ` repeat(${totals.length}, 54px)` : ''}` } as CSSProperties
   const sel = block ? blockOf(block) : null
+
+  // A month that includes today opens at today, not at its first days. Done before anything is painted, so nothing is seen to move.
+  const now = today()
+  const todayAt = days.indexOf(now)
+  useLayoutEffect(() => {
+    const box = scroller.current
+    if (!box || !rows || todayAt < 0) return
+    const names = parseFloat(getComputedStyle(box).getPropertyValue('--names'))
+    const w = Math.max(width, (box.scrollWidth - names - totals.length * 54) / days.length)
+    const end = names + (todayAt + 1) * w
+    if (end > box.clientWidth) box.scrollLeft = end - box.clientWidth + 8
+  }, [!rows, days, width])
+
+  // rows that stay in view while scrolling are handed back as they were, so React skips them
+  const drawn = useMemo(() => new Map<number, ReactNode>(), [p, at])
 
   const go = (r: number, c: number, extend: boolean) => {
     const next = { r: Math.max(0, Math.min((rows?.length ?? 1) - 1, r)), c: Math.max(0, Math.min(days.length - 1, c)) }
@@ -111,11 +143,11 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
             </>
           )
           return onBlock ? (
-            <button key={d} type="button" role="columnheader" tabIndex={-1} className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === today() || undefined} title="Select this day for everybody" onClick={() => rows && onBlock({ r0: 0, c0: c, r1: rows.length - 1, c1: c })}>
+            <button key={d} type="button" role="columnheader" tabIndex={-1} className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined} title="Select this day for everybody" onClick={() => rows && onBlock({ r0: 0, c0: c, r1: rows.length - 1, c1: c })}>
               {head}
             </button>
           ) : (
-            <div key={d} role="columnheader" className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === today() || undefined}>
+            <div key={d} role="columnheader" className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined}>
               {head}
             </div>
           )
@@ -135,9 +167,11 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
       ) : (
         <div role="rowgroup" style={{ height: v.getTotalSize(), position: 'relative' }}>
           {items.map((i) => {
+            const known = drawn.get(i.index)
+            if (known) return known
             const row = rows[i.index]!
             const inside = sel && i.index >= sel.top && i.index <= sel.bottom ? sel : null
-            return (
+            const made = (
               <div key={row.employeeId} role="row" aria-rowindex={i.index + 2} className="tgrid-row" style={{ transform: `translateY(${i.start}px)` }}>
                 <button
                   type="button"
@@ -161,17 +195,9 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
                     picked={!!inside && c >= inside.left && c <= inside.right}
                     active={at.r === i.index && at.c === c}
                     sunday={weekday(d) === 0}
-                    onDown={(e) => {
-                      setAt({ r: i.index, c })
-                      if (!onBlock) return
-                      if (e.shiftKey && block) onBlock({ ...block, r1: i.index, c1: c })
-                      else {
-                        dragging.current = e.pointerType === 'mouse'
-                        onBlock({ r0: i.index, c0: c, r1: i.index, c1: c })
-                      }
-                    }}
-                    onOver={() => dragging.current && block && onBlock?.({ ...block, r1: i.index, c1: c })}
-                    onClick={() => p.onOpen?.(row, c)}
+                    r={i.index}
+                    c={c}
+                    act={act}
                   />
                 ))}
                 {totals.map((t) => (
@@ -181,6 +207,8 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
                 ))}
               </div>
             )
+            drawn.set(i.index, made)
+            return made
           })}
         </div>
       )}
@@ -207,15 +235,15 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
   )
 }
 
-type CellProps = { id: string; data: GridCell | null; picked: boolean; active: boolean; sunday: boolean; onDown: (e: React.PointerEvent) => void; onOver: () => void; onClick: () => void }
+type Act = { down: (r: number, c: number, e: React.PointerEvent) => void; over: (r: number, c: number) => void; open: (r: number, c: number) => void }
+type CellProps = { id: string; data: GridCell | null; picked: boolean; active: boolean; sunday: boolean; r: number; c: number; act: React.RefObject<Act> }
 const Cell = memo(
-  function Cell({ id, data, picked, active, sunday, onDown, onOver, onClick }: CellProps) {
+  function Cell({ id, data, picked, active, sunday, r, c, act }: CellProps) {
     return (
-      <div id={id} role="gridcell" aria-selected={picked} aria-label={data?.title} title={data?.title} className="tgrid-cell num" data-tone={data?.tone} data-quiet={data?.quiet || undefined} data-mark={data?.mark || undefined} data-locked={data?.locked || undefined} data-picked={picked || undefined} data-active={active || undefined} data-sunday={sunday || undefined} onPointerDown={onDown} onPointerEnter={onOver} onClick={onClick}>
+      <div id={id} role="gridcell" aria-selected={picked} aria-label={data?.title} title={data?.title} className="tgrid-cell num" data-tone={data?.tone} data-quiet={data?.quiet || undefined} data-mark={data?.mark || undefined} data-locked={data?.locked || undefined} data-picked={picked || undefined} data-active={active || undefined} data-sunday={sunday || undefined} onPointerDown={(e) => act.current.down(r, c, e)} onPointerEnter={() => act.current.over(r, c)} onClick={() => act.current.open(r, c)}>
         {data?.text}
       </div>
     )
   },
-  // handlers are new each time but only depend on what is compared here
-  (a, b) => a.id === b.id && a.picked === b.picked && a.active === b.active && a.data?.text === b.data?.text && a.data?.tone === b.data?.tone && a.data?.title === b.data?.title && a.data?.quiet === b.data?.quiet && a.data?.mark === b.data?.mark,
+  (a, b) => a.id === b.id && a.picked === b.picked && a.active === b.active && a.data?.text === b.data?.text && a.data?.tone === b.data?.tone && a.data?.title === b.data?.title && a.data?.quiet === b.data?.quiet && a.data?.mark === b.data?.mark && a.data?.locked === b.data?.locked,
 )

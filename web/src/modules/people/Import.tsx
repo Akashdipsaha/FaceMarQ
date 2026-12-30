@@ -6,7 +6,7 @@ import { useSession } from '@/app/session'
 import { showDay } from '@/lib/dates'
 import { Button, Checkbox, count, DefList, Empty, FileDrop, Icon, Meter, Note, Page, Panel, Pill, Segmented, SelectField, Skeleton, Stat, Steps, Switch, Table, type Tone } from '@/ui'
 import './people.css'
-import { people } from './words'
+import { paneHeight, people } from './words'
 
 const start: ImportOptions = { mode: 'Both', columns: null, defaultRule: 'flexible', create: [], skipWrong: false, sendToTerminals: true }
 type Mode = 'Both' | 'Add' | 'Update'
@@ -188,6 +188,7 @@ function Preview({ file, data: d, options, busy, starting, onChange, onSet, onRu
       )}
 
       <Panel
+        className={matching ? undefined : 'only-head'}
         title="Columns"
         sub={unmatched.length ? `${unmatched.length} of ${d.columns.length} are not used: ${unmatched.map((c) => c.heading).slice(0, 5).join(', ')}${unmatched.length > 5 ? ' and more' : ''}` : `All ${d.columns.length} were recognised`}
         actions={
@@ -221,7 +222,7 @@ function Preview({ file, data: d, options, busy, starting, onChange, onSet, onRu
           rows={rows}
           rowKey={(r) => r.row}
           stale={busy}
-          height="58vh"
+          height={paneHeight('58vh')}
           empty={<Empty icon="table" title="Nothing to show" />}
           columns={[
             { key: 'row', head: 'Row', width: 70, cell: (r) => <span className="num faint">{r.row}</span> },

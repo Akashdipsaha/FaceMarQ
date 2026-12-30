@@ -8,7 +8,7 @@ import { useSession } from '@/app/session'
 import { type Day, addDays, today } from '@/lib/dates'
 import { Avatar, BulkBar, Button, Combobox, DayStepper, DefList, Dialog, Empty, IconButton, Menu, Meter, Note, Page, Panel, Person, Pill, type Range, RangeField, Search, SelectField, Skeleton, Stat, Table, Tabs, TextField, confirm, count } from '@/ui'
 import { JobTable } from './JobTable'
-import { type Draft, LinkOff, Pager, PlaceFields, Retry, State, emptyDraft, useAddress, useFresh, usePeopleOn, useSlow } from './parts'
+import { type Draft, LinkOff, Newer, Pager, PlaceFields, Retry, State, emptyDraft, useAddress, useFresh, useHeld, usePeopleOn, useSlow } from './parts'
 import { clockWords, clockWrong, families, local, modes, moment, people, places, plural, sentWords, since } from './words'
 
 type Tab = 'overview' | 'people' | 'jobs' | 'punches' | 'settings'
@@ -31,8 +31,11 @@ export default function Terminal() {
   if (!d)
     return (
       <Page title="Terminal" back={back}>
-        <Skeleton h={90} r={14} />
-        <Skeleton h={300} r={14} />
+        <Skeleton h={42} />
+        <div className="grid" style={{ '--min': '150px' } as CSSProperties}>
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} h={116} r={18} />)}
+        </div>
+        <Skeleton h={330} r={18} />
       </Page>
     )
   const t = d.terminal
@@ -42,7 +45,6 @@ export default function Terminal() {
   return (
     <Page title={t.name} back={back} lead={<span className="row wrap" style={{ gap: 10 }}><State t={t} /> {since(t)}</span>} actions={t.own && t.state !== 'Retired' && hanvon && can('terminals.send') && <Actions d={d} />}>
       {hanvon && <LinkOff link={list.data?.link} />}
-      <Attention d={d} />
       <Tabs<Tab>
         label="About this terminal"
         value={tab}
@@ -55,6 +57,7 @@ export default function Terminal() {
           { value: 'settings', label: 'Settings', icon: 'gear', hidden: !t.own || !can('terminals.manage') },
         ]}
       />
+      {(tab === 'overview' || tab === 'people') && <Attention d={d} removalsOnly={tab === 'people'} />}
       {tab === 'overview' && <Overview d={d} />}
       {tab === 'people' && <People d={d} />}
       {tab === 'jobs' && hanvon && <TerminalJobs id={id} />}
@@ -138,7 +141,8 @@ function Actions({ d }: { d: TerminalDetail }) {
 
 /* ------------------------------------------------------- what needs a person */
 
-function Attention({ d }: { d: TerminalDetail }) {
+/** All of it on the overview. On the list of people only what is about them. */
+function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boolean }) {
   const { can } = useSession()
   const t = d.terminal
   const at = useAddress()
@@ -147,6 +151,30 @@ function Attention({ d }: { d: TerminalDetail }) {
   const send = t.own && can('terminals.send')
   // punches that were set aside are settled in the Time area
   const fix = screens.find((s) => s.path === 'time/exceptions')
+  const removal = d.removals && (
+    <Note tone="late">
+      <b>{plural(d.removals.people, 'person', 'people')} should not be on this terminal</b>: {d.removals.names.join(', ')}
+      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'The terminal is new here, so' : 'Because they are many,'} FaceMarq asks before it removes them.
+      {send && (
+        <span className="row wrap tm-answers">
+          <Button size="sm" disabled={at.text('place') === 'Extra'} onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
+            See who
+          </Button>
+          <Button
+            size="sm"
+            kind="danger"
+            busy={removals.isPending}
+            onClick={async () => {
+              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarq with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate()
+            }}
+          >
+            Remove
+          </Button>
+        </span>
+      )}
+    </Note>
+  )
+  if (removalsOnly) return removal
   return (
     <>
       {!t.own && <Note>This terminal belongs to {t.unit}. You see it because people of your units punch there.</Note>}
@@ -169,33 +197,7 @@ function Attention({ d }: { d: TerminalDetail }) {
           {plural(d.waitingPunches, 'punch', 'punches')} from this terminal could not be counted: the clock was wrong or the person is not known.
         </Note>
       )}
-      {d.removals && (
-        <Note
-          tone="late"
-          action={
-            send && (
-              <span className="row wrap">
-                <Button size="sm" onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
-                  See who
-                </Button>
-                <Button
-                  size="sm"
-                  kind="danger"
-                  busy={removals.isPending}
-                  onClick={async () => {
-                    if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarq with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate()
-                  }}
-                >
-                  Remove
-                </Button>
-              </span>
-            )
-          }
-        >
-          <b>{plural(d.removals.people, 'person', 'people')} should not be on this terminal</b>: {d.removals.names.join(', ')}
-          {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'The terminal is new here, so' : 'Because they are many,'} FaceMarq asks before it removes them.
-        </Note>
-      )}
+      {removal}
     </>
   )
 }
@@ -206,7 +208,7 @@ function Overview({ d }: { d: TerminalDetail }) {
   const t = d.terminal
   const m = d.memory
   const hanvon = t.family !== 'Kiosk'
-  const Room = ({ used, limit, label }: { used: number | null; limit: number | null; label: string }) =>
+  const room = (used: number | null, limit: number | null, label: string) =>
     used == null ? null : (
       <span className="tm-room">
         <span className="num">
@@ -242,8 +244,8 @@ function Overview({ d }: { d: TerminalDetail }) {
         <Panel title={hanvon ? 'What it says about itself' : 'Connection'} sub={hanvon ? (m.readAt ? `Read ${moment(m.readAt)}` : 'Not read yet') : undefined}>
           <DefList
             rows={[
-              hanvon && ['Faces', <Room used={m.faces} limit={m.faceLimit} label="Faces" />],
-              hanvon && ['Punches in memory', <Room used={m.records} limit={m.recordLimit} label="Punches in memory" />],
+              hanvon && ['Faces', room(m.faces, m.faceLimit, 'Faces')],
+              hanvon && ['Punches in memory', room(m.records, m.recordLimit, 'Punches in memory')],
               hanvon && ['Managers', m.managers == null ? null : m.managers === 0 ? 'None: anyone can open its menu' : count(m.managers)],
               hanvon && ['Numbers nobody has', m.strangers == null ? null : m.strangers === 0 ? 'None' : `${count(m.strangers)}, enrolled on the device only`],
               hanvon && ['Firmware', m.firmware],
@@ -302,7 +304,7 @@ function People({ d }: { d: TerminalDetail }) {
       {list.error && !list.data ? (
         <Retry error={list.error} again={() => void list.refetch()} />
       ) : (
-        <Panel flush foot={(list.data?.total ?? 0) > 100 ? <Pager page={at.page} total={list.data!.total} onPage={(page) => at.set({ page })} /> : undefined}>
+        <Panel flush className="tm-rows tm-h204" foot={(list.data?.total ?? 0) > 100 ? <Pager page={at.page} total={list.data!.total} onPage={(page) => at.set({ page })} /> : undefined}>
           <Table<TerminalPersonRow>
             rows={list.data?.rows}
             rowKey={(p) => p.employeeId}
@@ -333,7 +335,7 @@ function People({ d }: { d: TerminalDetail }) {
                 ),
               },
               change && {
-                key: 'do', head: '', align: 'right', width: 60, phone: 'hide',
+                key: 'do', head: '', align: 'right', width: 60, phone: 'end',
                 cell: (p) => (
                   <Menu
                     trigger={<IconButton icon="dots-three" label={`Actions for ${p.name}`} size="sm" />}
@@ -376,16 +378,19 @@ function TerminalJobs({ id }: { id: number }) {
   const state = at.text('state')
   const jobs = useApi<TerminalJobsPage>('terminals/jobs', { terminal: id, state, page: at.page || null }, { every: 15_000 })
   return (
-    <>
-      <div className="tm-places" role="group" aria-label="State">
-        {([['', 'All', undefined], ['open', 'Open', jobs.data?.open], ['Failed', 'Failed', jobs.data?.failed], ['Done', 'Done', undefined], ['Cancelled', 'Cancelled', undefined]] as const).map(([v, label, n]) => (
-          <button key={v} type="button" aria-pressed={state === v} onClick={() => at.set({ state: v })}>
-            {label} {n != null && <b className="num">{count(n)}</b>}
-          </button>
-        ))}
-      </div>
-      <JobTable one data={jobs.data} stale={jobs.isPlaceholderData} error={jobs.error} again={() => void jobs.refetch()} page={at.page} onPage={(page) => at.set({ page })} empty={state === 'open' ? 'Nothing is waiting' : state === 'Failed' ? 'No job failed' : 'No jobs yet'} />
-    </>
+    <JobTable
+      one
+      bar={
+        <div className="tm-places" role="group" aria-label="State">
+          {([['', 'All', undefined], ['open', 'Open', jobs.data?.open], ['Failed', 'Failed', jobs.data?.failed], ['Done', 'Done', undefined], ['Cancelled', 'Cancelled', undefined]] as const).map(([v, label, n]) => (
+            <button key={v} type="button" aria-pressed={state === v} onClick={() => at.set({ state: v })}>
+              {label} {n != null && <b className="num">{count(n)}</b>}
+            </button>
+          ))}
+        </div>
+      }
+      data={jobs.data} stale={jobs.isPlaceholderData} error={jobs.error} again={() => void jobs.refetch()} page={at.page} onPage={(page) => at.set({ page })} empty={state === 'open' ? 'Nothing is waiting' : state === 'Failed' ? 'No job failed' : 'No jobs yet'}
+    />
   )
 }
 
@@ -394,19 +399,22 @@ function Punches({ d }: { d: TerminalDetail }) {
   const date = (at.text('date') || today()) as Day
   const list = useApi<{ rows: TerminalPunchRow[]; total: number }>(`terminals/${d.terminal.id}/punches`, { date, page: at.page || null }, { every: 30_000 })
   const [photo, setPhoto] = useState<TerminalPunchRow | null>(null)
+  const held = useHeld(at.page > 0 ? undefined : list.data?.rows, date, !list.isPlaceholderData)
   useLive('punch', () => date === today() && at.page === 0 && void list.refetch())
   return (
     <>
       <div className="filters tm-filters">
         <DayStepper value={date} onChange={(v) => at.set({ date: v === today() ? null : v })} />
-        {list.data && <span className="muted">{plural(list.data.total, 'punch', 'punches')}</span>}
+        <span className="muted num tm-fit">{list.data ? plural(list.data.total, 'punch', 'punches') : '\u00a0'}</span>
+        <span className="spacer" />
+        <Newer n={held.newer} one="punch" more="punches" onShow={held.show} />
       </div>
       {list.error && !list.data ? (
         <Retry error={list.error} again={() => void list.refetch()} />
       ) : (
-        <Panel flush foot={(list.data?.total ?? 0) > 100 ? <Pager page={at.page} total={list.data!.total} onPage={(page) => at.set({ page })} /> : undefined}>
+        <Panel flush className="tm-rows tm-h169" foot={(list.data?.total ?? 0) > 100 ? <Pager page={at.page} total={list.data!.total} onPage={(page) => at.set({ page })} /> : undefined}>
           <Table<TerminalPunchRow>
-            rows={list.data?.rows}
+            rows={held.rows ?? list.data?.rows}
             rowKey={(p) => p.id}
             loading={!list.data}
             stale={list.isPlaceholderData}

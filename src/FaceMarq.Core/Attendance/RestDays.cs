@@ -8,7 +8,7 @@ namespace FaceMarq.Core.Attendance;
 /// </summary>
 /// <remarks>
 /// "Week 2" is the second row of a calendar that starts on Monday, not the second Saturday of the
-/// month. SmartFace counts this way, and people's rosters are built on it.
+/// month. Rosters in the mills are built on this way of counting.
 /// </remarks>
 public sealed class RestDays
 {

@@ -118,7 +118,7 @@ export function Gallery() {
       <div className="grid">
         <U.Note>Terminals keep working when the network is down. Records arrive when it is back.</U.Note>
         <U.Note tone="late">11 terminals have been silent for more than a day.</U.Note>
-        <U.Note tone="absent">The connection to SmartFace was refused.</U.Note>
+        <U.Note tone="absent">The connection to the mail server was refused.</U.Note>
       </div>
       <U.Panel><U.Empty icon="user-focus" title="No faces waiting" action={<U.Button kind="tint" icon="camera">Take a photo</U.Button>}>New photos appear here when someone enrols at a terminal or on a phone.</U.Empty></U.Panel>
       <U.Drawer open={drawer} onClose={() => setDrawer(false)} title="Add someone" sub="They can use every terminal of their unit straight away." footer={<><U.Button kind="quiet" onClick={() => setDrawer(false)}>Cancel</U.Button><U.Button kind="primary" onClick={() => (setDrawer(false), U.toast.ok('Asha Verma added', { label: 'Undo', onClick: () => undefined }))}>Add person</U.Button></>}>

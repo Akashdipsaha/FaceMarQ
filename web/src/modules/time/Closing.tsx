@@ -7,7 +7,7 @@ import { screens } from '@/app/screens'
 import { useSession } from '@/app/session'
 import { addDays, addMonths, firstOf, lastOf, monthOf, showDay, showMonth, today } from '@/lib/dates'
 import { BulkBar, Button, Combobox, Dialog, Drawer, Empty, Icon, Meter, MonthStepper, Note, Page, Panel, Pill, type Range, RangeField, Skeleton, Table, TextArea, count } from '@/ui'
-import { peopleWord, ReasonField, TaskBar, useAddress, usePreview, useUnits, when, Picks } from './parts.tsx'
+import { peopleWord, ReasonField, TaskBar, useAddress, usePreview, useUnits, when } from './parts.tsx'
 
 const open = (u: ClosingRow) => u.requests + u.issues + u.waiting + u.single + u.silent.length
 
@@ -54,7 +54,7 @@ export default function Closing() {
         <Note tone="absent">{error.message}</Note>
       ) : (
         <Panel flush title={showMonth(month)} sub={rows && (closed === rows.length && rows.length ? 'Closed everywhere' : `${closed} of ${rows.length} units closed`)}>
-          <Picks><Table
+          <Table
             rows={rows}
             loading={!data}
             stale={isPlaceholderData}
@@ -130,7 +130,7 @@ export default function Closing() {
                 There is nothing to close for this month.
               </Empty>
             }
-          /></Picks>
+          />
         </Panel>
       )}
       <BulkBar selected={picked} noun={picked.size === 1 ? 'unit' : 'units'} onClear={() => setPicked(new Set())}>

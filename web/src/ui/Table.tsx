@@ -78,17 +78,22 @@ export function Table<T>(p: Props<T>) {
   const list = sorted ?? []
   const virtual = height != null && list.length > 60
   const rowH = dense ? 37 : 49
-  const v = useVirtualizer({ count: virtual ? list.length : 0, getScrollElement: () => scroller.current, estimateSize: () => rowH, overscan: 12 })
+  const v = useVirtualizer({ count: virtual ? list.length : 0, getScrollElement: () => scroller.current, estimateSize: () => rowH, overscan: 12, getItemKey: (i) => rowKey(list[i]!) })
+  // Only the rows on screen exist, so columns that fit themselves to their content would twitch while somebody scrolls. With a
+  // width for all but one column the table keeps still.
+  const sized = columns.filter((c) => typeof c.width === 'number')
+  const fixed = height != null && sized.length >= columns.length - 1 ? sized.reduce((n, c) => n + (c.width as number), onSelect ? 52 : 0) + (sized.length < columns.length ? 176 : 0) : 0
   const items = virtual ? v.getVirtualItems() : null
   const padTop = items?.[0]?.start ?? 0
   const padEnd = items?.length ? v.getTotalSize() - items[items.length - 1]!.end : 0
 
   const last = useRef<number | null>(null)
-  const toggle = (row: T, index: number, shift: boolean) => {
+  const shift = useRef(false)
+  const toggle = (row: T, index: number) => {
     if (!onSelect) return
     const next = new Set(selected)
     const on = !next.has(rowKey(row))
-    const [from, to] = shift && last.current != null ? [Math.min(last.current, index), Math.max(last.current, index)] : [index, index]
+    const [from, to] = shift.current && last.current != null ? [Math.min(last.current, index), Math.max(last.current, index)] : [index, index]
     for (let i = from; i <= to; i++) {
       const k = rowKey(list[i]!)
       if (on) next.add(k)
@@ -100,13 +105,20 @@ export function Table<T>(p: Props<T>) {
   const onThisList = selected ? list.filter((r) => selected.has(rowKey(r))).length : 0
   const span = columns.length + (onSelect ? 1 : 0)
 
+  // While somebody scrolls, only this table draws itself again, with the same props. Rows that stay in view are handed back
+  // as they were, so React has nothing to do for them.
+  const drawn = useMemo(() => new Map<string | number, ReactNode>(), [p, sorted])
   const line = (row: T, index: number) => {
     const key = rowKey(row)
+    const known = drawn.get(key)
+    if (known) return known
     const extra = rowProps?.(row)
-    return (
+    const made = (
       <tr
         key={key}
         data-index={index}
+        // cards on phones and rows with two lines are taller than the estimate
+        ref={virtual ? v.measureElement : undefined}
         data-selected={selected?.has(key) || undefined}
         tabIndex={onRow ? 0 : undefined}
         onClick={(e) => {
@@ -119,8 +131,9 @@ export function Table<T>(p: Props<T>) {
         {...extra}
       >
         {onSelect && (
-          <td className="tick" onClick={(e) => (e.stopPropagation(), toggle(row, index, e.shiftKey))}>
-            <Checkbox checked={!!selected?.has(key)} onChange={() => undefined} aria-label="Select this row" />
+          // The checkbox keeps its click to itself and reports a change. A click beside it selects as well, so nobody has to aim.
+          <td className="tick" onMouseDown={(e) => e.shiftKey && e.preventDefault()} onClickCapture={(e) => (shift.current = e.shiftKey)} onClick={(e) => (e.stopPropagation(), toggle(row, index))}>
+            <Checkbox checked={!!selected?.has(key)} onChange={() => toggle(row, index)} aria-label="Select this row" />
           </td>
         )}
         {columns.map((c) => (
@@ -130,6 +143,8 @@ export function Table<T>(p: Props<T>) {
         ))}
       </tr>
     )
+    drawn.set(key, made)
+    return made
   }
 
   if (!loading && rows && !rows.length && empty) return <>{empty}</>
@@ -146,7 +161,7 @@ export function Table<T>(p: Props<T>) {
         })
       }
     >
-      <table className={`table${stale ? ' stale' : ''}`} data-clickable={!!onRow || undefined} data-dense={dense || undefined} data-cards={!keepOnPhone || undefined} aria-busy={loading || stale || undefined}>
+      <table className={`table${stale ? ' stale' : ''}`} data-clickable={!!onRow || undefined} data-dense={dense || undefined} data-cards={!keepOnPhone || undefined} data-fixed={!!fixed || undefined} style={{ '--table-min': `${fixed}px` } as CSSProperties} aria-busy={loading || stale || undefined}>
         {caption && <caption className="sr">{caption}</caption>}
         <colgroup>
           {onSelect && <col style={{ width: 52 }} />}
@@ -202,13 +217,13 @@ export function Table<T>(p: Props<T>) {
             : items
               ? [
                   padTop > 0 && (
-                    <tr key="top" aria-hidden style={{ height: padTop }}>
+                    <tr key="top" aria-hidden className="gap" style={{ height: padTop }}>
                       <td colSpan={span} style={{ padding: 0, border: 0 }} />
                     </tr>
                   ),
                   ...items.map((it) => line(list[it.index]!, it.index)),
                   padEnd > 0 && (
-                    <tr key="end" aria-hidden style={{ height: padEnd }}>
+                    <tr key="end" aria-hidden className="gap" style={{ height: padEnd }}>
                       <td colSpan={span} style={{ padding: 0, border: 0 }} />
                     </tr>
                   ),

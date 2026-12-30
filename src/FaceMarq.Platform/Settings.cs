@@ -20,15 +20,15 @@ public static class SettingList
         new("company.name", "Company", "Company name", "Shown at the top of reports.", SettingType.Text, "FaceMarq"),
         new("company.zone", "Company", "Time zone", "Applies after a restart.", SettingType.Text, "Asia/Kolkata"),
 
-        new("time.overtime", "Working time", "What counts as overtime", "SmartFace counts early arrival for people paid from first to last punch, and late stay for people paid by pairs.", SettingType.Choice, nameof(OvertimeBasis.AsSmartFace), Options: Enum.GetNames<OvertimeBasis>()),
+        new("time.overtime", "Working time", "What counts as overtime", "The first choice counts early arrival for people paid from first to last punch, and late stay for people paid by pairs.", SettingType.Choice, nameof(OvertimeBasis.ByHoursMode), Options: Enum.GetNames<OvertimeBasis>()),
         new("time.overtimeMinimum", "Working time", "Shortest overtime", "Shorter times are not counted.", SettingType.Number, 0, "minutes"),
         new("time.onePunchPay", "Working time", "Pay for a day with one punch", "Part of a day: 0, 0.5 or 1.", SettingType.Number, 0m, "days"),
-        new("time.onePunchKeepsRest", "Working time", "One punch on a day off keeps it paid", "SmartFace takes the paid day off away.", SettingType.YesNo, false),
+        new("time.onePunchKeepsRest", "Working time", "One punch on a day off keeps it paid", "Off takes the paid day off away.", SettingType.YesNo, false),
         new("time.halfDays", "Working time", "Use half days", "Days shorter than a full day count as half.", SettingType.YesNo, false),
         new("time.fullDay", "Working time", "Full day from", "Only used with half days.", SettingType.Number, 480, "minutes"),
         new("time.halfDay", "Working time", "Half day from", "Less than this is absent. Only used with half days.", SettingType.Number, 240, "minutes"),
         new("time.halfDayLate", "Working time", "Half day when late or early by more than", "Only used with half days.", SettingType.Number, 120, "minutes"),
-        new("time.repeats", "Working time", "Count punches close together once", "0 counts every punch, as SmartFace does.", SettingType.Number, 0, "minutes"),
+        new("time.repeats", "Working time", "Count punches close together once", "0 counts every punch.", SettingType.Number, 0, "minutes"),
         new("time.nightOut", "Working time", "Night shift may punch out until", "After the end of a fixed night shift.", SettingType.Number, 240, "minutes"),
         new("time.flexibleOut", "Working time", "Longest flexible day", "From the first punch to going out.", SettingType.Number, 960, "minutes"),
         new("time.flexibleIn", "Working time", "Flexible: back in the same day until", "Counted from the first punch.", SettingType.Number, 720, "minutes"),
@@ -94,7 +94,7 @@ public sealed class Settings(IServiceScopeFactory scopes)
 
     public Policy Policy(IReadOnlyList<OvertimeSlab> slabs) => new()
     {
-        Overtime = Enum.TryParse<OvertimeBasis>(Text("time.overtime"), out var basis) ? basis : OvertimeBasis.AsSmartFace,
+        Overtime = Enum.TryParse<OvertimeBasis>(Text("time.overtime"), out var basis) ? basis : OvertimeBasis.ByHoursMode,
         OvertimeMinimum = Int("time.overtimeMinimum"), Slabs = slabs,
         OnePunchPay = Decimal("time.onePunchPay"), OnePunchKeepsPaidRest = YesNo("time.onePunchKeepsRest"),
         HalfDays = YesNo("time.halfDays"), FullDayMinutes = Int("time.fullDay"), HalfDayMinutes = Int("time.halfDay"), HalfDayLateLimit = Int("time.halfDayLate"),

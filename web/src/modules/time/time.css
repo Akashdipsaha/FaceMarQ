@@ -25,7 +25,16 @@
     place-content: center;
   }
   .reg-name {
-    min-width: 176px;
+    min-width: 160px;
+  }
+  /* on a phone the list fills the screen once somebody has scrolled down to it */
+  :root {
+    --phone-list: 0px;
+  }
+  @media (max-width: 720px) {
+    :root {
+      --phone-list: calc(100dvh - 150px);
+    }
   }
   .two-lines {
     display: grid;
@@ -48,9 +57,10 @@
     justify-items: start;
     min-width: 92px;
     padding: 8px 14px 9px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-2);
-    background: var(--surface);
+    background: var(--glass);
+    box-shadow: var(--shadow-1);
     transition: background var(--t-1), border-color var(--t-1);
   }
   .states button:hover {
@@ -136,9 +146,10 @@
     grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
     gap: 12px 0;
     padding: 14px 16px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-3);
-    background: var(--surface);
+    background: var(--glass);
+    box-shadow: var(--shadow-pane);
   }
   .figures.wide > div {
     border: 0;
@@ -282,9 +293,10 @@
     --names: 210px;
     position: relative;
     overflow: auto;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-3);
-    background: var(--surface);
+    background: var(--glass);
+    box-shadow: var(--shadow-pane);
     overscroll-behavior-x: contain;
   }
   .tgrid[data-picks] {
@@ -316,14 +328,14 @@
     top: 0;
     z-index: 3;
     height: 46px;
-    background: var(--sunken);
+    background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
   .tgrid-foot {
     position: sticky;
     bottom: 0;
     z-index: 3;
-    background: var(--sunken);
+    background: var(--surface);
     border-top: 1px solid var(--line);
   }
   .tgrid-foot .tgrid-row {
@@ -348,7 +360,7 @@
   }
   .tgrid-head .tgrid-name,
   .tgrid-foot .tgrid-name {
-    background: var(--sunken);
+    background: var(--surface);
     font-size: 13.5px;
     color: var(--ink-2);
   }
@@ -492,7 +504,7 @@
   }
 
   /* ---------- one person's month ---------- */
-  .month {
+  .time-month {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 6px;
@@ -510,9 +522,10 @@
     min-height: 92px;
     padding: 8px 10px;
     text-align: left;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-2);
-    background: var(--surface);
+    background: var(--glass);
+    box-shadow: var(--shadow-1);
     transition: border-color var(--t-1);
   }
   button.month-day:hover {
@@ -521,6 +534,7 @@
   .month-day[data-other] {
     border-color: transparent;
     background: none;
+    box-shadow: none;
     color: var(--ink-3);
   }
   .month-day[data-today] {
@@ -554,9 +568,10 @@
     align-items: center;
     gap: 6px;
     padding: 8px 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--glass-line);
     border-radius: var(--r-3);
-    background: var(--surface);
+    background: var(--glass);
+    box-shadow: var(--shadow-pane);
   }
   .palette-what {
     min-width: 190px;
@@ -648,11 +663,11 @@
     inset: 4px 7px;
     border-radius: 3px;
     background: var(--ink-2);
-    transition: inset var(--t-1);
+    transition: transform var(--t-1);
   }
   .joint:hover::before,
   .joint:focus-visible::before {
-    inset: 0 6px;
+    transform: scale(1.5, 1.2);
     background: var(--brand);
   }
   .window-now {
@@ -673,7 +688,7 @@
     min-width: 0;
   }
   .window-list li > .field {
-    width: 92px;
+    width: 118px;
   }
   .swatch {
     flex: none;
@@ -804,7 +819,7 @@
     .palette-what {
       flex-basis: 100%;
     }
-    .month {
+    .time-month {
       gap: 3px;
     }
     .month-day {
@@ -843,14 +858,8 @@
     }
   }
 
-  @media (max-width: 720px) {
-    /* placed against the card, not against its columns, or it covers what stands at the end */
-    .table[data-cards='true'] td.tick {
-      grid-column: auto;
-    }
-  }
   @media (max-width: 560px) {
-    .filters:has(> div) > :is(div, .search) {
+    .time-filters:has(> div) > :is(div, .search) {
       flex: 1 1 42%;
       width: auto !important;
       min-width: 0;

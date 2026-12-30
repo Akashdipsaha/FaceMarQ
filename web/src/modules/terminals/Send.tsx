@@ -3,7 +3,7 @@ import type { SendInput, SendPersonRow, SendResult, SendWhat, TerminalList } fro
 import { call, file, url, useApi, useChoices, useSend } from '@/app/api'
 import { BulkBar, Button, Combobox, Empty, Icon, Note, Page, Panel, Person, Search, Segmented, Table, confirm, count } from '@/ui'
 import { LinkOff, Pager, Retry, useAddress, useFresh, useSlow } from './parts'
-import { families, people, plural, sentWords, unitTree } from './words'
+import { familyShort, people, plural, sentWords, unitTree } from './words'
 
 type Found = { rows: SendPersonRow[]; total: number }
 type Need = 'all' | 'missing' | 'face' | 'none'
@@ -41,9 +41,9 @@ export default function Send() {
           </Empty>
         ) : (
           <div className="row wrap">
-            <Combobox className="tm-pick" aria-label="Terminals" multiple noun="terminals" options={terminals.map((t) => ({ value: t.id, label: t.name, hint: `${t.unit}, ${families[t.family].label.toLowerCase()}` }))} value={chosen} onChange={(v) => at.set({ terminals: v })} placeholder="Choose terminals" loading={!list.data} />
+            <Combobox className="tm-pick" aria-label="Terminals" multiple noun="terminals" options={terminals.map((t) => ({ value: t.id, label: t.name, hint: `${t.unit}, ${familyShort[t.family]}` }))} value={chosen} onChange={(v) => at.set({ terminals: v })} placeholder="Choose terminals" loading={!list.data} />
             <Button kind="quiet" disabled={chosen.length === terminals.length} onClick={() => at.set({ terminals: terminals.map((t) => t.id) })}>
-              All {count(terminals.length)}
+              Choose all {count(terminals.length)}
             </Button>
           </div>
         )}
@@ -71,7 +71,7 @@ export default function Send() {
       {found.error && !found.data ? (
         <Retry error={found.error} again={() => void found.refetch()} />
       ) : (
-        <Panel flush foot={total > 100 ? <Pager page={at.page} total={total} onPage={(page) => at.set({ page })} /> : undefined}>
+        <Panel flush className="tm-rows tm-h204" foot={total > 100 ? <Pager page={at.page} total={total} onPage={(page) => at.set({ page })} /> : undefined}>
           {all && picked.size < total && (
             <div className="tm-all">
               {count(picked.size)} chosen.{' '}
@@ -133,7 +133,7 @@ export default function Send() {
 
 /** Faces only fit terminals of the same kind, so both are shown when both are chosen. */
 function Stored({ p, fa, vf }: { p: SendPersonRow; fa: boolean; vf: boolean }) {
-  const [yes, no] = [[fa && p.faFace && 'classic', vf && p.vfFace && 'new'].filter(Boolean), [fa && !p.faFace && 'classic', vf && !p.vfFace && 'new'].filter(Boolean)]
+  const [yes, no] = [[fa && p.faFace && 'FA', vf && p.vfFace && 'VF'].filter(Boolean), [fa && !p.faFace && 'FA', vf && !p.vfFace && 'VF'].filter(Boolean)]
   return (
     <span className={`row ${yes.length ? '' : 'muted'}`} style={{ gap: 6 }}>
       <Icon name={yes.length ? 'check-circle' : 'x-circle'} size={18} fill={yes.length > 0} style={yes.length ? { color: 'var(--ok)' } : undefined} />

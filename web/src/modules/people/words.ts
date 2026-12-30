@@ -72,6 +72,9 @@ export const newRule: RuleInput = { since: null, mode: 'Fixed', shiftId: null, a
 
 /* ------------------------------------------------------------------- lists */
 
+/** Long lists scroll inside a pane on a big screen. On a phone they scroll with the page, so a finger never gets caught between the two. */
+export const paneHeight = (height: string) => (window.matchMedia('(max-width: 720px)').matches ? undefined : height)
+
 /** Units as an indented tree. A unit whose parent is not visible stands at the top. */
 export function unitOptions(units: Choices['units'] | undefined): Choice<number>[] {
   const all = units ?? []

@@ -39,9 +39,9 @@ export default function SmartFace() {
           <Steps steps={steps} at={at} />
           {s.login && !change ? <Connected s={s} onChange={() => setChange(true)} /> : <Connect s={s} onDone={() => setChange(false)} onCancel={s.login ? () => setChange(false) : undefined} />}
           {running && <Working s={s} />}
+          {s.login && !running && s.result?.state === 'Done' && <Follow s={s} />}
           {s.result && !running && <Results result={s.result} />}
           {s.login && !running && !change && <Choose key={s.result?.startedAt ?? 'first'} s={s} />}
-          {s.login && !running && s.result?.state === 'Done' && <Follow s={s} />}
         </div>
       )}
     </Page>
@@ -101,13 +101,13 @@ function Connect({ s, onDone, onCancel }: { s: SmartFaceState; onDone: () => voi
 
 function Connected({ s, onChange }: { s: SmartFaceState; onChange: () => void }) {
   const { login, found } = s
-  const again = useSend(() => call<SmartFaceFound>('POST', 'bridge/connection', { ...login, password: '' } satisfies SmartFaceConnect), { areas: ['bridge'], done: 'SmartFace answers' })
+  const again = useSend(() => call<SmartFaceFound>('POST', 'bridge/connection', { server: login?.server ?? null, database: login?.database ?? null, user: login?.user ?? null, password: '', checkCertificate: login?.checkCertificate ?? false } satisfies SmartFaceConnect), { areas: ['bridge'], done: 'SmartFace answers' })
   const forget = useSend(() => call('DELETE', 'bridge/connection'), { areas: ['bridge'], done: 'The login was deleted' })
   if (!login) return null
   return (
     <Panel
       title="Connected"
-      sub={`${login.database} on ${login.server}, as ${login.user}`}
+      sub={`${login.database} on ${login.server}, as ${login.user}${found ? `. Checked ${moment(found.at)}.` : ''}`}
       actions={
         s.run == null && (
           <>
@@ -140,7 +140,7 @@ function Connected({ s, onChange }: { s: SmartFaceState; onChange: () => void })
           <Stat label="Terminals" value={found.terminals} />
           <Stat label="Punches" value={found.punches} />
           <Stat label="First punch" value={showDay(found.firstPunch)} />
-          <Stat label="Last punch" value={showDay(found.lastPunch)} detail={found.lastPunch ? `at ${clockTime(found.lastPunch)}, seen ${moment(found.at)}` : undefined} />
+          <Stat label="Last punch" value={showDay(found.lastPunch)} detail={found.lastPunch ? `at ${clockTime(found.lastPunch)}` : undefined} />
         </div>
       )}
     </Panel>

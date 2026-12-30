@@ -5,13 +5,13 @@ using FaceMarq.Core.Attendance;
 namespace FaceMarq.Tests;
 
 /// <summary>
-/// Employee-days stored by the old system, replayed here. The file comes from a live company, so it is
+/// Employee-days recorded in a mill, replayed here. The file comes from a live company, so it is
 /// not in the repository; without it this check is skipped and <see cref="EngineTests"/> covers the rules.
 /// </summary>
-public class SmartFaceDays
+public class RecordedDays
 {
     [Fact]
-    public void Same_figures_as_the_old_system()
+    public void Same_figures_as_recorded()
     {
         var file = Find("data/study/attendance-vectors.json");
         Assert.SkipWhen(file is null, "data/study/attendance-vectors.json is not on this computer");

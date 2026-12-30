@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useLocation, useParams, useSearchParams } from 'react-router'
 import type { PersonDay, PersonDetail, PersonMonth } from '@/api/people'
 import { call, file, url, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
@@ -18,16 +18,18 @@ type Tab = 'overview' | 'details' | 'rules' | 'units' | 'documents' | 'faces' | 
 
 export default function Profile() {
   const id = Number(useParams().id)
-  const go = useNavigate()
+  const { state } = useLocation() as { state: { list?: string } | null }
   const { can } = useSession()
   const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<'move' | 'block' | 'leave' | 'return' | 'photo' | 'pin' | null>(null)
   const query = useApi<PersonDetail>(Number.isInteger(id) ? `people/${id}` : null, {}, { keep: false })
   const d = query.data
+  // asked for together with the person, so the calendar is there from the first moment
+  useApi<PersonMonth>(Number.isInteger(id) && can('time.view') ? `people/${id}/month` : null, { month: firstOf(monthOf(today())) })
   const erase = useSend<void>(() => call('POST', `people/${id}/erase`), { areas: ['people'], done: 'Personal data erased' })
   const unblock = useSend<void>(() => call('POST', 'people/unblock', { ids: [id] }), { areas: ['people'], done: 'Unblocked. New punches count again' })
 
-  const back = { to: '/people', label: 'People' }
+  const back = { to: `/people${state?.list ?? ''}`, label: 'People' }
   const name = d?.row.name
   useEffect(() => {
     if (name) document.title = `${name} · FaceMarq`
@@ -59,7 +61,7 @@ export default function Profile() {
     { value: 'history' as const, label: 'History', hidden: !history },
   ].filter((t) => !t.hidden)
   const tab: Tab = tabs.find((t) => t.value === params.get('tab'))?.value ?? tabs[0]!.value
-  const show = (t: Tab) => setParams(t === tabs[0]!.value ? {} : { tab: t }, { replace: true })
+  const show = (t: Tab) => setParams(t === tabs[0]!.value ? {} : { tab: t }, { replace: true, state })
   const target = { target: { ids: [id], name: p.name }, onClose: () => setAction(null) }
 
   return (

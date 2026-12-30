@@ -16,7 +16,7 @@ public sealed class UnitType : IAudited
     string IAudited.Title => Name;
 }
 
-/// <summary>Someone to reach when a unit or terminal needs attention ("OU Owner" in SmartFace). Not a user account.</summary>
+/// <summary>Someone to reach when a unit or terminal needs attention. Not a user account.</summary>
 public sealed class Contact : IAudited
 {
     public int Id { get; set; }

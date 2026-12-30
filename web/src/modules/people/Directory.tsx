@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import type { PeopleSummary, PersonRow } from '@/api/people'
 import type { Choices } from '@/api/platform'
 import { call, file, url, useApi, useChoices, useSend } from '@/app/api'
@@ -9,16 +9,17 @@ import { Avatar, BulkBar, Button, Checkbox, type Column, Combobox, Dialog, Drawe
 import { BlockDialog, GroupDialog, LeaveDialog, MoveDialog, ReturnDialog, RuleDrawer, type Target } from './dialogs'
 import { type Filters, type FilterPatch, useFilters } from './filters'
 import './people.css'
-import { age, documents, itemOptions, people, ruleWords, restWords, stateOf, unitOptions, untilWords, whenWords } from './words'
+import { age, documents, itemOptions, paneHeight, people, ruleWords, restWords, stateOf, unitOptions, untilWords, whenWords } from './words'
 
 type Change = (p: FilterPatch) => void
 
 const columns: (Column<PersonRow> & { name: string; fixed?: boolean })[] = [
-  { key: 'name', name: 'Name', fixed: true, head: 'Name', width: 280, sortBy: () => 0, phone: 'title', cell: (p) => <Person name={p.name} sub={p.empNo} src={file(p.photoId)} /> },
+  { key: 'name', name: 'Name', fixed: true, head: 'Name', width: 250, sortBy: () => 0, phone: 'title', cell: (p) => <Person name={p.name} sub={p.empNo} src={file(p.photoId)} /> },
   {
     key: 'unit',
     name: 'Unit',
     head: 'Unit',
+    width: 170,
     sortBy: () => 0,
     cell: (p) => (
       <span className="two">
@@ -40,6 +41,7 @@ const columns: (Column<PersonRow> & { name: string; fixed?: boolean })[] = [
     key: 'rule',
     name: 'Working rule',
     head: 'Working rule',
+    width: 220,
     phone: 'hide',
     cell: (p) =>
       p.rule ? (
@@ -64,6 +66,7 @@ const columns: (Column<PersonRow> & { name: string; fixed?: boolean })[] = [
     key: 'document',
     name: 'Next document to end',
     head: 'Document',
+    width: 180,
     cell: (p) =>
       p.nextDocument && p.nextDocumentUntil ? (
         <span className="two">
@@ -88,6 +91,7 @@ export function StatePill({ person }: { person: PersonRow }) {
 
 export default function Directory() {
   const go = useNavigate()
+  const { search } = useLocation()
   const { can } = useSession()
   const choices = useChoices()
   const { filters, change, page, size, grid } = useFilters()
@@ -117,6 +121,8 @@ export default function Directory() {
   const all = useSend<void, number[]>(() => call('GET', url('people/ids', filters)), { after: (ids) => setTicked(new Set(ids)) })
   const unblock = useSend<void, { people: number }>(() => call('POST', 'people/unblock', { ids: [...ticked] }), { areas: ['people'], done: (r) => (r.people ? `${people(r.people)} unblocked` : 'None of them was blocked'), after: () => setTicked(new Set()) })
 
+  // the profile leads back to the same list
+  const open = (p: PersonRow) => void go(`/people/${p.id}`, { state: { list: search } })
   const target: Target = { ids: [...ticked] as number[] }
   const shared = { target, onClose: () => setAction(null), onDone: () => setTicked(new Set()) }
   const selectable = can('people.move', 'people.edit', 'people.block', 'people.leave')
@@ -165,7 +171,7 @@ export default function Directory() {
       }
     >
       <Strip summary={summary} filters={filters} change={change} />
-      <div className="filters">
+      <div className="filters people-tools">
         <Search value={q} onChange={setQ} placeholder="Name, number, card or phone" width={290} />
         <div className="filter-wide">
           <Combobox multiple noun="units" aria-label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={filters.unit} onChange={(unit) => change({ unit })} />
@@ -188,8 +194,11 @@ export default function Directory() {
         />
         {!grid && <ColumnPicker chosen={chosen} onChange={(c) => (setChosen(c), localStorage.setItem('fm-people-columns', JSON.stringify(c)))} />}
       </div>
-      {active.length > 0 && (
-        <div className="row wrap" style={{ gap: 6 }}>
+      {/* always there, so that a filter never pushes the list away */}
+      <div className="filter-line">
+          <span className="muted num" aria-live="polite">
+            {total == null ? '' : `${people(total)}${active.length || filters.q ? ' found' : ''}`}
+          </span>
           {active.map((t) => (
             <span key={t.label} className="filter-tag">
               {t.label}
@@ -198,11 +207,12 @@ export default function Directory() {
               </button>
             </span>
           ))}
-          <Button size="sm" kind="quiet" onClick={() => change(clear)}>
-            Clear all
-          </Button>
-        </div>
-      )}
+          {active.length > 0 && (
+            <Button size="sm" kind="quiet" onClick={() => change(clear)}>
+              Clear all
+            </Button>
+          )}
+      </div>
 
       <Panel
         flush
@@ -233,17 +243,17 @@ export default function Directory() {
           rows && !rows.length ? (
             none
           ) : (
-            <Photos rows={rows} selected={ticked} onSelect={selectable ? setTicked : undefined} onOpen={(p) => void go(`/people/${p.id}`)} />
+            <Photos rows={rows} selected={ticked} onSelect={selectable ? setTicked : undefined} onOpen={open} />
           )
         ) : (
           <Table
             rows={rows}
             columns={shown}
             rowKey={(p) => p.id}
-            onRow={(p) => void go(`/people/${p.id}`)}
+            onRow={open}
             loading={list.isLoading}
             stale={list.isPlaceholderData}
-            height="calc(100dvh - 330px)"
+            height={paneHeight('calc(100dvh - 404px)')}
             sort={{ key: filters.sort ?? 'name', desc: filters.desc === 'true' }}
             onSort={(s) => change({ sort: s.key === 'name' ? null : s.key, desc: s.desc ? 'true' : null })}
             selected={selectable ? ticked : undefined}
@@ -400,7 +410,9 @@ function MoreFilters({ open, onClose, filters: f, change, choices: c, total }: {
       }
     >
       <div className="stack">
-        <Segmented label="State" value={(f.state ?? 'active') as keyof typeof states} onChange={(s) => change({ state: s === 'active' ? null : s, leftFrom: null })} options={(Object.keys(states) as (keyof typeof states)[]).map((value) => ({ value, label: states[value] }))} />
+        <div className="row">
+          <Segmented label="State" value={(f.state ?? 'active') as keyof typeof states} onChange={(s) => change({ state: s === 'active' ? null : s, leftFrom: null })} options={(Object.keys(states) as (keyof typeof states)[]).map((value) => ({ value, label: states[value] }))} />
+        </div>
         <Combobox multiple noun="units" label="Unit" placeholder="All units" options={unitOptions(c?.units)} value={f.unit} onChange={(unit) => change({ unit })} />
         {f.unit.length > 0 && <Switch label="Include units below" checked={!f.onlyUnit} onChange={(on) => change({ onlyUnit: on ? null : 'true' })} />}
         {lists.map(([key, label, list, noun]) => (
@@ -484,7 +496,7 @@ function Photos({ rows, selected, onSelect, onOpen }: { rows?: PersonRow[]; sele
   const blank = useMemo(() => Array.from({ length: 12 }, (_, i) => i), [])
   return (
     <ul className="photos">
-      {!rows && blank.map((i) => <Skeleton key={i} h={196} r={10} />)}
+      {!rows && blank.map((i) => <Skeleton key={i} h={214} r={14} />)}
       {rows?.map((p) => {
         const s = stateOf(p)
         const years = age(p.joinDate)

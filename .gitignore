@@ -27,3 +27,6 @@ appsettings.Local.json
 .vs/
 .idea/
 .claude/settings.local.json
+
+# Face models: fetched by tools/get-models.ts
+web/public/models/

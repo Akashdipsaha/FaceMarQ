@@ -232,6 +232,7 @@ export interface TerminalRow {
   people: number
   noFace: number
   missing: number
+  extra: number
   openJobs: number
   failedJobs: number
   clockOffset: number | null

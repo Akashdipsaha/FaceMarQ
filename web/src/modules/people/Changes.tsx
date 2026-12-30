@@ -5,7 +5,7 @@ import { file, url, useApi, useChoices } from '@/app/api'
 import { addDays, addMonths, daysBetween, firstOf, lastOf, monthOf, showDay, showMonth, showRange, today } from '@/lib/dates'
 import { Button, Columns, Combobox, DateField, Empty, type IconName, Note, NumberField, Page, Panel, Person, SelectField, Skeleton, Stat, Table, Tabs } from '@/ui'
 import './people.css'
-import { unitOptions } from './words'
+import { paneHeight, unitOptions } from './words'
 
 type Kind = 'joined' | 'left' | 'moved' | 'birthdays' | 'anniversaries' | 'retiring'
 const kinds: Record<Kind, { label: string; date: string; detail?: string; note?: boolean; icon: IconName; none: string; hint: string }> = {
@@ -100,6 +100,11 @@ export default function Changes() {
         <div className="filter-wide">
           <Combobox multiple noun="units" label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={unit} onChange={(u) => set({ unit: u })} />
         </div>
+        {kind === 'retiring' && (
+          <div style={{ width: 170 }}>
+            <NumberField label="Retirement age" min={40} max={80} suffix="years" value={age} onChange={(a) => a != null && a >= 40 && a <= 80 && set({ age: a === 60 ? null : String(a) })} />
+          </div>
+        )}
         {preset !== 'own' && <span className="muted sm num changes-range">{showRange(from, to)}</span>}
       </div>
 
@@ -134,11 +139,6 @@ export default function Changes() {
       </div>
 
       <Tabs label="Lists" value={kind} onChange={(k) => set({ show: k === 'joined' ? null : k })} tabs={(Object.keys(kinds) as Kind[]).map((k) => ({ value: k, label: kinds[k].label, count: s?.[k] }))} />
-      {kind === 'retiring' && (
-        <div style={{ width: 170 }}>
-          <NumberField label="Retirement age" min={40} max={80} suffix="years" value={age} onChange={(a) => a != null && a >= 40 && a <= 80 && set({ age: a === 60 ? null : String(a) })} />
-        </div>
-      )}
       <Panel flush>
         {rows.error ? (
           <Empty icon="warning-circle" title="The list could not be loaded" action={<Button onClick={() => void rows.refetch()}>Try again</Button>}>
@@ -149,7 +149,7 @@ export default function Changes() {
             rows={rows.data}
             loading={rows.isLoading}
             stale={rows.isPlaceholderData}
-            height="70vh"
+            height={paneHeight('70vh')}
             rowKey={(r) => `${r.personId}-${r.date}`}
             onRow={(r) => void go(`/people/${r.personId}`)}
             empty={
@@ -158,11 +158,11 @@ export default function Changes() {
               </Empty>
             }
             columns={[
-              { key: 'name', head: 'Name', phone: 'title', sortBy: (r) => r.name, cell: (r) => <Person name={r.name} sub={r.empNo} src={file(r.photoId)} /> },
-              { key: 'date', head: about.date, sortBy: (r) => r.date, phone: 'end', cell: (r) => <b className="num nowrap">{showDay(r.date, kind === 'birthdays' || kind === 'anniversaries' ? 'full' : 'normal')}</b> },
-              !!about.detail && { key: 'detail', head: about.detail, sortBy: (r) => (/^\d+$/.test(r.detail ?? '') ? Number(r.detail) : r.detail), cell: (r) => r.detail ?? '–' },
-              { key: 'unit', head: 'Unit', sortBy: (r) => r.unit, cell: (r) => r.unit },
-              { key: 'department', head: 'Department', sortBy: (r) => r.department, cell: (r) => r.department ?? <span className="faint">–</span> },
+              { key: 'name', head: 'Name', width: 250, phone: 'title', sortBy: (r) => r.name, cell: (r) => <Person name={r.name} sub={r.empNo} src={file(r.photoId)} /> },
+              { key: 'date', head: about.date, width: 170, sortBy: (r) => r.date, phone: 'end', cell: (r) => <b className="num nowrap">{showDay(r.date, kind === 'birthdays' || kind === 'anniversaries' ? 'full' : 'normal')}</b> },
+              !!about.detail && { key: 'detail', head: about.detail, width: 150, sortBy: (r) => (/^\d+$/.test(r.detail ?? '') ? Number(r.detail) : r.detail), cell: (r) => r.detail ?? '–' },
+              { key: 'unit', head: 'Unit', width: 160, sortBy: (r) => r.unit, cell: (r) => r.unit },
+              { key: 'department', head: 'Department', width: 170, sortBy: (r) => r.department, cell: (r) => r.department ?? <span className="faint">–</span> },
               { key: 'designation', head: 'Designation', sortBy: (r) => r.designation, cell: (r) => r.designation ?? <span className="faint">–</span> },
               about.note && { key: 'note', head: 'Note', cell: (r) => r.note ?? <span className="faint">–</span> },
             ]}

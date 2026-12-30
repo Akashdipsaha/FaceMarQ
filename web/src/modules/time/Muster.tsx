@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import type { MusterPage, MusterRow, MusterView } from '@/api/time'
@@ -32,6 +32,7 @@ export default function Muster() {
   const [paper, setPaper] = useState<MusterRow[] | null>(null)
   const [printing, setPrinting] = useState(false)
 
+  const names = useMemo(() => days.map((d) => showDay(d, 'full')), [days])
   const cell = useCallback(
     (row: MusterRow, c: number): GridCell | null => {
       const symbol = row.symbols[c]
@@ -39,11 +40,11 @@ export default function Muster() {
       const info = symbolInfo(symbol)
       const mark = row.corrected.includes(c)
       const value = row.values?.[c]
-      return { text: view.value === 'Symbol' ? symbol : value ? <Value text={value} /> : null, tone: view.value === 'Symbol' ? info.tone : undefined, title: `${row.name}, ${showDay(days[c]!, 'full')}: ${info.name}${value ? `, ${value}` : ''}${mark ? ', corrected' : ''}`, mark }
+      return { text: view.value === 'Symbol' ? symbol : value ? <Value text={value} /> : null, tone: view.value === 'Symbol' ? info.tone : undefined, title: `${row.name}, ${names[c]}: ${info.name}${value ? `, ${value}` : ''}${mark ? ', corrected' : ''}`, mark }
     },
-    [view.value, days],
+    [view.value, names],
   )
-  const totals = useMemo(() => totalsOf({ worked: 0, single: 0, absent: 0, weeklyOff: 0, holiday: 0, leave: 0, duty: 0, late: 0, early: 0, workMinutes: 0, overtimeMinutes: 0, paid: 0 }).map((t) => ({ key: t.key, head: t.short, help: t.help, cell: (r: MusterRow) => totalsOf(r.totals).find((x) => x.key === t.key)!.value })), [])
+  const totals = useMemo(() => totalsOf({ worked: 0, single: 0, absent: 0, weeklyOff: 0, holiday: 0, leave: 0, duty: 0, late: 0, early: 0, workMinutes: 0, overtimeMinutes: 0, paid: 0 }).map((t) => ({ key: t.key, head: t.short, help: t.help, cell: (r: MusterRow) => sumsOf(r).get(t.key) })), [])
   const perDay = list.first?.days
   const foot = perDay && [
     { label: 'Present', cell: (c: number) => perDay[c]?.present || '' },
@@ -107,7 +108,7 @@ export default function Muster() {
           foot={foot}
           onEnd={list.more}
           stale={list.stale}
-          height="calc(100dvh - 350px)"
+          height="max(calc(100dvh - 350px), var(--phone-list))"
           empty={
             <Empty icon="calendar-blank" title="Nobody to show">
               No person with these filters has a day in {showMonth(month)}.
@@ -159,6 +160,13 @@ export default function Muster() {
       )}
     </Page>
   )
+}
+
+const sums = new WeakMap<MusterRow, Map<string, ReactNode>>()
+function sumsOf(r: MusterRow) {
+  let s = sums.get(r)
+  if (!s) sums.set(r, (s = new Map(totalsOf(r.totals).map((t) => [t.key, t.value]))))
+  return s
 }
 
 /** In and out stand below each other. */

@@ -8,7 +8,7 @@ import { useSession } from './session'
 
 type Hit = { key: string; title: string; where: string; to: string; icon?: IconName; photo?: string | null }
 
-/** Ctrl K: finds pages and people. Knows the names SmartFace used for its menus. */
+/** Ctrl K: finds pages and people. Knows other common names for them too. */
 export function Finder({ onClose }: { onClose: () => void }) {
   const { can } = useSession()
   const go = useNavigate()

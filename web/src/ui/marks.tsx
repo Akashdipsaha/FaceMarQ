@@ -131,7 +131,7 @@ export function Meter({ value, max = 100, tone, label }: { value: number; max?: 
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return (
     <div className="meter" data-tone={tone} role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
-      <i style={{ width: `${pct}%` }} />
+      <i style={{ transform: `scaleX(${pct / 100})` }} />
     </div>
   )
 }

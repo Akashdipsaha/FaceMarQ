@@ -108,7 +108,7 @@ function RestEditor({ value, onChange }: { value: string; onChange: (text: strin
         <RestMonth month={month} rest={value} />
         <RestMonth month={addMonths(month, 1)} rest={value} />
       </div>
-      <p className="faint sm">A week is one row of the calendar, starting on Monday, as in SmartFace. The marked dates are the days off.</p>
+      <p className="faint sm">A week is one row of the calendar, starting on Monday. The marked dates are the days off.</p>
     </>
   )
 }

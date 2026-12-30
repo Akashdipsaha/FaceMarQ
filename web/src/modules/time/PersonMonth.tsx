@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { PersonMonth as Data } from '@/api/time'
 import { file, url, useApi } from '@/app/api'
@@ -18,6 +18,9 @@ export default function PersonMonth() {
   const p = data?.person
   const link = (n: { id: number }) => `/time/person/${n.id}?month=${month}${view === 'table' ? '&view=table' : ''}`
   const range = rangeOf(data?.days ?? [])
+  useEffect(() => {
+    document.title = `${p?.name ?? 'Attendance'} · FaceMarq`
+  }, [p?.name])
 
   return (
     <Page
@@ -29,10 +32,12 @@ export default function PersonMonth() {
             {p.name}
           </span>
         ) : (
-          'Attendance'
+          <span className="row" style={{ gap: 12, minHeight: 44 }}>
+            Attendance
+          </span>
         )
       }
-      lead={p && [p.empNo, p.unit, p.department, p.designation].filter(Boolean).join(' · ')}
+      lead={p ? [p.empNo, p.unit, p.department, p.designation].filter(Boolean).join(' · ') : '\u00a0'}
       actions={
         <>
           <MonthStepper value={month} onChange={(m) => a.set({ month: m })} />
@@ -55,7 +60,7 @@ export default function PersonMonth() {
             { value: 'table', label: 'Table', icon: 'rows' },
           ]}
         />
-        <nav className="row" aria-label="Other people" style={{ gap: 6 }}>
+        <nav className="row wrap" aria-label="Other people" style={{ gap: 6 }}>
           {p && screens.some((s) => s.path === 'people/:id') && (
             <Button kind="quiet" size="sm" to={`/people/${id}`}>
               Open person
@@ -149,7 +154,7 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
   const lead = (weekday(first) + 6) % 7
   const cells = Array.from({ length: Math.ceil((lead + daysBetween(first, lastOf(month)) + 1) / 7) * 7 }, (_, i) => addDays(first, i - lead))
   return (
-    <div className="month" role="list" aria-label={showMonth(month)}>
+    <div className="time-month" role="list" aria-label={showMonth(month)}>
       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
         <span key={d} className="month-dow" aria-hidden>
           {d}

@@ -70,20 +70,20 @@ public sealed record PersonRules
 
 public enum OvertimeBasis
 {
-    /// <summary>Early arrival for people paid by the span, late stay for people paid by pairs. This is what SmartFace does.</summary>
-    AsSmartFace = 0,
+    /// <summary>Early arrival for people paid by the span, late stay for people paid by pairs.</summary>
+    ByHoursMode = 0,
     AfterShift = 1,
     BeforeAndAfter = 2,
 }
 
 public sealed record OvertimeSlab(int FromMinutes, int ToMinutes, int Counts);
 
-/// <summary>Company-wide choices. The defaults give the same results as SmartFace.</summary>
+/// <summary>Company-wide choices. The defaults follow common payroll practice in Indian mills.</summary>
 public sealed record Policy
 {
     public static readonly Policy Default = new();
 
-    public OvertimeBasis Overtime { get; init; } = OvertimeBasis.AsSmartFace;
+    public OvertimeBasis Overtime { get; init; } = OvertimeBasis.ByHoursMode;
     /// <summary>Overtime shorter than this is not counted.</summary>
     public int OvertimeMinimum { get; init; }
     /// <summary>Rounds overtime: minutes inside a slab count as the slab says. Outside every slab they count as they are.</summary>
@@ -105,7 +105,7 @@ public sealed record Policy
     public int FlexibleInLimit { get; init; } = 720;
     /// <summary>Fixed night shifts: how long after the end an out still belongs to the evening before.</summary>
     public int NightOutLimit { get; init; } = 240;
-    /// <summary>Leaving before the shift began gives negative hours in SmartFace. Off shows 0 instead.</summary>
+    /// <summary>Leaving before the shift began gives negative hours. Off shows 0 instead.</summary>
     public bool AllowNegativeHours { get; init; }
 }
 

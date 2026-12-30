@@ -5,8 +5,8 @@ namespace FaceMarq.Core.Attendance;
 /// punches always give the same days, in whatever order they arrived.
 /// </summary>
 /// <remarks>
-/// With the default <see cref="Policy"/> the figures are those of SmartFace, whose rules were worked
-/// out from its stored results. What the old system got wrong is a choice in the policy.
+/// Mills differ in how they count overtime, a worked weekly off or a single punch, so each of these is
+/// a choice in the <see cref="Policy"/>.
 /// </remarks>
 public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? policy = null)
 {
@@ -194,7 +194,7 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
             case HoursMode.FirstToLastPunch:
                 return Round(final - (p.Count % 2 == 0 ? start : first));
             default:
-                // across midnight SmartFace subtracts whole clock minutes instead of rounding the difference
+                // across midnight, subtract whole clock minutes instead of rounding the difference
                 return left.Date == start.Date ? Round(left - start) : 1440 - Clock(start) + Clock(left);
         }
     }

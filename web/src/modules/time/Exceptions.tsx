@@ -5,10 +5,10 @@ import type { PersonChoice } from '@/api/platform'
 import { call, fieldError, file, url, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
 import { addDays, monthOf, showDay, today } from '@/lib/dates'
-import { BulkBar, Button, Checkbox, Combobox, Dialog, Empty, type IconName, Icon, Note, NumberField, Page, Panel, Person, Pill, RangeField, SelectField, Table, Tabs, type Tone, count } from '@/ui'
+import { BulkBar, Button, Checkbox, Combobox, DateField, Dialog, Empty, type IconName, Icon, Note, NumberField, Page, Panel, Person, Pill, RangeField, SelectField, Table, Tabs, type Tone, count } from '@/ui'
 import { BulkFix } from './BulkFix.tsx'
 import { DayDrawer } from './DayDrawer.tsx'
-import { days, FilterBar, minutesOf, momentOf, peopleWord, PunchTime, ReasonField, UnitFilter, useAddress, usePages, usePeopleFilters, Picks } from './parts.tsx'
+import { days, FilterBar, minutesOf, momentOf, peopleWord, PunchTime, ReasonField, UnitFilter, useAddress, usePages, usePeopleFilters } from './parts.tsx'
 
 type Paged<T> = { rows: T[]; total: number }
 type Tab = 'issues' | 'waiting' | 'single' | 'away'
@@ -22,7 +22,7 @@ const KINDS: Record<IssueKind, { label: string; tone: Tone; icon: IconName; help
 }
 const stamp = (at: string) => (
   <span className="nowrap">
-    {at.slice(0, 10) === today() ? 'Today' : showDay(at.slice(0, 10), 'short')}, <b className="num">{at.slice(11, 16)}</b>
+    {at.slice(0, 10) === today() ? 'Today' : showDay(at.slice(0, 10), at.slice(0, 4) === today().slice(0, 4) ? 'short' : 'normal')}, <b className="num">{at.slice(11, 16)}</b>
   </span>
 )
 
@@ -93,7 +93,7 @@ function Issues() {
   }
   return (
     <>
-      <div className="filters">
+      <div className="filters time-filters">
         <SelectField<IssueState>
           size="sm"
           aria-label="State"
@@ -117,13 +117,13 @@ function Issues() {
         <Note tone="absent">{list.error.message}</Note>
       ) : (
         <Panel flush>
-          <Picks><Table
+          <Table
             rows={rows}
             loading={list.loading}
             stale={list.stale}
             rowKey={(r) => r.id}
             onEnd={list.more}
-            height="calc(100dvh - 330px)"
+            height="max(calc(100dvh - 330px), var(--phone-list))"
             selected={may && state === 'Open' ? picked : undefined}
             onSelect={may && state === 'Open' ? setPicked : undefined}
             caption="Punches that were not counted"
@@ -190,7 +190,7 @@ function Issues() {
                 {state === 'Open' && !kind ? 'Every punch could be given to a person.' : 'No punch fits this choice.'}
               </Empty>
             }
-          /></Picks>
+          />
         </Panel>
       )}
       <BulkBar selected={picked} noun={picked.size === 1 ? 'punch' : 'punches'} onClear={() => setPicked(new Set())}>
@@ -210,17 +210,19 @@ function Issues() {
 function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: () => void; onDone: () => void }) {
   const one = rows.length === 1 ? rows[0]! : null
   const known = rows.every((r) => r.employeeId)
-  const day = rows[0]!.at.slice(0, 10)
+  // a wrong clock says nothing about when it was, so both day and time are asked for
+  const clockless = one?.kind === 'WrongClock'
+  const [day, setDay] = useState<string | null>(clockless ? null : rows[0]!.at.slice(0, 10))
   const [text, setText] = useState('')
   const [person, setPerson] = useState<number | null>(one?.employeeId ?? one?.hint?.id ?? null)
   const [same, setSame] = useState(false)
-  const [at, setAt] = useState<number | null>(one ? minutesOf(day, one.at) : null)
+  const [at, setAt] = useState<number | null>(one && !clockless ? minutesOf(one.at.slice(0, 10), one.at) : null)
   const [reason, setReason] = useState('')
   const found = useApi<PersonChoice[]>('choices/people', { q: text }, { keep: true })
   const options = (found.data ?? []).map((p) => ({ value: p.id, label: p.name, hint: `${p.empNo}, ${p.unit}` }))
   // the suggested person stays in the list whatever is typed
   if (one?.hint && !options.some((o) => o.value === one.hint!.id)) options.unshift({ value: one.hint.id, label: one.hint.name, hint: one.hint.empNo })
-  const moved = one && at != null && momentOf(day, at).slice(0, 16) !== one.at.slice(0, 16)
+  const moved = one && day && at != null && momentOf(day, at).slice(0, 16) !== one.at.slice(0, 16)
   const send = useSend((b: AcceptInput) => call<Counted>('POST', 'time/issues/accept', b), { areas: ['time'], done: (r) => (r.count === 1 ? 'Punch counted' : `${r.count} punches counted`), after: onDone })
   return (
     <Dialog
@@ -250,12 +252,19 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: ()
             {new Set(rows.map((r) => r.employeeId)).size > 5 ? ' and others' : ''}.
           </p>
         ) : (
-          <Combobox label="Whose punch is it" options={options} value={person} onChange={setPerson} onSearch={setText} loading={found.isFetching} placeholder="Name or number" error={fieldError(send.error, 'employeeId')} hint={one?.hint && person === one.hint.id ? 'Suggested, because the name or number is alike' : undefined} />
+          <Combobox label={rows.some((r) => r.employeeId) ? 'Whose are the punches without a name' : 'Whose punch is it'} options={options} value={person} onChange={setPerson} onSearch={setText} loading={found.isFetching} placeholder="Name or number" error={fieldError(send.error, 'employeeId')} hint={one?.hint && person === one.hint.id ? 'Suggested, because the name or number is alike' : undefined} />
         )}
         {one && (
           <div>
-            <PunchTime label="Time" value={at} onChange={setAt} error={fieldError(send.error, 'at')} />
-            {moved && <p className="sm muted">The punch will count at {momentOf(day, at!).slice(11, 16)} instead of {one.at.slice(11, 16)}.</p>}
+            <div className="row wrap" style={{ gap: 12, alignItems: 'flex-start' }}>
+              {clockless && (
+                <div style={{ width: 180 }}>
+                  <DateField label="Right day" value={day} onChange={setDay} max={today()} />
+                </div>
+              )}
+              <PunchTime label={clockless ? 'Right time' : 'Time'} value={at} onChange={setAt} error={fieldError(send.error, 'at')} />
+            </div>
+            {moved && !clockless && <p className="sm muted">The punch will count at {momentOf(day, at!).slice(11, 16)} instead of {one.at.slice(11, 16)}.</p>}
           </div>
         )}
         {one && one.sameNumber > 0 && !moved && (
@@ -332,18 +341,18 @@ function Waiting() {
         <Note tone="absent">{list.error.message}</Note>
       ) : (
         <Panel flush>
-          <Picks><Table
+          <Table
             rows={rows}
             loading={list.loading}
             rowKey={(r) => r.id}
             onEnd={list.more}
-            height="calc(100dvh - 280px)"
+            height="max(calc(100dvh - 280px), var(--phone-list))"
             selected={may ? picked : undefined}
             onSelect={may ? setPicked : undefined}
             caption="Punches waiting for approval"
             columns={[
               { key: 'photo', head: '', label: 'Picture', width: 62, phone: 'hide', cell: (r) => <Shot id={r.photoId} label={`${r.name}, ${r.at.slice(11, 16)}`} /> },
-              { key: 'who', head: 'Person', phone: 'title', cell: (r) => <Person name={r.name} sub={`${r.empNo} · ${r.unit}`} /> },
+              { key: 'who', head: 'Person', phone: 'title', width: 230, cell: (r) => <Person name={r.name} sub={`${r.empNo} · ${r.unit}`} /> },
               { key: 'at', head: 'When', phone: 'end', width: 160, cell: (r) => stamp(r.at) },
               {
                 key: 'where',
@@ -386,7 +395,7 @@ function Waiting() {
                 Punches from phones come here when the settings ask for approval, the place is too far away or the face is not sure.
               </Empty>
             }
-          /></Picks>
+          />
         </Panel>
       )}
       <BulkBar selected={picked} noun={picked.size === 1 ? 'punch' : 'punches'} onClear={() => setPicked(new Set())}>
@@ -415,7 +424,7 @@ function Waiting() {
             </>
           }
         >
-          <ReasonField label="Reason, if you like" value={note} onChange={setNote} error={fieldError(decide.error, 'note')} options={['Not at the work place', 'Another person in the picture', 'Was not working']} />
+          <ReasonField value={note} onChange={setNote} error={fieldError(decide.error, 'reason')} options={['Not at the work place', 'Another person in the picture', 'Was not working']} />
         </Dialog>
       )}
     </>
@@ -446,14 +455,14 @@ function Single() {
         <Note tone="absent">{list.error.message}</Note>
       ) : (
         <Panel flush>
-          <Picks><Table
+          <Table
             rows={rows}
             loading={list.loading}
             stale={list.stale}
             rowKey={key}
             onRow={(r) => setOpen({ id: r.employeeId, date: r.day.date })}
             onEnd={list.more}
-            height="calc(100dvh - 330px)"
+            height="max(calc(100dvh - 330px), var(--phone-list))"
             selected={may ? picked : undefined}
             onSelect={may ? setPicked : undefined}
             caption="Days with one punch only"
@@ -481,7 +490,7 @@ function Single() {
                 In this period everybody who came also punched out.
               </Empty>
             }
-          /></Picks>
+          />
         </Panel>
       )}
       <BulkBar selected={picked} noun={picked.size === 1 ? 'day' : 'days'} onClear={() => setPicked(new Set())}>
@@ -539,12 +548,12 @@ function Away() {
             rowKey={(r) => r.employeeId}
             onRow={(r) => go(`/time/person/${r.employeeId}?month=${monthOf(r.lastDay ?? today())}`)}
             onEnd={list.more}
-            height="calc(100dvh - 350px)"
+            height="max(calc(100dvh - 350px), var(--phone-list))"
             caption="People absent for several days in a row"
             columns={[
               { key: 'who', head: 'Person', phone: 'title', cell: (r) => <Person name={r.name} src={file(r.photoId)} sub={[r.empNo, r.unit, r.department].filter(Boolean).join(' · ')} /> },
               { key: 'days', head: 'Absent for', phone: 'end', width: 140, cell: (r) => <Pill tone="absent">{days(r.days)}</Pill> },
-              { key: 'last', head: 'Last seen', width: 170, cell: (r) => (r.lastDay ? showDay(r.lastDay) : 'Never') },
+              { key: 'last', head: 'Last seen', width: 170, cell: (r) => (r.lastDay ? showDay(r.lastDay) : 'More than 6 months ago') },
               {
                 key: 'phone',
                 head: 'Phone',

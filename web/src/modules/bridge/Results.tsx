@@ -14,15 +14,15 @@ export function Results({ result: r }: { result: SmartFaceResult }) {
   const sum = (k: 'added' | 'changed' | 'left') => r.counts.reduce((n, c) => n + c[k], 0)
   const decide = r.notes.filter((n) => n.decide)
   return (
-    <Panel flush title="Last import" sub={r.finishedAt ? `Finished ${moment(r.finishedAt)}` : `Started ${moment(r.startedAt)}`} actions={<Pill tone={good ? 'ok' : r.state === 'Stopped' ? 'late' : 'absent'} icon={good ? 'check-circle' : 'warning'}>{good ? 'Complete' : r.state === 'Stopped' ? 'Stopped' : 'Failed'}</Pill>}>
+    <Panel flush title="Last import" sub={r.finishedAt ? `${good ? 'Finished' : 'Ended'} ${moment(r.finishedAt)}` : `Started ${moment(r.startedAt)}`} actions={<Pill tone={good ? 'ok' : r.state === 'Stopped' ? 'late' : 'absent'} icon={good ? 'check-circle' : 'warning'}>{good ? 'Complete' : r.state === 'Stopped' ? 'Stopped' : 'Failed'}</Pill>}>
       {r.message && (
-        <div style={{ padding: 'var(--s-4) var(--s-5) 0' }}>
+        <div style={{ padding: 'var(--s-4) 18px 0' }}>
           <Note tone={r.state === 'Stopped' ? 'late' : 'absent'}>{r.message}</Note>
         </div>
       )}
       {r.counts.length > 0 && (
         <>
-          <div className="bridge-stats" style={{ padding: 'var(--s-4) var(--s-5)' }}>
+          <div className="bridge-stats" style={{ padding: 'var(--s-4) 18px' }}>
             <Stat label="New records" value={sum('added')} />
             <Stat label="Updated" value={sum('changed')} />
             <Stat label="Left out" value={sum('left')} detail="explained below" />
@@ -124,7 +124,7 @@ function Months({ months }: { months: MonthCheck[] }) {
   const differ = rows.filter((m) => JSON.stringify(m.smartFace) !== JSON.stringify(m.here)).length
   return (
     <>
-      <p className="sm" style={{ padding: 'var(--s-3) var(--s-5)', margin: 0, color: 'var(--ink-2)' }}>
+      <p className="sm" style={{ padding: 'var(--s-3) 18px', margin: 0, color: 'var(--ink-2)' }}>
         {differ === 0 ? `All ${count(rows.length)} months have the same sums here as in SmartFace.` : `${count(differ)} of ${count(rows.length)} months differ. The difference is shown in brackets.`} One punch counts as present; days off are not absences.
       </p>
       <Table
@@ -150,7 +150,7 @@ function Months({ months }: { months: MonthCheck[] }) {
 function Compared({ a }: { a: Agreement }) {
   return (
     <>
-      <p className="sm" style={{ padding: 'var(--s-3) var(--s-5)', margin: 0, color: 'var(--ink-2)', maxWidth: '90ch' }}>
+      <p className="sm" style={{ padding: 'var(--s-3) 18px', margin: 0, color: 'var(--ink-2)', maxWidth: '90ch' }}>
         FaceMarq worked out {count(a.days)} days of {count(a.people)} people from {showDay(a.from)} to {showDay(a.to)} again from their punches. {count(a.same)} came out exactly as in SmartFace, to the minute. This was only a check: the closed days stay as SmartFace had them.
       </p>
       <Table

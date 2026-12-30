@@ -14,7 +14,7 @@ export type Screen = {
   needs?: string[]
   /** Place in the side menu. Leave out for pages reached from others. */
   menu?: number
-  /** What people may type in the search box, including the names SmartFace used. */
+  /** What people may type in the search box, including names common in other systems. */
   words?: string
   /** Fills the whole window without the menu, such as the punch terminal. */
   bare?: boolean

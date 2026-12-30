@@ -44,21 +44,25 @@ export default function Jobs() {
           </Button>
         )}
       </div>
-      <div className="tm-seg">
-        <Segmented<Show>
-          label="State"
-          value={show}
-          onChange={(v) => at.set({ state: v === 'all' ? null : v })}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'open', label: 'Open', count: jobs.data?.open },
-            { value: 'Failed', label: 'Failed', count: jobs.data?.failed },
-            { value: 'Done', label: 'Done' },
-            { value: 'Cancelled', label: 'Cancelled' },
-          ]}
-        />
-      </div>
-      <JobTable data={jobs.data} stale={jobs.isPlaceholderData} error={jobs.error} again={() => void jobs.refetch()} page={at.page} onPage={(page) => at.set({ page })} empty={show === 'open' ? 'Nothing is waiting' : show === 'Failed' ? 'No job failed' : filtered ? 'No job matches' : 'No jobs yet'} />
+      <JobTable
+        bar={
+          <div className="tm-seg">
+            <Segmented<Show>
+              label="State"
+              value={show}
+              onChange={(v) => at.set({ state: v === 'all' ? null : v })}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'open', label: 'Open', count: jobs.data?.open },
+                { value: 'Failed', label: 'Failed', count: jobs.data?.failed },
+                { value: 'Done', label: 'Done' },
+                { value: 'Cancelled', label: 'Cancelled' },
+              ]}
+            />
+          </div>
+        }
+        data={jobs.data} stale={jobs.isPlaceholderData} error={jobs.error} again={() => void jobs.refetch()} page={at.page} onPage={(page) => at.set({ page })} 
+        empty={show === 'open' ? 'Nothing is waiting' : show === 'Failed' ? 'No job failed' : filtered ? 'No job matches' : 'No jobs yet'} />
     </Page>
   )
 }

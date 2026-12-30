@@ -646,6 +646,12 @@
     width: 52px;
     padding-right: 0;
   }
+  @media (min-width: 721px) {
+    .table[data-fixed='true'] {
+      table-layout: fixed;
+      min-width: var(--table-min);
+    }
+  }
 
   /* on phones a row becomes a card: first line is the title column, the rest are label and value */
   @media (max-width: 720px) {
@@ -700,14 +706,22 @@
       order: 2;
       align-items: center;
     }
+    /* placed against the card, not against its columns, or it covers what stands at the end of the first line */
     .table[data-cards='true'] td.tick {
+      grid-column: auto;
       position: absolute;
-      inset: 14px 14px auto auto;
+      inset: 0 0 auto auto;
       width: auto;
+      padding: 14px 16px 14px 12px;
       z-index: 2;
     }
     .table[data-cards='true'] tr:has(td.tick) {
-      padding-right: 48px;
+      padding-right: 50px;
+    }
+    .table[data-cards='true'] tr.gap {
+      display: block;
+      padding: 0;
+      border: 0;
     }
     .table[data-cards='true'] .pin {
       position: static;
@@ -1067,9 +1081,11 @@
   .meter > i {
     display: block;
     height: 100%;
-    border-radius: 8px;
+    width: 100%;
+    border-radius: inherit;
     background: var(--tone, var(--brand));
-    transition: width 0.7s var(--ease);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease);
   }
   .splitbar {
     display: flex;

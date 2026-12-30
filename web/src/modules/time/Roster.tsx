@@ -51,6 +51,8 @@ const usualOf = (row: RosterRow, c: number): Plan => ((row.flags[c]! & AUTO) || 
 const baseOf = (row: RosterRow, c: number): Plan => (row.flags[c]! & RULE_REST ? { kind: 'rest' } : usualOf(row, c))
 const planOf = (m: { shiftId: number | null; isRest: boolean }): Plan => (m.isRest ? { kind: 'rest' } : m.shiftId == null ? { kind: 'usual' } : { kind: 'shift', id: m.shiftId })
 
+const touch = matchMedia('(pointer: coarse)').matches
+
 export default function Roster() {
   const me = useSession()
   const may = me.can('time.roster')
@@ -92,6 +94,7 @@ export default function Roster() {
     [pending, setMarks, days],
   )
 
+  const names = useMemo(() => days.map((d) => showDay(d, 'full')), [days])
   const cell = useCallback(
     (row: RosterRow, c: number): GridCell | null => {
       const flags = row.flags[c]!
@@ -114,10 +117,10 @@ export default function Roster() {
         quiet: by === 'rule',
         mark: by === 'new',
         locked: !!(flags & CLOSED),
-        title: `${row.name}, ${showDay(days[c]!, 'full')}: ${says}${by === 'rule' ? ' (usual)' : by === 'new' ? ' (not saved yet)' : ' (planned)'}${flags & HOLIDAY ? ', holiday' : ''}${leave ? `, leave ${leave.code}` : ''}${flags & CLOSED ? ', closed month' : ''}`,
+        title: `${row.name}, ${names[c]}: ${says}${by === 'rule' ? ' (usual)' : by === 'new' ? ' (not saved yet)' : ' (planned)'}${flags & HOLIDAY ? ', holiday' : ''}${leave ? `, leave ${leave.code}` : ''}${flags & CLOSED ? ', closed month' : ''}`,
       }
     },
-    [read, byId, days],
+    [read, byId, names],
   )
 
   const sel = block && rows ? blockOf(block) : null
@@ -283,7 +286,7 @@ export default function Roster() {
 
       {may && (
         <div className="palette" role="toolbar" aria-label="Set the selected days">
-          <span className="palette-what sm">{sel ? (size === 1 ? `${rows![sel.top]?.name}, ${showDay(days[sel.left]!, 'short')}` : `${daysWord(size)} selected`) : 'Drag over days, or press a name or a date'}</span>
+          <span className="palette-what sm">{sel ? (size === 1 ? `${rows![sel.top]?.name}, ${showDay(days[sel.left]!, 'short')}` : `${daysWord(size)} selected`) : touch ? 'Press a day, a name or a date' : 'Drag over days, or press a name or a date'}</span>
           {shifts.map((s) => (
             <button key={s.id} type="button" className="brush" disabled={!sel} title={`${s.name}${s.timed ? `, ${hhmm(s.startsAt)} to ${hhmm(s.endsAt)}` : ''}`} onClick={() => apply({ kind: 'shift', id: s.id })}>
               <b>{s.code}</b>
@@ -357,7 +360,7 @@ export default function Roster() {
           foot={coverage}
           onEnd={list.more}
           stale={list.stale}
-          height="calc(100dvh - 370px)"
+          height="max(calc(100dvh - 370px), var(--phone-list))"
           empty={
             <Empty icon="users-three" title="Nobody to plan">
               No person fits these filters.
@@ -530,7 +533,7 @@ function Import({ onClose, onTake, exportUrl }: { onClose: () => void; onTake: (
       }
     >
       <div className="stack">
-        <FileDrop accept=".xlsx,.csv" busy={read.isPending} title={p ? 'Choose another file' : 'Drop an Excel or CSV file here'} hint="Nothing is saved yet. You see the result in the grid first." onFile={(f) => read.mutate(f)} />
+        <FileDrop accept=".xlsx" busy={read.isPending} title={p ? 'Choose another file' : 'Drop an Excel file here'} hint="Nothing is saved yet. You see the result in the grid first." onFile={(f) => read.mutate(f)} />
         {p ? (
           <>
             <Note tone={p.changes.length ? 'ok' : 'brand'}>

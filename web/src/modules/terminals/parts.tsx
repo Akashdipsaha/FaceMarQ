@@ -44,6 +44,32 @@ export function useFresh(only?: number) {
   useEffect(() => () => window.clearTimeout(timer.current), [])
 }
 
+/**
+ * Lists with the newest on top: rows that arrive while somebody reads stay out until they are asked for, so nothing slides away.
+ * @param view what the list shows; another one starts afresh
+ */
+export function useHeld<T extends { id: number }>(rows: T[] | undefined, view: string, ready: boolean) {
+  const [top, setTop] = useState<{ view: string; id: number } | null>(null)
+  const newest = rows?.reduce((most, r) => Math.max(most, r.id), 0) ?? 0
+  const limit = top?.view === view ? top.id : null
+  if (ready && rows && (limit == null || (limit === 0 && newest > 0))) setTop({ view, id: newest })
+  const newer = limit == null ? 0 : (rows?.filter((r) => r.id > limit).length ?? 0)
+  // an empty list has nothing to slide away
+  const held = newer > 0 && newer < (rows?.length ?? 0)
+  return { rows: held ? rows?.filter((r) => r.id <= limit!) : rows, newer: held ? newer : 0, show: () => setTop({ view, id: newest }) }
+}
+
+/** Keeps its place in the row of filters, whether there is something new or not. */
+export const Newer = ({ n, one, more, onShow }: { n: number; one: string; more: string; onShow: () => void }) => (
+  <span className="tm-newer" data-on={n > 0 || undefined} aria-live="polite">
+    {n > 0 && (
+      <Button kind="tint" size="sm" icon="caret-up" onClick={onShow}>
+        {n >= 100 ? 'Many' : count(n)} new {n === 1 ? one : more}
+      </Button>
+    )}
+  </span>
+)
+
 /** Text that is searched a moment after the last key. */
 export function useSlow(value: string, change: (v: string) => void) {
   const [text, setText] = useState(value)
@@ -104,7 +130,7 @@ export function PlaceFields({ value, onChange, error }: { value: Draft; onChange
       <TextField label="Name" value={value.name} onChange={(name) => set({ name })} placeholder="Main gate" hint="People see this name in lists and alerts." error={fieldError(error, 'name')} maxLength={120} />
       <Combobox label="Unit" options={units} value={value.unitId} onChange={(unitId) => set({ unitId, alsoUnits: value.alsoUnits.filter((u) => u !== unitId) })} placeholder="Choose the unit where it hangs" hint="Everyone in this unit is sent to it by itself." error={fieldError(error, 'unitId')} />
       <Combobox label="People of other units who punch here" optional className="full" multiple noun="units" options={units.filter((u) => u.value !== value.unitId)} value={value.alsoUnits} onChange={(alsoUnits) => set({ alsoUnits })} placeholder="None" hint="Their people are sent to this terminal as well." />
-      <SelectField label="Used for" options={modes} value={value.mode} onChange={(mode) => set({ mode })} hint="With In and out, FaceMarq works out the direction from the order of the punches." error={fieldError(error, 'mode')} />
+      <SelectField label="Used for" options={modes} value={value.mode} onChange={(mode) => set({ mode })} hint="In or out follows from the order of the punches. Entrance or exit only is noted with each punch." error={fieldError(error, 'mode')} />
       <Combobox label="Contact" optional clearable options={(contacts ?? []).map((c) => ({ value: c.id, label: c.name, hint: c.phone ?? undefined }))} value={value.contactId} onChange={(contactId) => set({ contactId })} placeholder="Nobody" emptyText="No contacts yet" hint="Who to call when it is offline." error={fieldError(error, 'contactId')} />
       <TextField label="Model" optional value={value.model} onChange={(model) => set({ model })} placeholder="As printed on the back" maxLength={60} />
     </div>

@@ -4,11 +4,19 @@ import { useSearchParams } from 'react-router'
 import type { TaskInfo } from '@/api/platform'
 import type { Counted, DayRow, DayTotals, RecalculateInput, TaskStarted } from '@/api/time'
 import { type ApiError, call, fieldError, url, useApi, useChoices, useSend } from '@/app/api'
-import { type Day, addDays, daysBetween, getZone, nowMinutes, showDay, showRange, today } from '@/lib/dates'
+import { type Day, addDays, daysBetween, getZone, nowMinutes, showDay, showRange, today as dayNow } from '@/lib/dates'
 import { Button, Checkbox, Combobox, DateField, DayStrip, Dialog, hhmm, Meter, Note, Popover, Search, type Span, type Tick, TimeField, type Tone, count } from '@/ui'
 import './time.css'
 
 /* ------------------------------------------------------------- times and words */
+
+// Asking for the time in the company's zone is slow, and long lists ask for every row. A few seconds make no difference to them.
+let clock = { read: -Infinity, day: '', minutes: 0 }
+function now() {
+  if (performance.now() - clock.read > 5000) clock = { read: performance.now(), day: dayNow(), minutes: nowMinutes() }
+  return clock
+}
+export const today = (): Day => now().day
 
 /** Minutes from midnight of the day a punch counts for. After midnight it is more than 1440. */
 export const minutesOf = (day: Day, at: string) => daysBetween(day, at.slice(0, 10)) * 1440 + Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16))
@@ -50,16 +58,18 @@ const known = new Map(SYMBOLS.map((s) => [s.symbol, s]))
 /** Leave prints with its own code, alone or behind the symbol of the worked half. */
 export const symbolInfo = (s: string) => known.get(s) ?? { symbol: s, name: s.includes('-') ? `${known.get(s.split('-')[0]!)?.name ?? s}, with leave ${s.split('-')[1]}` : `On leave, ${s}`, tone: 'leave' as Tone }
 
+const SHORT: Record<string, string> = { LE: 'Late, left early', WOP: 'Worked, day off', HOP: 'Worked, holiday' }
+
 /** A day in words. Today nobody is absent yet, and somebody inside does not lack a punch. */
 export function stateOf(d: DayRow): { tone: Tone; text: string } {
   const late = d.excused ? 0 : d.lateMinutes
   const early = d.excused ? 0 : d.earlyMinutes
-  if (d.atWork) return late ? { tone: 'late', text: `At work, ${span(late)} late` } : { tone: 'ok', text: 'At work' }
+  if (d.atWork) return late ? { tone: 'late', text: `In, ${span(late)} late` } : { tone: 'ok', text: 'At work' }
   if (d.symbol === 'A' && d.date === today()) return { tone: 'away', text: 'Not in yet' }
   if (d.symbol === 'Lt') return { tone: 'late', text: `${span(late)} late` }
   if (d.symbol === 'EE') return { tone: 'late', text: `Left ${span(early)} early` }
   const { tone, name } = symbolInfo(d.symbol)
-  return { tone, text: name }
+  return { tone, text: SHORT[d.symbol] ?? name }
 }
 
 /* ------------------------------------------------------------------ the day as a line */
@@ -69,8 +79,8 @@ export function lineOf(d: DayRow): { shift: { from: number; to: number; label: s
   const end = d.shiftStart != null && d.shiftEnd != null ? d.shiftEnd + (d.shiftEnd <= d.shiftStart && d.shiftStart ? 1440 : 0) : null
   const shift = d.timed && d.shiftStart != null && end != null ? { from: d.shiftStart, to: end, label: `Shift ${d.shift}` } : null
   const at = d.punches.map((p) => minutesOf(d.date, p.at))
-  const now = daysBetween(d.date, today()) * 1440 + nowMinutes()
-  const open = d.atWork && at.length ? [...at, now] : at
+  const nowAt = daysBetween(d.date, today()) * 1440 + now().minutes
+  const open = d.atWork && at.length ? [...at, nowAt] : at
   const spans: Span[] = []
   for (let i = 0; i + 1 < open.length; i++) {
     const [from, to] = [open[i]!, open[i + 1]!]
@@ -80,7 +90,7 @@ export function lineOf(d: DayRow): { shift: { from: number; to: number; label: s
   }
   if (d.lateMinutes && at.length) spans.push({ from: at[0]! - d.lateMinutes, to: at[0]!, kind: 'late' })
   if (d.earlyMinutes && at.length > 1) spans.push({ from: at.at(-1)!, to: at.at(-1)! + d.earlyMinutes, kind: 'early' })
-  return { shift, spans, punches: at.map((m, i) => ({ at: m, dir: i % 2 ? 'out' : 'in', manual: d.punches[i]!.manual })), now: d.date === today() || (d.atWork && now < 2160) ? now : null }
+  return { shift, spans, punches: at.map((m, i) => ({ at: m, dir: i % 2 ? 'out' : 'in', manual: d.punches[i]!.manual })), now: d.date === today() || (d.atWork && nowAt < 2160) ? nowAt : null }
 }
 
 /** The part of the clock that holds all these days, in whole hours. */
@@ -99,8 +109,8 @@ export function DayLine({ day, range, compact }: { day: DayRow; range: { from: n
 }
 
 /** Hours above a column of day lines. */
-export function LineScale({ from, to }: { from: number; to: number }) {
-  const gap = to - from > 1200 ? 360 : 240
+export function LineScale({ from, to, narrow }: { from: number; to: number; narrow?: boolean }) {
+  const gap = (to - from > 1200 ? 360 : 240) * (narrow ? 2 : 1)
   const marks: number[] = []
   for (let m = Math.ceil(from / gap) * gap; m < to; m += gap) marks.push(m)
   return (
@@ -161,18 +171,18 @@ export function FilterBar({ children }: { children?: ReactNode }) {
     return () => clearTimeout(t)
   }, [text])
   const pick = (key: string, options: { id: number; name: string }[] | undefined, all: string, noun: string, wide = false) =>
-    !!options?.length && (
+    (wide ? !!options?.length : !lists || !!options?.length) && (
       <div style={{ width: wide ? undefined : 190 }}>
-        <Combobox multiple size="sm" aria-label={all} allLabel={all} noun={noun} options={options.map((o) => ({ value: o.id, label: o.name }))} value={a.ids(key)} onChange={(v) => a.set({ [key]: v })} label={wide ? all : undefined} />
+        <Combobox multiple size="sm" aria-label={all} allLabel={all} noun={noun} options={(options ?? []).map((o) => ({ value: o.id, label: o.name }))} value={a.ids(key)} onChange={(v) => a.set({ [key]: v })} label={wide ? all : undefined} />
       </div>
     )
   const units = useUnits()
   const hidden = ['designation', 'grade', 'batch', 'category'].filter((k) => a.ids(k).length).length
   const any = FILTERS.some((k) => a.ids(k).length) || a.get('q')
   return (
-    <div className="filters no-print">
+    <div className="filters time-filters no-print">
       <Search size="sm" value={text} onChange={setText} placeholder="Name or number" width={190} />
-      {units.length > 1 && (
+      {(!lists || units.length > 1) && (
         <div style={{ width: 190 }}>
           <Combobox multiple size="sm" aria-label="All units" allLabel="All units" noun="units" options={units} value={a.ids('unit')} onChange={(v) => a.set({ unit: v })} />
         </div>
@@ -279,27 +289,6 @@ export function usePreview<T>(path: string, body: unknown | null) {
 }
 
 /* ----------------------------------------------------------------------- small parts */
-
-/**
- * Goes around a table whose rows can be selected. The checkbox of the shared table keeps its click to itself, so only the
- * empty part of its cell selects; this hands the click, and the space key, on to the cell. Not needed once the table does it.
- */
-export const Picks = ({ children }: { children: ReactNode }) => (
-  <div
-    style={{ display: 'contents' }}
-    onClickCapture={(e) => {
-      const box = (e.target as HTMLElement).closest('td.tick label')
-      if (!box) return
-      e.preventDefault()
-      e.stopPropagation()
-      const shiftKey = e.shiftKey
-      // afterwards, or the browser puts the old tick back
-      setTimeout(() => box.parentElement?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey })))
-    }}
-  >
-    {children}
-  </div>
-)
 
 /** A time that may be on the morning after. */
 export function PunchTime({ label, value, onChange, error, autoFocus, night }: { label: string; value: number | null; onChange: (m: number | null) => void; error?: string; autoFocus?: boolean; /** The shift runs past midnight, so an early time means the next morning. */ night?: boolean }) {
