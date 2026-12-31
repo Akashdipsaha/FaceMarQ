@@ -20,20 +20,12 @@ public sealed record TerminalFacts
     public bool ClockIsWrong => ClockOffset is > 600 or < -600;
 }
 
-/// <summary>People someone chose by hand, against what their unit says.</summary>
-/// <param name="Kept">On the terminal although their unit does not punch there.</param>
-/// <param name="Left">Not on the terminal although they would belong there.</param>
-public sealed record HandPicked(int[] Kept, int[] Left)
-{
-    public static readonly HandPicked None = new([], []);
-}
-
 public sealed class Facts(Settings settings)
 {
     private static readonly SemaphoreSlim One = new(1);
 
     public TerminalFacts Of(int terminal) => settings.Private<TerminalFacts>($"terminals.facts.{terminal}") ?? new();
-    public HandPicked Picked(int terminal) => settings.Private<HandPicked>($"terminals.picked.{terminal}") ?? HandPicked.None;
+    public HandPicked Picked(int terminal) => settings.Private<HandPicked>(HandPicked.Key(terminal)) ?? HandPicked.None;
 
     public Task Change(Db db, int terminal, Func<TerminalFacts, TerminalFacts> change) => Locked(() => settings.Set(db, $"terminals.facts.{terminal}", change(Of(terminal))));
 
@@ -42,7 +34,7 @@ public sealed class Facts(Settings settings)
     {
         var old = Picked(terminal);
         var next = new HandPicked([.. old.Kept.Except(left).Except(automatic).Union(kept).Order()], [.. old.Left.Except(kept).Except(automatic).Union(left).Order()]);
-        if (!next.Kept.SequenceEqual(old.Kept) || !next.Left.SequenceEqual(old.Left)) await settings.Set(db, $"terminals.picked.{terminal}", next);
+        if (!next.Kept.SequenceEqual(old.Kept) || !next.Left.SequenceEqual(old.Left)) await settings.Set(db, HandPicked.Key(terminal), next);
     });
 
     private static async Task Locked(Func<Task> work)

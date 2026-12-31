@@ -133,9 +133,10 @@ In this step FaceMarq runs on this one computer only. Nobody else can open it, n
    Go back to the window and press any key. It closes, and FaceMarq goes on running.
 2. You see the page **Welcome to FaceMarq**.
 
-   ![The first page: company, your name, user name and password](images/guide/first-account.png)
+   ![The first page: company or group, your name, user name and password](images/guide/first-account.png)
 
-3. **Company**: type the name of your company. It stands at the top of reports.
+3. **Company or group**: type the name that should stand at the top of reports. With several companies, type the name of the group: one FaceMarq serves them all.\
+   This adds no unit, and you can change it later in **Setup**, **Settings**.
 4. **Your name**: type your name.
 5. **User name**: leave `admin`, or type another one.
 6. **Password**: at least 10 characters. A short sentence that only you know works well.

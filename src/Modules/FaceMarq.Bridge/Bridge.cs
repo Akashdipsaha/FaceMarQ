@@ -101,7 +101,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         await db.SaveChangesAsync();
     }
 
-    public async Task Start(CopyChoices x, int userId)
+    public async Task Start(CopyChoices x, int? userId)
     {
         var login = settings.Private<OldLogin>(LoginKey) ?? throw new Problem("Connect to the old system first.", status: 409);
         if (x.From > clock.Today) throw new Problem("Choose a day in the past.", "from");

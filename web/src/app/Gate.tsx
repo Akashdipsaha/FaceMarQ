@@ -72,7 +72,7 @@ export function FirstAccount({ state }: { state: SignInState }) {
           if (!differs) send.mutate()
         }}
       >
-        <TextField label="Company" value={f.company} onChange={set('company')} error={err('company')} autoFocus required />
+        <TextField label="Company or group" hint="Only the name printed on reports. Your units are not affected, and you can change it later." value={f.company} onChange={set('company')} error={err('company')} autoFocus required />
         <TextField label="Your name" value={f.displayName} onChange={set('displayName')} error={err('displayName')} autoComplete="name" required />
         <TextField label="User name" value={f.name} onChange={set('name')} error={err('name')} autoComplete="username" autoCapitalize="none" required />
         <TextField label="Password" hint="At least 10 characters. A short sentence works well." type="password" value={f.password} onChange={set('password')} error={err('password')} autoComplete="new-password" required />

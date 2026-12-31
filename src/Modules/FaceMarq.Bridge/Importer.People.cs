@@ -205,6 +205,7 @@ internal sealed partial class Importer
             var terminals = await db.Terminals.AsNoTracking().ToDictionaryAsync(t => t.Id, _cancel);
             var here = await db.TerminalPeople.ToDictionaryAsync(p => (p.TerminalId, p.EmployeeId), _cancel);
             Dictionary<(int Unit, int Terminal), int> visitors = [];
+            List<(int Terminal, int Person, int Unit)> guests = [];
             foreach (var row in rows)
             {
                 if (_links.Of("terminal", row.TerminalId) is not { } t || _links.Of("person", row.PersonId) is not { } p || !terminals.TryGetValue(t, out var terminal) || !people.TryGetValue(p, out var person)) continue;
@@ -225,6 +226,7 @@ internal sealed partial class Importer
                 }
                 _report.Count("People on terminals", read: 1, added: 1);
                 db.TerminalPeople.Add(new TerminalPerson { TerminalId = t, EmployeeId = p, State = OnTerminal.Present, HasFace = face, UpdatedAt = clock.Utc });
+                if (person.UnitId != terminal.UnitId) guests.Add((t, p, person.UnitId));
             }
             // a few visitors do not make a shared terminal: every colleague would be sent there
             var size = people.Values.Where(p => p.State == EmployeeState.Active).CountBy(p => p.UnitId).ToDictionary();
@@ -232,6 +234,14 @@ internal sealed partial class Importer
             foreach (var ((unit, t), n) in visitors)
                 if (n * 2 >= size[unit] && shared.TrueForAll(s => (s.UnitId, s.TerminalId) != (unit, t))) db.UnitTerminals.Add(new UnitTerminal { UnitId = unit, TerminalId = t });
             await db.SaveChangesAsync(_cancel);
+            // the others go on punching there as well; without this they would be taken off as people of a foreign unit.
+            // only when they are new here: somebody may have taken them off since
+            var also = (await db.UnitTerminals.Select(u => new { u.UnitId, u.TerminalId }).ToListAsync(_cancel)).Select(u => (u.TerminalId, u.UnitId)).ToHashSet();
+            foreach (var g in guests.Where(g => !also.Contains((g.Terminal, g.Unit))).GroupBy(g => g.Terminal, g => g.Person))
+            {
+                var picked = settings.Private<HandPicked>(HandPicked.Key(g.Key)) ?? HandPicked.None;
+                await settings.Set(db, HandPicked.Key(g.Key), picked with { Kept = [.. picked.Kept.Union(g.Except(picked.Left)).Order()] });
+            }
         });
     }
 
