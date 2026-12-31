@@ -52,6 +52,9 @@ public static class Demo
         Terminal T(string serial, string name, Unit unit, TerminalFamily f, string model, double minutesAgo) => db.Terminals.Add(new Terminal { Serial = serial, Name = name, Unit = unit, Family = f, Model = model, Contact = contact, CreatedAt = now.AddDays(-200), LastSeen = now.AddMinutes(-minutesAgo), Address = "192.0.2." + r.Next(10, 90) }).Entity;
         Terminal[] terminals = [T("9900000000000001", "North Mill gate", units[0], TerminalFamily.Fa, "FT200W", 1), T("9900000000000002", "River Mill gate", units[1], TerminalFamily.Fa, "FT200W", 2), T("9900000000000003", "Head Office door", units[2], TerminalFamily.Vf, "VF100X", 1), T("9900000000000004", "Workshop", units[3], TerminalFamily.Fa, "F710X", 60 * 30)];
         await db.SaveChangesAsync();
+        // they have called this server itself; without that they would count as not connected yet
+        var settings = scope.ServiceProvider.GetRequiredService<Settings>();
+        foreach (var t in terminals) await settings.Set(db, $"terminals.facts.{t.Id}", new { LinkedAt = t.CreatedAt });
 
         List<(Employee E, Unit Unit, bool Office, int Turn, double Care)> people = [];
         for (var i = 0; i < 180; i++)

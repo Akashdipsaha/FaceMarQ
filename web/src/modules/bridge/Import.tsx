@@ -81,7 +81,7 @@ function Connect({ s, onDone, onCancel }: { s: CopyState; onDone: () => void; on
         <div className="stack">
           <div className="fields">
             <TextField label="Server" value={form.server ?? ''} onChange={(server) => set({ server })} placeholder="192.0.2.10,1433" hint="Address, then a comma and the port if it is not 1433." error={fieldError(test.error, 'server')} autoComplete="off" spellCheck={false} autoFocus={!s.login} />
-            <TextField label="Database" value={form.database ?? ''} onChange={(database) => set({ database })} hint="Usually OLD_EMP." error={fieldError(test.error, 'database')} autoComplete="off" spellCheck={false} />
+            <TextField label="Database" value={form.database ?? ''} onChange={(database) => set({ database })} hint="Ask for its name together with the login." error={fieldError(test.error, 'database')} autoComplete="off" spellCheck={false} />
             <TextField label="User" value={form.user ?? ''} onChange={(user) => set({ user })} hint="A login that may only read is best." error={fieldError(test.error, 'user')} autoComplete="off" spellCheck={false} />
             <TextField type="password" label="Password" value={form.password ?? ''} onChange={(password) => set({ password })} hint={known ? 'Leave empty to keep the stored one.' : 'Stored encrypted and never shown again.'} error={fieldError(test.error, 'password')} autoComplete="new-password" />
           </div>

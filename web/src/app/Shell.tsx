@@ -84,6 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="rail-nav" aria-label="Main">
           {shown.map((a) => {
             const open = unfolded === a.area && a.pages.length > 1 && !slim
+            // the area somebody is in stays unfolded, so its pages never vanish under the pointer
             const on = current === a.area
             return (
               <div key={a.area}>
@@ -93,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     <span className="label">{a.title}</span>
                   </NavLink>
                 ) : (
-                  <button type="button" className="rail-item" data-open={on || undefined} aria-expanded={open} onClick={() => setFold({ at: current, open: open ? null : a.area })}>
+                  <button type="button" className="rail-item" data-open={on || undefined} aria-expanded={open} onClick={() => setFold({ at: current, open: open && !on ? null : a.area })}>
                     <Icon name={a.icon} fill={on} />
                     <span className="label" style={{ textAlign: 'left' }}>
                       {a.title}

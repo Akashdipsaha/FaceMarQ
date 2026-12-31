@@ -220,7 +220,7 @@ function Trend({ days, pick }: { days: TrendDay[] | undefined; pick: (day: strin
 const TODO: Record<TodoKind, { icon: IconName; text: (n: number) => string; to: string; unit?: boolean }> = {
   Requests: { icon: 'clipboard-text', text: (n) => (n === 1 ? 'request waits for an answer' : 'requests wait for an answer'), to: 'time/requests?view=open', unit: true },
   Unknown: { icon: 'question', text: (n) => (n === 1 ? 'punch could not be counted' : 'punches could not be counted'), to: 'time/exceptions', unit: true },
-  PhonePunches: { icon: 'device-mobile', text: (n) => (n === 1 ? 'phone punch to approve' : 'phone punches to approve'), to: 'time/exceptions?tab=waiting', unit: true },
+  PhonePunches: { icon: 'device-mobile', text: (n) => (n === 1 ? 'punch to approve' : 'punches to approve'), to: 'time/exceptions?tab=waiting', unit: true },
   MissingPunch: { icon: 'clock-countdown', text: (n) => (n === 1 ? 'day with one punch only' : 'days with one punch only'), to: 'time/exceptions?tab=single', unit: true },
   NewTerminal: { icon: 'device-tablet', text: (n) => (n === 1 ? 'new terminal to install' : 'new terminals to install'), to: 'terminals/install' },
   FailedJobs: { icon: 'arrows-clockwise', text: (n) => (n === 1 ? 'transfer to a terminal failed' : 'transfers to terminals failed'), to: 'terminals/jobs' },

@@ -42,7 +42,7 @@ export default function Schedules() {
       back={{ to: '/reports', label: 'Reports' }}
       actions={
         <Button kind="primary" icon="plus" disabled={!reports} onClick={() => setEdit(fresh(reports![0]!, ''))}>
-          New
+          Send a report regularly
         </Button>
       }
     >
@@ -64,7 +64,7 @@ export default function Schedules() {
             onRow={(r) => setEdit(draftOf(r))}
             caption="Reports sent regularly"
             empty={
-              <Empty icon="paper-plane-tilt" title="Nothing is sent yet" action={<Button icon="plus" disabled={!reports} onClick={() => setEdit(fresh(reports![0]!, ''))}>Send a report regularly</Button>}>
+              <Empty icon="paper-plane-tilt" title="Nothing is sent yet">
                 For example yesterday's attendance to the unit heads, every morning at eight.
               </Empty>
             }

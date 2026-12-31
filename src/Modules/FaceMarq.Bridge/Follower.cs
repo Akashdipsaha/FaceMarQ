@@ -92,7 +92,7 @@ internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, C
         {
             _refused.UnionWith(news.Where(p => !importer.Knows(p.PersonId)).Select(p => p.Id));
             stored = await importer.Store(news.ToAsyncEnumerable(), marks => { var fixes = Slow(marks, state.LastGood, now); wrongClock = fixes.Wrong; return choices.FixClock ? fixes.Minutes : []; }, choices.FixClock);
-            if (wrongClock) await alerts.Raise(Bridge.ClockAlert, Severity.Warning, "The old system's clock is wrong", "Punches are arriving with a time that is hours too early. Check the clock and time zone of the the old system server. FaceMarq corrects the time where it is sure and notes it on the punch.", Bridge.PageLink);
+            if (wrongClock) await alerts.Raise(Bridge.ClockAlert, Severity.Warning, "The old system's clock is wrong", "Punches are arriving with a time that is hours too early. Check the clock and time zone of the old system's server. FaceMarq corrects the time where it is sure and notes it on the punch.", Bridge.PageLink);
             else if (stored.Count > 0) await alerts.Resolve(Bridge.ClockAlert);
         }
 

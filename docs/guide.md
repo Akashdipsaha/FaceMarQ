@@ -4,6 +4,7 @@ This guide leads you from a folder on a USB stick to a running attendance system
 You need no experience with servers. Do one step, look whether you see what the guide says, then do the next.
 
 - In the steps, words in **bold** are the words to look for on the screen.
+- "Open **People**, **Directory**" means: click **People** in the menu on the left. A list of pages opens below it. Click **Directory** in this list.
 - "You see" tells you that a step worked. If you see something else, look in [Part O](#part-o-when-something-does-not-work).
 - The pictures show made-up companies. `attendance.example.com` and `192.0.2.10` are examples too: use your own name and address.
 - You can print this guide and tick the boxes.
@@ -15,7 +16,7 @@ Ten steps. Each one is explained in the part behind the link.
 - [ ] **1.** Choose the computer and collect what you need. [Part A](#part-a-the-whole-way-on-one-page)
 - [ ] **2.** Copy the FaceMarq folder there and double-click **1 Check this computer**. [Part B](#part-b-copy-the-folder-and-check-the-computer)
 - [ ] **3.** Double-click **2 Try FaceMarq** and create your account. [Part C](#part-c-try-it-and-create-your-account)
-- [ ] **4.** Double-click **3 Install FaceMarq**. Keep the addresses it shows. [Part F](#part-f-install-it-for-everybody)
+- [ ] **4.** Get a fixed address for the server, then double-click **3 Install FaceMarq**. Keep the addresses it shows. [Part F](#part-f-install-it-for-everybody)
 - [ ] **5.** Bring the old records over ([Part E](#part-e-bring-the-old-records-over)), or enter units, shifts and holidays yourself ([Part D](#part-d-the-first-settings)).
 - [ ] **6.** Turn on the nightly backup. [Part M](#part-m-backups-updates-and-moving)
 - [ ] **7.** Open FaceMarq on the other computers and phones, and give people their accounts. [Part G](#part-g-open-it-on-other-computers-and-phones), [Part H](#part-h-accounts-and-roles)
@@ -60,6 +61,7 @@ The computer has to fulfil all of this:
 
 - [ ] The FaceMarq folder.
 - [ ] A Windows login for the server that may install programs (an administrator).
+- [ ] Chrome or Edge on the server itself. Windows Server 2019 comes without one that works here: install it first and make it the default browser.
 - [ ] A person who can answer questions about the network: the fixed address, the router, the VPN.
 - [ ] From the old system: the address of its SQL Server (the database program that holds the old records), the database name, and a login for it.
 - [ ] The administrator number and passcode of the wall terminals. The company that installed them has it. **Ask early.**
@@ -74,7 +76,8 @@ The computer has to fulfil all of this:
 
 1. Sit down at the server and sign in to Windows.
 2. Copy the FaceMarq folder to a place of its own, for example `D:\FaceMarq`. Do not choose `C:\FaceMarq`: the installation goes there later.\
-   You see: a folder with the files **1 Check this computer**, **2 Try FaceMarq**, **3 Install FaceMarq** and **Stop trying FaceMarq**.\
+   You see: a folder with the files **1 Check this computer**, **2 Try FaceMarq**, **3 Install FaceMarq** and **Stop trying FaceMarq**,
+   this guide as **Read me first**, the file **facemarq** and three folders. Leave those as they are.\
    If you see one file that ends in `.zip`, right-click it, choose **Extract All**, and work in the new folder.
 3. Double-click **1 Check this computer**.\
    You see: a black or blue window with a list. It only looks and changes nothing.
@@ -85,6 +88,7 @@ The computer has to fulfil all of this:
      OK    Microsoft Windows Server 2022 Standard
      OK    16 GB of memory
      OK    210 GB free on drive D
+     OK    85 GB free on drive C
      OK    FaceMarq folder complete
      OK    Port 5080 for this computer
      LOOK  Port 443 for browsers
@@ -102,11 +106,12 @@ The computer has to fulfil all of this:
 
    | Line | Do you have to do something? |
    | --- | --- |
-   | Windows version, memory, free disk | Yes. Choose another computer or make room |
+   | Windows version, memory, free disk | Yes. Choose another computer or make room. FaceMarq is installed on drive C, whatever drive you tried it on |
    | FaceMarq folder complete | Yes. Copy the folder again |
-   | Port 5080 | Yes. Another program uses it. FaceMarq cannot do without this port |
+   | Port 5080 | Yes. Another program uses it. FaceMarq cannot do without this port. Are you trying FaceMarq right now? Then stop it first (end of Part C) and check again |
    | Port 443, 8000, 8001 | No. FaceMarq takes other numbers by itself |
-   | Fixed address in the network | Yes, before you connect the first terminal. Ask your network person for "a fixed address, or a DHCP reservation, for this computer" |
+   | Address in the network | Compare it with the number your network person gave you. "Others" are further addresses of this computer, often of helper programs |
+   | Fixed address in the network | Yes, before you install: [Part F](#part-f-install-it-for-everybody), F1. If your network person has made a "DHCP reservation", the line stays there, and all is well |
    | Time zone | Yes, if you are in India. In Windows: **Settings**, **Time & language**, **Date & time**, **Time zone** |
 
 6. Press any key to close the window.
@@ -121,11 +126,11 @@ If you do not know where the folder comes from, stop here and ask.
 
 **Takes:** 2 minutes. **You need:** Part B. No administrator rights.
 
-In this step FaceMarq runs on this one computer only. Nobody else can open it, and nothing is changed in Windows.
+In this step FaceMarq runs on this one computer only. Nobody else can open it, no wall terminal can reach it, and nothing is changed in Windows.
 
 1. Double-click **2 Try FaceMarq**.\
-   You see: "Starting FaceMarq. The first time takes about a minute." Then the browser opens by itself.\
-   If Windows asks whether the program may use the network, click **Cancel**. For trying it is not needed.
+   You see: a black or blue window with "Starting FaceMarq. The first time takes about a minute." and some dots. Then the browser opens by itself.\
+   Go back to the window and press any key. It closes, and FaceMarq goes on running.
 2. You see the page **Welcome to FaceMarq**.
 
    ![The first page: company, your name, user name and password](images/guide/first-account.png)
@@ -141,15 +146,17 @@ In this step FaceMarq runs on this one computer only. Nobody else can open it, a
 
    ![The first look at an empty FaceMarq](images/guide/first-page.png)
 
-**Look around.** The menu is on the left. Click **People**, **Time**, **Terminals**, **Reports** and **Setup** to open their pages.
+**Look around.** The menu is on the left. Click **People**. A list of pages opens below it, and the page on the right stays as it is. Click a page
+in the list, for example **Directory**, to open it. **Time**, **Terminals**, **Reports** and **Setup** work the same way.
 Press **Ctrl** and **K** together to find any page or person by typing. On a phone the menu is at the bottom, under **All**.
 
-**The menu of your account** is behind the round button with your initials, at the top right. There you can choose **Light** or **Dark**, open this
-**Guide**, and **Sign out**.
+**The menu of your account** is behind the button with your initials, at the top right. There you can choose **Light**, **Dark** or
+**Same as this device**, open this **Guide**, and **Sign out**.
 
 ![The account menu at the top right](images/guide/account-menu.png)
 
 **Stop trying:** close the browser and double-click **Stop trying FaceMarq**. You see: "Stopped. The data stays in the data folder."
+Until then FaceMarq goes on running. After a restart of the computer, double-click **2 Try FaceMarq** again. Your entries are still there.
 
 **What next?**
 
@@ -179,7 +186,8 @@ You may leave all other settings as they are. FaceMarq starts with sensible ones
 
 ### D2. Units
 
-A unit is a company, a mill, a branch or a department. People and terminals belong to a unit. Each unit can lie below another one, like in a family tree.
+A unit is a place with people of its own: the company, a mill, an office. People and terminals belong to a unit. Each unit can lie below another one,
+like in a family tree. Make units only for the company and for every mill or office. Spinning, Weaving and so on are departments: they come in D3.
 
 1. Open **Setup**, **Units**.
 2. Click **Add unit**.\
@@ -197,7 +205,11 @@ A unit is a company, a mill, a branch or a department. People and terminals belo
 
    ![The company with two mills below it](images/guide/units.png)
 
-Many units? Click **From Excel** and use the template there.
+Many units? Click **From Excel**, then **Template** at the bottom left. Fill in one line per unit. Under **Parent code** write the code of the unit
+above it, and leave it empty for the company. Save the file, click **Choose a file**, look at the list, and click **Save**.
+
+**Whom to call.** FaceMarq can show whom to call when a terminal is silent. For this, open the tab **Contacts** on the same page, click **Add contact**,
+type the name and the phone number, and save. Then click each unit in the list, choose the person under **Contact**, and click **Save**.
 
 ### D3. Departments and other lists
 
@@ -212,15 +224,18 @@ These lists sort people in filters and reports.
 ### D4. Shifts
 
 1. Open **Time**, **Shifts**.
-2. Click **Add a shift**.
+2. Click **Add a shift**.\
+   You see: the panel **New shift**. If times stand there already, type over them.
 
-   ![Shift A from 06:00 to 14:00 with ten minutes of grace](images/guide/shift-add.png)
+   ![A new shift from 06:00 to 14:00 with ten minutes of grace](images/guide/shift-add.png)
 
 3. **Code**: a letter such as `A`. **Name**: for example `Morning`.
-4. **Starts** and **Ends**: the times. A night shift may end on the next day: 22:00 to 06:00 is fine.
+4. **Starts** and **Ends**: the times. FaceMarq counts to 24 hours everywhere: type `14:00` for two in the afternoon and `22:00` for ten in the evening.
+   A night shift may end on the next day: 22:00 to 06:00 is fine.
 5. **In time until**: until when somebody still counts as in time. For 10 minutes of grace after 06:00 choose 06:10.
 6. **Early when leaving before**: who leaves before this time leaves early.
-7. Click **Save shift**.
+7. Click **Save shift**.\
+   You see: the shift in the list, with its times.
 8. Add the other shifts in the same way.
 
 **Do people change shifts often?** Then let FaceMarq find the shift by the first punch of the day (a punch is one "face shown at the terminal"):
@@ -240,20 +255,19 @@ A calendar is a list of holidays. Each unit follows one calendar. Mills in diffe
 
 1. Open **Time**, **Holidays**.
 2. Click **Add a calendar**. Type a **Name**, for example `All mills`. Click **Save calendar**.
-3. Choose the year with the arrows at the top.
+3. Choose this year with the arrows at the top. In December do steps 3 to 7 for the next year too: every year needs its holidays.
 4. Click **Fill the year**, then **Suggest Indian holidays**.
 
    ![Suggested holidays. Those without a tick move every year](images/guide/holidays-suggest.png)
 
 5. Tick what you need. Where it says "Moves every year, check the date", correct the date first. This is a starting point and not an official list: compare it with the notice of your state.
-6. Click **Add … holidays**.
-7. Add your own days with **Add a holiday**.
+6. Click **Add … holidays**.\
+   If a window asks **Work out past days again?**, click **Only from now on** as long as nobody has been entered. It can come again in steps 7 and 8. Do the same there.
+7. Your own days: click **Add a holiday**, type the **Name**, choose the **Date**, and click **Save holiday**. For several days in a row fill in the last day too.
 8. Open the tab **Calendars and units**. Choose the calendar for each unit and click **Save … units**.\
    You see: "Calendars assigned".
 
    ![Every unit gets its calendar](images/guide/holidays-units.png)
-
-9. If a window asks **Work out past days again?**, click **Only from now on** as long as nobody has been entered.
 
 ### D6. Leave
 
@@ -263,7 +277,8 @@ A calendar is a list of holidays. Each unit follows one calendar. Mills in diffe
    ![Kinds of leave](images/guide/leave-setup.png)
 
 2. Click a line to change its name or the days per year. Click **Kind of leave** to add another one.
-3. Open the tab **Who decides** and click **Add a rule**. Choose for whom the rule counts (a unit, a department or one person) and who decides.\
+3. Open the tab **Who decides** and click **Add a rule**. Choose for whom the rule counts (a unit, a department or one person) and who decides. Click **Save**.\
+   Only people with an account can be chosen. You are the only one so far, so come back for this step after [Part H](#part-h-accounts-and-roles).\
    Without a rule, requests wait for everybody who may decide in that unit.
 4. Open the tab **House rules**. Read the four questions, for example the month in which the leave year starts, and click **Save** if you changed something.
 
@@ -276,11 +291,15 @@ One person at a time: see [Part I](#part-i-people-and-their-faces). Many people 
    ![Import from Excel](images/guide/excel-import.png)
 
 2. Click **Empty template**. An Excel file is saved on your computer.
-3. Fill in one line per person. The employee number, the name and the unit are needed. Everything else can wait.
+3. Fill in one line per person. The employee number, the name and the unit are needed. Three other columns are worth a look now:
+   - **Joining date**: if it is empty, today is used. Fill it in for everybody who already works for you.
+   - **Device number**: the number by which wall terminals know the person. If your terminals already know your people, enter **these** numbers, or punches go to the wrong person. If they do not, leave the column empty.
+   - **Weekly offs**: if it is empty, Sunday is free.
 4. Save the file, go back to the page and click **Choose a file**.\
    You see: how many people are new and how many lines need correcting. **Nothing is saved yet.**
-5. Look at **To correct** first. Correct the lines in Excel and choose the file again.
-6. If you see **Not in your lists yet**, choose for each word whether to add it to your lists or to use an existing one.
+5. If you see **Not in your lists yet**, look at this first. Tick every word that should be added to your lists, or click **Tick all**. Do not tick a word that is only misspelt.
+6. Now look at **To correct**. Correct what is left there, and the misspelt words, in the Excel file and save it. Click **Another file** at the top right, then **Choose a file**.\
+   The import button stays grey until nothing is left to correct, or until you tick **Leave out the … rows to correct**.
 7. Choose the **Working rule of new people**: the shift they get if the file does not say it.
 8. Click the blue import button at the bottom.\
    You see: a progress bar, then **Open the directory**.
@@ -295,7 +314,7 @@ FaceMarq can send reports and warnings by e-mail. Your mail provider gives you t
 
 2. Fill in **Mail server**, **Port** (usually 587), **User name**, **Password** and **Sender address**.
 3. **Send alerts to**: who gets a message when, for example, a terminal is offline. One address per line.
-4. Click **Save**, then **Send a test**.\
+4. Click **Save**, then **Send a test**. Type your own address under **To** and click **Send**.\
    You see: a message that it was sent. Look into the mailbox, also in the spam folder.
 
 ## Part E: Bring the old records over
@@ -317,7 +336,7 @@ If you do it yourself, on the old server with the program SQL Server Management 
 
 1. Sign in, open **Security** on the left, right-click **Logins** and choose **New Login**.
 2. **Login name**: `facemarq_reader`. Choose **SQL Server authentication** and type a password. Untick **User must change password at next login**.
-3. On the left of this window click **User Mapping**. Tick the database of the old system, usually `OLD_EMP`.
+3. On the left of this window click **User Mapping**. Tick the database of the old system. Its name is the one in your notes from Part A.
 4. In the list below tick **db_datareader**. Click **OK**.
 
 ### E2. Connect
@@ -327,10 +346,13 @@ If you do it yourself, on the old server with the program SQL Server Management 
 
    | Field | What goes in | Example |
    | --- | --- | --- |
-   | **Server** | The address of the old server. If the SQL Server has a name of its own (an "instance"), a backslash and that name. Then a comma and the port, if it is not 1433 | `192.0.2.20\SQLEXPRESS,1433` |
-   | **Database** | The name of the database | `OLD_EMP` |
+   | **Server** | The address of the old server. If its port is not 1433, add a comma and the port | `192.0.2.20` or `192.0.2.20,50123` |
+   | **Database** | The name of the database, from your notes | `OLDRECORDS` |
    | **User** | The login from E1 | `facemarq_reader` |
    | **Password** | Its password. It is stored encrypted and never shown again | |
+
+   Were you given a name with a backslash, such as `192.0.2.20\SQLEXPRESS`? That is an "instance", a SQL Server with a name of its own. You can type it
+   like this. If it does not connect, ask for its port and write address, comma, port instead. That always works.
 
 3. Leave **Check the certificate of the server** without a tick.
 
@@ -338,11 +360,11 @@ If you do it yourself, on the old server with the program SQL Server Management 
 
 4. Click **Test connection**.\
    You see: "Connected" with the number of people, units, terminals and punches that were found. Compare the number of people with the old system.\
-   If you see a red message, it says what is wrong. [Part O](#part-o-when-something-does-not-work) explains each one.
+   This can take 20 seconds. If something is wrong, a red message stands below the field it belongs to. [Part O](#part-o-when-something-does-not-work) explains each one.
 
 ### E3. Choose what to bring
 
-The switches are set well already. This is what they mean:
+Below **Connected** you now see the panel **What to bring**. The switches are set well already. This is what they mean:
 
 | Choice | Recommendation | Why |
 | --- | --- | --- |
@@ -350,7 +372,7 @@ The switches are set well already. This is what they mean:
 | **Punches** | On | The history |
 | **Correct wrong clocks** | On | Punches with a time that is clearly wrong are put right, and the result page lists them |
 | **Days of closed months** | On | Past months keep the figures that were paid |
-| **Accounts** | Off or on, as you like | Only names and units come, never passwords. Accounts stay switched off until you give each a password |
+| **Accounts** | On, as it is | Only names and units come, never passwords. Accounts stay switched off until you give each a password |
 | **Punch photos** | Off | Slow and rarely needed. It brings the last 30 days only |
 | **Punches and days** | **Everything** | |
 | **Last month to close** | The last month that was **paid** | Up to this month the old figures stay as they are. Everything after it is worked out new by FaceMarq |
@@ -370,16 +392,18 @@ The switches are set well already. This is what they mean:
 
    | Line | What to do |
    | --- | --- |
-   | People without a unit | Open the person, **Transfer**, choose the unit |
+   | People without a unit | They were **not** brought over. One of them is usually the administrator of the old system itself: ignore it. Give the others a unit in the old system and import again, or add them by hand ([Part I](#part-i-people-and-their-faces)) |
    | Employee numbers used twice | Find out who really has the number and correct the other one |
-   | Terminal numbers used twice | The same. Two people with one number cannot be told apart at a terminal |
+   | Terminal numbers used twice | The second person came without a number for terminals. Open the person, tab **Details**, enter a free **Device number**, and send the person to the terminals again |
    | Terminals without contact | Terminals that were silent for a long time come as retired. Leave them, unless one is really in use |
    | People without attendance rules | Give them a shift: open the person, tab **Working rules** |
    | Accounts that wait for a password | See [Part H](#part-h-accounts-and-roles) |
 
 3. Open the tab **Counts**. Compare the numbers of people, terminals and punches with the old system.
 4. Open the tab **Comparison**. It shows days for which FaceMarq gets another result than the old system, with the reason. Check some of them by hand.
-5. Take one month that was paid. Open **Reports**, **Monthly register**, choose the month, and compare five people with the old report.
+5. Open the tab **Closed months**. It compares every paid month with the old system. A number in brackets is the difference; no brackets means the same.\
+   You do not see one of these two tabs? Then **Punches** or **Days of closed months** was switched off in E3.
+6. Take one month that was paid. Open **Reports**, **Reports**, **Monthly register**, choose the month, and compare five people with the old report.
 
 You may import again at any time with **Import again**. Nothing will be there twice.
 
@@ -397,29 +421,40 @@ Do this only after the installation in [Part F](#part-f-install-it-for-everybody
 
 When all terminals talk to FaceMarq and the old software is switched off ([Part N](#part-n-switch-the-old-software-off)):
 
-1. Switch **Follow the old system** off.
+1. Switch **Follow the old system** off. A window asks "Stop following the old system?". Click **Stop following**.
 2. Click **Disconnect**, then **Delete the login**.\
    You see: the empty fields from E2. Everything you imported stays.
 
 ## Part F: Install it for everybody
 
-**Takes:** 15 minutes. **You need:** Part B, a Windows login with administrator rights, and the fixed address.
+**Takes:** 15 minutes. **You need:** Part B, a Windows login with administrator rights, and the fixed address (F1).
 
-### F1. Decide about the address people type
+### F1. The fixed address first
 
-Without any choice, people open FaceMarq by the number of the server, for example `https://192.0.2.10`. That works well. Use steps F2 for it.
+The certificate and the addresses you will hand out are made during the installation, from the address the server has at that moment. If the address
+changes later, all terminals and bookmarks point to nowhere. So settle it now.
+
+1. Did the check in Part B say **LOOK** at "Fixed address in the network"? Ask your network person for "a fixed address, or a DHCP reservation, for this computer". Without LOOK, go on with F2.
+2. When it is done, restart the computer.
+3. Double-click **1 Check this computer** once more.\
+   You see: behind "Address in the network" exactly the number your network person gave you.\
+   With a DHCP reservation the line "Fixed address" still says LOOK. That is fine, because your network person has taken care of it.
+
+### F2. Decide about the address people type
+
+Without any choice, people open FaceMarq by the number of the server, for example `https://192.0.2.10`. That works well. Use F3 for it.
 
 If your network person has set up a name such as `attendance.example.com`, tell the installer now. The certificate (the proof for the browser that this
-is really your server) is made during the installation and holds these names. Use F3 instead of F2.
+is really your server) is made during the installation and holds these names. Use F4 instead of F3.
 
-### F2. Install
+### F3. Install
 
 1. Open the **same folder** in which you tried FaceMarq. Then your entries come along.
 2. Double-click **3 Install FaceMarq**.
 3. Windows asks whether this app may make changes to your device. Click **Yes**.\
    If Windows asks for a password, an administrator has to type it.\
    If you see "FaceMarq was not installed, because Windows did not get your permission.", start again and click **Yes**.
-4. Wait. It takes a few minutes. Do not close the window.\
+4. A new window opens. Wait. It takes a few minutes. Do not close the window.\
    If you see a yellow line such as "Port 8000 is used by another program, so FaceMarq takes 8100.", that is fine.
 5. You see: "FaceMarq is installed and starts with the computer." and your addresses:
 
@@ -435,12 +470,15 @@ is really your server) is made during the installation and holds these names. Us
      C:\FaceMarq\data\facemarq.key
    ```
 
-6. Print these lines. They are also in the file `C:\FaceMarq\My FaceMarq addresses.txt`. The guide calls them the **address card**. Your numbers count, not the ones shown here.
+   Compare the number behind **Server IP** with the one from F1. They have to be the same.
+6. Print these lines. They are also in the file `C:\FaceMarq\My FaceMarq addresses.txt`. The guide calls them the **address card**. Your numbers count, not the ones shown here. Then press **Enter** to close the window.
 7. The browser opens `http://localhost:5080`. Sign in with the account from Part C. If you did not try FaceMarq before, create the account now as in Part C.
 
 FaceMarq now starts with the computer. Nobody has to be signed in to Windows.
 
-### F3. Install with a name of your own
+**It stopped half-way,** for example because of a power cut or a red message? Remove the cause and double-click **3 Install FaceMarq** again. It goes on from there.
+
+### F4. Install with a name of your own
 
 1. Right-click the Windows **Start** button and choose **Terminal (Admin)** or **Windows PowerShell (Admin)**. Click **Yes**.
 2. Type this and press Enter. Put the place of your folder after `cd`:
@@ -462,16 +500,18 @@ FaceMarq now starts with the computer. Nobody has to be signed in to Windows.
    .\facemarq.ps1 install -Name attendance.example.com, 192.0.2.10
    ```
 
-5. Go on with step 4 of F2.
+   Give all names and addresses people may type, the most used one first. FaceMarq remembers them, also for updates.
 
-### F4. Keep the key
+5. Go on with step 4 of F3.
+
+### F5. Keep the key
 
 1. Open `C:\FaceMarq\data` in the Windows Explorer. If Windows says you have no permission, click **Continue**.
 2. Copy the file `facemarq.key` to a USB stick and put the stick into a safe or a locked drawer.
 
 Without this file, stored faces, photos and identity numbers cannot be read any more. Never send it by e-mail.
 
-### F5. Firewall and router
+### F6. Firewall and router
 
 The firewall decides who may knock on which port. The installer opens the right ports in the firewall **of this computer**. If there is another firewall
 or router between the server and the units, give your network person this table, with the numbers from your address card:
@@ -484,18 +524,14 @@ or router between the server and the units, give your network person this table,
 
 **Do not open these ports to the internet.** Terminals have no strong protection of their own. Units at other places are connected through a VPN.
 
-### F6. The fixed address
-
-If the check in Part B said **LOOK** at "Fixed address in the network", have it settled now. When the address of the server changes, all terminals and
-bookmarks point to nowhere. Your network person knows it as "a DHCP reservation" or "a static IP address".
-
 ### F7. Check it
 
 - [ ] Restart the server. Wait three minutes. Open `http://localhost:5080`. You see the sign-in page.
 - [ ] Turn on the nightly backup **today**: [Part M](#part-m-backups-updates-and-moving), M1.
 - [ ] Switch off sleep for this computer. In Windows: **Settings**, **System**, **Power**, and choose **Never** for sleep.
 
-You can keep the folder from Part B. It is not used any more.
+FaceMarq now lives in `C:\FaceMarq`. Keep the folder from Part B: it is your way back if a later update does not work ([Part M](#part-m-backups-updates-and-moving), M3).
+Only delete the folder `data` **inside it** as soon as the first backup exists. It is a copy of what you entered while trying.
 
 ## Part G: Open it on other computers and phones
 
@@ -511,7 +547,8 @@ not private". Install the certificate once on each device, and the warning is go
 
 1. Copy `FaceMarq certificate.cer` to the computer and double-click it. If Windows asks, click **Open**.
 2. Click **Install Certificate**.
-3. Choose **Local Machine** and click **Next**. Click **Yes** when Windows asks.
+3. Choose **Local Machine** and click **Next**. Click **Yes** when Windows asks.\
+   If Windows asks for a password, an administrator has to type it. No administrator there? Choose **Current User** instead. It then counts for this Windows login only, and at the end Windows shows a security warning. Click **Yes**.
 4. Choose **Place all certificates in the following store** and click **Browse**.
 5. Choose **Trusted Root Certification Authorities**. Click **OK**, **Next** and **Finish**.\
    You see: "The import was successful."
@@ -557,10 +594,10 @@ A **role** says what somebody may do. The **units** of an account say where. Giv
 | Role | For | Sees and does |
 | --- | --- | --- |
 | **Administrator** | One or two people | Everything |
-| **HR manager** | The head office | People, time, requests, closing months, reports and payroll. No users, settings or import |
-| **Unit HR** | HR in one mill | The people, faces, corrections, requests, reports and payroll export of their own unit. Cannot close months or set up regular reports |
-| **Supervisor** | Shift in charge | The attendance of their unit |
-| **Terminal technician** | Whoever looks after the devices | Terminals and faces, and the names of people |
+| **HR manager** | The head office | People, time, requests, closing months, reports and payroll, import from Excel. No users, no settings, no import of old records, and no installing of terminals or tablets |
+| **Unit HR** | HR in one mill | The people, faces, corrections, requests, reports and payroll export of their own unit. Cannot close months, set up regular reports, or install terminals and tablets |
+| **Supervisor** | Shift in charge | The attendance and the roster of their unit. Decides on requests only if you name them under **Setup**, **Leave setup**, **Who decides** |
+| **Terminal technician** | Whoever looks after the devices | Installs terminals and tablets, sends people to them, stores faces. Sees the names of people, but not the pages under **Today** and **Time** |
 | **Auditor** | Auditors | Reads, changes nothing |
 | **Employee** | Everybody | Only their own attendance, leave and requests |
 
@@ -583,6 +620,8 @@ You find the exact list under **Setup**, **Roles**. There you can also make role
 
 At the first sign-in FaceMarq asks the person to choose a password of their own and then to click **Save password**.
 
+Who decides about leave? Now that the accounts exist, do [Part D](#part-d-the-first-settings), D6, step 3.
+
 ### H2. Accounts for all employees
 
 With an account, people see their own days on their phone and ask for leave there. This is not needed for punching.
@@ -602,7 +641,7 @@ With an account, people see their own days on their phone and ask for leave ther
 | --- | --- |
 | Somebody forgot the password | Click the user, **New password**, and hand it over |
 | Somebody typed it wrong five times | Click the user, **Unlock**. Or they wait 15 minutes |
-| Somebody leaves | Click the user and switch the account to disabled |
+| Somebody leaves | If the account belongs to a person, **Mark as left** (I6) switches it off by itself after the last day. Otherwise click the user, switch on **Disabled**, and click **Save** |
 | The administrator forgot the password | [Part M](#part-m-backups-updates-and-moving), M5 |
 
 ## Part I: People and their faces
@@ -618,13 +657,14 @@ With an account, people see their own days on their phone and ask for leave ther
 
    ![Where the person works](images/guide/person-where.png)
 
-4. Type the **Employee number** and check the **Joining date**. Choose the department if you use departments. Click **Continue**.
+4. **Employee number**: FaceMarq suggests the next one. If the person has a number in your company, type that instead. Check the **Joining date**. Choose the department if you use departments. Click **Continue**.
 5. Under **Shift** choose **Fixed** (always the same), **Automatic** (the first punch decides) or **Flexible** (only the hours count), and then the shift or the group.
-6. Under **Weekly offs** click the free days. The small calendar below shows them.
+6. **Weekly offs**: Sunday is chosen already. In the row **Every week** click other free days to add them, or click Sunday to take it away. The rows below are for days that are free only in certain weeks of the month. The small calendar shows the result.
 
    ![When the person works](images/guide/person-when.png)
 
-7. Leave the tick at **Send to the terminal of the unit**, if you see it.
+7. Leave the tick at **Send to the terminal of the unit**, if you see it.\
+   If you see "This unit has no terminal yet", that is fine. The person is sent when the terminal is there.
 8. Click **Add** with the name of the person.\
    You see: "… is added", and what you can do next.
 
@@ -650,8 +690,9 @@ You see the kind on the page of each terminal, in the line **Kind**.
    ![First the permission](images/guide/face-consent.png)
 
 3. The person says yes: click **I agree**. The person says no: click **Not now**, and agree on another way to punch, for example with a number and a PIN on the tablet. Never click **I agree** for somebody who did not say so.
-4. Take off cap, mask and dark glasses. Follow the words on the screen: **Straight**, **Left**, **Right**.\
-   No camera? Click **Photos** and choose one to three clear photos.
+4. Take off cap, mask and dark glasses. If the browser asks for the camera, click **Allow**. Follow the words on the screen: **Straight**, **Left**, **Right**.\
+   If you see "The browser may not use the camera", click the sign left of the address, allow the camera, and click **Try again**.\
+   No camera? Click **Photos**, choose one to three clear photos, and click **Go on with these pictures**.
 
    ![Using photos when there is no camera](images/guide/face-photos.png)
 
@@ -660,13 +701,14 @@ You see the kind on the page of each terminal, in the line **Kind**.
 
 ### I4. Take a face at a classic wall terminal
 
-1. The person stands in front of the terminal.
-2. Open **Terminals**, **Terminals** and click that terminal. Open the tab **People**.
-3. Find the person. Click the three dots at the end of the line, then **Take face at the terminal**.
+1. Open **Terminals**, **Terminals** and click that terminal. Open the tab **People**.
+2. Find the person. If the list says **Missing**, the person is not on the terminal yet. Wait a minute, or choose **Send again** in the menu of step 3.
+3. Click the three dots at the end of the line, then **Take face at the terminal**.\
+   You see: "Ask the person to stand in front of the terminal. It takes the face as soon as it calls in."
 
    ![The menu of a person on a terminal](images/guide/terminal-person.png)
 
-4. The person follows the terminal's screen.\
+4. The person stands in front of the terminal and follows its screen.\
    You see: in the list the mark **Without face** disappears. If the terminal does nothing, look at the tab **Jobs**: it shows what the terminal answered.
 
 ### I5. Send people to more terminals
@@ -683,13 +725,13 @@ Everybody is sent to the terminals of their own unit by themselves. You need thi
 
 ### I6. When somebody moves or leaves
 
-- **To another unit:** open the person, **Transfer**, choose the **New unit** and the **First day there**.
-- **Leaves:** open the person, **More**, **Mark as left**, choose the **Last day**. After it the person is removed from the terminals. All attendance stays.
-- **May not enter for some time:** open the person, **More**, **Block**.
+- **To another unit:** open the person, **Transfer**, choose the **New unit** and the **First day there**, and click **Transfer** at the bottom.
+- **Leaves:** open the person, **More**, **Mark as left**. Choose the **Last day** and the **Reason**, and click **Mark as left**. After the last day the person is removed from the terminals. All attendance stays.
+- **May not enter for some time:** open the person, **More**, **Block**. Choose from when until when, type a **Reason**, and click **Block**.
 
 ## Part J: Connect the wall terminals
 
-**Takes:** 20 minutes for the first terminal, 10 for each other. **You need:** [Part F](#part-f-install-it-for-everybody), the address card, the administrator number and passcode of the terminal, a USB stick (FAT32), a phone for photos.
+**Takes:** 20 minutes for the first terminal, 10 for each other. **You need:** [Part F](#part-f-install-it-for-everybody), the address card, a FaceMarq account with the role **Administrator** or **Terminal technician**, the administrator number and passcode of the terminal, a USB stick (FAT32), a phone for photos.
 
 > A terminal reports to **one** server only. From the moment you change its address, its punches arrive in FaceMarq and no longer in the old software.
 > If your payroll still comes from the old software, begin with a terminal that few people use, and not in the last days of a pay month.
@@ -699,14 +741,15 @@ Choose **one** terminal. The steps for all others are the same, a week later.
 ### J1. Tell FaceMarq about it
 
 Did you import the old records? Then the terminal is in the list already. Open **Terminals**, **Terminals**, click it, click **Show the settings**, and go on with J2.
+It says **Not connected yet**, although it still works with the old system. That is right: it has not called FaceMarq so far.
 
 1. Open **Terminals**, **Terminals** and click **Install a terminal**.
 
    ![Which kind of terminal](images/guide/terminal-kind.png)
 
 2. Choose **Classic face terminal (FA)** or **Newer face terminal (VF)**. Not sure? Choose one. FaceMarq corrects it when the terminal calls.
-3. **Serial number**: 16 digits, on a sticker on the back or bottom of the terminal. Click **Continue**.
-4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it.
+3. **Serial number**: 16 digits, on a sticker on the back or bottom of the terminal. Count them, then click **Continue**. If the number is shorter or longer, FaceMarq asks once more.
+4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it. **Contact**: whom to call when it is offline. The names come from **Setup**, **Units**, tab **Contacts** (D2).
 
    ![Where the terminal hangs](images/guide/terminal-place.png)
 
@@ -740,40 +783,43 @@ A terminal can hold punches the old server never got. Save them before you chang
    | Command port | `8000`, or `8100` if your address card says so |
    | Heartbeat port | `8001`, or `8101` if your address card says so |
 
-5. Save. Restart the terminal if it asks for it.
+5. If the terminal asks for a *communication password*, leave it empty. If it asks when to send punches, choose *real time*. Set its date and time right.
+6. Save. Restart the terminal if it asks for it.
 
-The names differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
+The page in FaceMarq uses the same names: **Server IP**, **Command port**, **Heartbeat port**. On terminals they differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
 
 ### J4. See it come online
 
-1. Go back to the page in FaceMarq. Within two minutes "Waiting for the first contact" changes to **Connected**.
+1. Go back to the page in FaceMarq. Usually within a minute "Waiting for the first contact" changes to **Connected**. After five minutes go through the list below.
 
    ![The terminal has called in](images/guide/terminal-connected.png)
 
 2. Click **Open terminal**.\
    You see: **Online**, how many faces it holds, and whether its clock is right.
-3. If the clock is wrong, click **Set clock**.
+3. The box **Clock** has to say **Right**. If it does not, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
+4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. Click **See who** and read the names. If they are right, click **Remove**. If you are not sure, do nothing: FaceMarq waits for your answer.
 
 **It stays at "Waiting"?** Check in this order:
 
 1. Are the numbers on the terminal exactly those on the page? Look at every digit.
-2. Open **Terminals**. If you see "A new terminal is calling in", the serial number was mistyped. Click **Install** there.
+2. Open **Terminals**. If you see "A new terminal is calling in", the serial number was mistyped. Open the terminal you entered, tab **Settings**, click **Replace**, type the right number, choose the kind, and click **Replace device**.
 3. On a PC beside the terminal, open **PowerShell** from the Start menu and type this, with your address and port:
 
    ```
    Test-NetConnection 192.0.2.10 -Port 8000
    ```
 
-   `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it: give the table in F5 to your network person.
+   `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it: give the table in F6 to your network person.
 4. Does the terminal have a *communication password*? Remove it on the terminal.
 
 ### J5. Test it for a week
 
-- [ ] Somebody punches. Within seconds the punch is under **Today**, **Live punches**, with the right name and time.
+- [ ] Somebody punches. Within seconds you see the punch on the page of the terminal, tab **Punches**, with the right name and time. HR sees it under **Today**, **Live punches** too.
 - [ ] On the page of the terminal click **More**, **Read punches again** and choose the last weeks (at most 62 days at a time). Missing punches come in, and none is counted twice.
 
   ![More things a terminal can do](images/guide/terminal-more.png)
 
+- [ ] Click **More**, **Fetch faces of all**. FaceMarq then keeps a copy of the faces on the terminal. If the terminal breaks one day, the new one gets them from FaceMarq, and nobody has to queue up again.
 - [ ] Add a new person ([Part I](#part-i-people-and-their-faces)). After a few minutes and with their face stored, they can punch.
 - [ ] Pull the network cable of the terminal, let somebody punch, plug it in again. The punch arrives.
 - [ ] On the last day compare the register with the gate's own list or your own notes.
@@ -789,8 +835,10 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 
 - [ ] Photos of the settings, and the export on the USB stick
 - [ ] New address entered, **Online** in FaceMarq
-- [ ] One punch seen under **Live punches**
+- [ ] The box **Clock** says **Right**
+- [ ] One punch seen on the tab **Punches** of the terminal
 - [ ] **Read punches again** for the last weeks
+- [ ] **More**, **Fetch faces of all**
 
 ![All terminals at a glance](images/guide/terminals.png)
 
@@ -799,14 +847,18 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 | **Online** | All is well |
 | **Quiet** | No sign for a short time. Wait a little |
 | **Offline** | No contact for more than 15 minutes. Check power and network. The terminal keeps its punches and sends them later |
-| **Not connected yet** | It never called FaceMarq |
+| **Not connected yet** | It never called FaceMarq itself. An imported terminal that still works with the old system says this too |
 | **Retired** | Taken out of use |
 
-**A terminal breaks?** Open it, tab **Settings**, **Replace**. The new device takes over the name, unit and people.
+**A terminal breaks?** The new device takes over the name, the unit and the people. Faces come along if they were fetched before (see the list above).
+
+1. Open the broken terminal in the list, tab **Settings**, and click **Replace**.
+2. Type the **Serial number** of the new device, choose the kind, and click **Replace device**.
+3. At the new device do J3, then J4.
 
 ## Part K: A tablet as a terminal
 
-**Takes:** 10 minutes. **You need:** a tablet, phone or PC with a front camera, connected to the company network, with the certificate from [Part G](#part-g-open-it-on-other-computers-and-phones), and people with stored faces ([Part I](#part-i-people-and-their-faces), I3).
+**Takes:** 10 minutes. **You need:** a FaceMarq account with the role **Administrator** or **Terminal technician**, a tablet, phone or PC with a front camera, connected to the company network, with the certificate from [Part G](#part-g-open-it-on-other-computers-and-phones), and people with stored faces ([Part I](#part-i-people-and-their-faces), I3).
 
 1. On your computer open **Terminals**, **Kiosks**. Click **Add a kiosk**.
 
@@ -814,7 +866,7 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 
 2. **Name**: for example `Office door`. **Unit**: choose it. **What a punch means**: leave **In and out**.
 3. Click **Add and show the code**.\
-   You see: an address and a code with 8 digits. The code works once and for 15 minutes. If it runs out, click **Show a pairing code** for a new one.
+   You see: an address and a code with 8 digits. The code works once and for 15 minutes. If it runs out, click **Make a new code**.
 
    ![The address and the code](images/guide/kiosk-code.png)
 
@@ -830,13 +882,13 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 8. On Android switch on **Screen pinning** (search for it in the settings), so nobody can leave the page.
 9. Mount the tablet at 1.4 to 1.5 m. The light should fall on the face and not come from behind it. Keep it out of direct sun, and always on the charger.
 10. Punch yourself.\
-    You see: your name and the time, on the tablet and under **Live punches**.
+    You see: your name and the time on the tablet, and the punch on its page under **Terminals**, **Terminals**, tab **Punches**.
 
 **Good to know**
 
 - Without network the tablet goes on working and sends the punches later.
-- **Service page:** press the company name at the top left of the tablet for two seconds. Type the service code, which you find under **Terminals**, **Kiosks**. There you can choose the camera, language and sound, or unpair the device.
-- **Type your number** helps when a face is not known. The person needs a PIN: open the profile, **More**, **Set a kiosk PIN**.
+- **Service page:** press the company name at the top left of the tablet for two seconds. Type the service code and tap **Open**. An administrator or technician finds the code under **Terminals**, **Kiosks**, as soon as the tablet is paired. On the service page you can choose the camera, language and sound, or unpair the device.
+- **Type your number** helps when a face is not known. A PIN is not needed, but safer: an administrator or HR opens the profile, **More**, **Set a kiosk PIN**. A punch by number counts only after HR has approved it: L4.
 - Recognition with helmets, dust or poor light has not been measured yet. Try it at a quiet door first.
 
 ## Part L: Every day, every week, every month
@@ -851,13 +903,13 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
    ![The morning at a glance](images/guide/today.png)
 
 2. Look at **To do** on the right. Everything that waits for you is there. Click each line.
-3. Look at **Terminals**. If one is offline, call the person whose name is there.
+3. Look at **Terminals**. If one is offline, call the person whose name is there. No name? Enter one: [Part D](#part-d-the-first-settings), D2, "Whom to call".
 4. Click the bell at the top right and read the alerts.
 
 ### L2. HR, decide requests
 
 1. Open **Time**, **Requests**.\
-   You see: the tab **Waiting for me**.
+   You see: the tab **Waiting for me**. If it is empty although **To do** counts requests, look under **All waiting**. The list shows who has to decide.
 
    ![Requests that wait](images/guide/requests.png)
 
@@ -865,8 +917,10 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 
    ![One request](images/guide/request.png)
 
-3. Click **Approve**, **Reject** or **Ask**. Write a short note when you reject or ask.\
+3. Settled? Click **Approve**.\
    You see: the request is gone from the list. The register counts it at once.
+4. To reject it or to ask back, first write the reason into **Your note** or click a suggestion. Then click **Reject** or **Ask**.\
+   After **Ask** the request waits under **All waiting** until the person has answered.
 
 Nobody decides on their own request. For people without an account click **For somebody**, fill in the request, and leave the switch **Approve it now** on if it is settled.
 
@@ -880,13 +934,14 @@ Somebody forgot to punch, or a punch is wrong.
 
 2. Click the line of the person.\
    You see: the punches of that day and below them, in plain words, why the result is what it is.
-3. Click **Add a punch** and type the time. For the end of a night shift tick **Next morning**.
+3. Click **Add a punch** and type the time, for example `14:05`. For the end of a night shift tick **Next morning**.
 
    ![Adding the missing punch](images/guide/day-correct.png)
 
 4. Read **What it changes**.
 5. Type a reason or click one of the suggestions. Click **Save correction**.\
    You see: the day with its new result. The old state, your name and the reason stay in the record.
+6. Click the cross at the top right of the panel and take the next person.
 
 ### L4. HR, punches that were not counted
 
@@ -895,11 +950,13 @@ Somebody forgot to punch, or a punch is wrong.
    ![Punches that need a look](images/guide/exceptions.png)
 
 2. Click the small picture, if there is one, to see who it was.
-3. Click **Accept** and choose **Whose punch is it**, or click **Ignore**.
+3. The punch counts: click **Accept**. A window opens. Choose the person under **Whose punch is it**, check the time, click a reason, and click **Accept** again. For **Wrong clock** also type the right day and time.
+4. The punch does not count: click **Ignore**, and **Ignore** again in the window.
+5. Open the tab **To approve**. Here are punches by number at a tablet, and phone punches from outside the mill. Look at the note and the picture, then click **Approve** or **Refuse**. Until you do, the punch does not count.
 
 ### L5. Unit HR
 
-The same as L1 to L4, but only for your own unit. New people: [Part I](#part-i-people-and-their-faces). The shift plan is under **Time**, **Roster**: choose a shift at the top, drag over the days, click **Save**.
+The same as L1 to L4, but only for your own unit. New people: [Part I](#part-i-people-and-their-faces). The shift plan is under **Time**, **Roster**: drag over the days first, then click the shift at the top, then **Save**.
 
 ### L6. Technician, every morning
 
@@ -909,7 +966,7 @@ The same as L1 to L4, but only for your own unit. New people: [Part I](#part-i-p
 
 ### L7. Every week
 
-- [ ] **Exceptions**: the tabs **Not counted** and **One punch only** are empty, or you know why not. Small steps every week save a long evening at the end of the month.
+- [ ] **Exceptions**: the tabs **Not counted**, **To approve** and **One punch only** are empty, or you know why not. In the first week of a month choose **Last month** too. Small steps every week save a long evening at the end of the month.
 - [ ] **Exceptions**, **Absent in a row**: call people who have been missing for days.
 - [ ] The newest backup is there ([Part M](#part-m-backups-updates-and-moving), M1).
 
@@ -922,8 +979,9 @@ Do this on the first working days of the new month. A month can be closed only w
 
    ![The check before payroll](images/guide/payroll.png)
 
-2. Click **Open** beside each yellow line and settle it: missing punches (L3), open requests (L2), punches not counted (L4).
-3. Print or save the **Monthly register** (**Reports**) for each unit and let the units check it.
+2. Click **Open** beside each yellow line and settle it: missing punches (L3), open requests (L2), punches not counted or to approve (L4).\
+   Leave the line "… units are not closed" as it is. It turns green after step 6.
+3. Open **Reports**, **Reports**, **Monthly register**. Choose the period **Last month** and the unit, then click **Print** or **Excel**. Let each unit check its own.
 4. Open **Time**, **Closing months** and choose the same month.
 
    ![Closing a month, unit by unit](images/guide/closing.png)
@@ -936,9 +994,9 @@ Do this on the first working days of the new month. A month can be closed only w
    You see: the state **Closed**. From now on nothing in this month changes, whatever anybody does.
 7. Go back to **Reports**, **Payroll export**. Under **2. Export** choose the **Layout** and **Excel** or **CSV** (a plain table that payroll programs can read).
 8. Click **Export** with the name of the month.\
-   If the button is grey, something is still open. Settle it, or tick **I have seen the open checks and want to export anyway**.
+   If the button is grey, a yellow line is left under **1. Check**. If you know why, tick **I have seen the open checks and want to export anyway**. To settle it, the month has to be opened again first, as described next.
 
-**Something was wrong after all?** Under **Closing months** click **Reopen**, correct it, close again and export again. Tell payroll that there is a new file.
+**Something was wrong after all?** Under **Closing months** click **Reopen**, choose or type a reason, and click **Reopen month**. Correct it, close again and export again. Tell payroll that there is a new file.
 
 ### L9. Reports
 
@@ -950,7 +1008,7 @@ Do this on the first working days of the new month. A month can be closed only w
 
 **Send a report by e-mail by itself:** the e-mail settings from D8 are needed.
 
-1. Open **Reports**, **Sent regularly** and click **Send a report regularly**.
+1. Open **Reports**, **Sent regularly** and click **Send a report regularly** at the top right.
 
    ![A report every morning at eight](images/guide/schedule.png)
 
@@ -969,8 +1027,9 @@ Do this on the first working days of the new month. A month can be closed only w
 
    ![Asking for leave](images/guide/me-leave.png)
 
-3. **Missed punch**: choose the day, enter the time, tap **Send**.
-4. Under **All**, **My requests** you see whether it was approved.
+3. **Missed punch**: choose the day, enter the time, type or tap a reason, tap **Send**. A time that has not come yet cannot be sent.
+4. Under **All**, **My requests** you see whether it was approved.\
+   If it says **Question asked**, tap it, read the question, and tap **Answer**.
 5. Under **All**, **My data** you can change your password, see what is stored about you, and take back the permission for your face.
 
 ## Part M: Backups, updates and moving
@@ -994,11 +1053,18 @@ The commands in this part are typed into an administrator window. It is always o
    ```
 
 2. You see: "Windows now copies FaceMarq to E:\Backups every night at 02:30. Making the first copy now." and then "Backup finished:" with the name of the copy.
-3. Open `E:\Backups`. You see: a folder such as `facemarq-2026-12-31-0230`.
+3. Open `E:\Backups`. You see: a folder such as `facemarq-2026-12-31-0230`. Only administrators can open it. If Windows says you have no permission, click **Continue**.
+
+**One copy now,** for example before an update or a move: type the same line without `-Daily` at the end.
+
+```
+powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 backup -To E:\Backups
+```
 
 During a backup FaceMarq stops for about a minute. Terminals keep their punches and send them afterwards. The last 14 copies are kept, older ones are deleted.
 
-- [ ] Every week: look whether there is a folder from last night.
+- [ ] Every week: look whether there is a folder from last night. A name that ends in `-unfinished` is a copy that broke off, usually because the disk is full. Make room and run the command from step 1 again.
+- [ ] Every month: look into the newest folder. The folder `db` and the file `facemarq.key` have to be there.
 - [ ] Every month: copy the newest folder to another disk and keep it in **another building**. A backup beside the server does not help after a fire or a theft.
 - [ ] Lock these disks away. A copy holds everything, also the key that opens the faces.
 
@@ -1013,33 +1079,41 @@ Everything entered after the backup is gone afterwards, so think twice. The pres
    powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 restore -From E:\Backups\facemarq-2026-12-31-0230
    ```
 
-3. You see: "Restored from …" and where the data from before is.
+3. You see: "Restored from …" and where the data from before is.\
+   If you see "The backup was not brought back. FaceMarq runs with the data from before.", nothing is lost. The line above it says why.
 4. On the page of each terminal click **More**, **Read punches again** from the day of the backup on. The punches since then come back from the terminals.
 
 ### M3. Update to a new version
 
 **Takes:** 10 minutes.
 
-1. Make a backup as in M1, without `-Daily`.
+1. Make a backup: M1, "One copy now".
 2. Copy the **new** FaceMarq folder to the server, into a new place, for example `D:\FaceMarq new`.
 3. In it, double-click **3 Install FaceMarq** and click **Yes**.\
    You see: "FaceMarq is installed already. The program is replaced, the data and settings stay."
-4. Sign in and look at **Setup**, **System**. **Version** shows the new number.
+4. Sign in and look at **Setup**, **System**. **Version** shows the date of the new package, and **Running since** the time of the update.
+
+Names, addresses and ports stay as they were.
+
+**The new version does not work?** Double-click **3 Install FaceMarq** in the **old** FaceMarq folder, then go back to the backup from step 1 (M2). So always keep the folder of the version you use.
 
 ### M4. Move to another computer
 
-1. Old computer: make a backup (M1, without `-Daily`) and take the disk with you.
-2. New computer: do [Part B](#part-b-copy-the-folder-and-check-the-computer) and [Part F](#part-f-install-it-for-everybody). You do not need to create an account.
-3. New computer: go back to the backup as in M2. Now all people, punches and accounts are there.
-4. Old computer: take FaceMarq off, so that two do not run at the same time. The data stays there:
+Take an hour in which few people punch. Do steps 2 to 4 without a break.
+
+1. New computer: do [Part B](#part-b-copy-the-folder-and-check-the-computer) and [Part F](#part-f-install-it-for-everybody). You do not need to create an account.
+2. Old computer: make a backup (M1, "One copy now").
+3. Old computer: take FaceMarq off, so that two do not run at the same time. The data stays there:
 
    ```
    powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 uninstall
    ```
 
-5. Best: let the network person give the new computer the **old address**. If also the ports on the new address card are the same as before, the terminals find it by themselves. Otherwise enter the new values on every terminal ([Part J](#part-j-connect-the-wall-terminals), J3).
-6. Install the **new** certificate on computers, phones and tablets ([Part G](#part-g-open-it-on-other-computers-and-phones)). The old one no longer fits.
-7. Turn on the nightly backup on the new computer (M1).
+4. New computer: plug in the disk and go back to the backup as in M2. Now all people, punches and accounts are there.
+5. Best: let the network person give the new computer the **old address**, restart it, and do the step in M6. If also the ports on the new address card are the same as before, the terminals find it by themselves. Otherwise enter the new values on every terminal ([Part J](#part-j-connect-the-wall-terminals), J3).
+6. On the page of every terminal click **More**, **Read punches again**, from the day of the backup on. The punches made during the move come in.
+7. Install the **new** certificate on computers, phones and tablets ([Part G](#part-g-open-it-on-other-computers-and-phones)). The old one no longer fits.
+8. Turn on the nightly backup on the new computer (M1).
 
 ### M5. The administrator forgot the password
 
@@ -1052,37 +1126,31 @@ If there is a second administrator: **Setup**, **Users**, click the user, **New 
    ```
 
 2. You see: "New password:". Type a new one and press Enter. It is visible while you type, so nobody should look over your shoulder.
-3. You see: "Done. The user has to choose a new one at the next sign-in."
+3. You see: "Done. The user has to choose a new one at the next sign-in."\
+   If you see "Use at least 10 characters" or "This password is too easy to guess.", type the command again and choose a longer password. "There is no user …" means that the user name at the end is not right.
 
-### M6. After two years: a new certificate
+### M6. A new certificate: after two years, or when the address changed
 
 The certificate from the installation is valid for 24 months. Put the date into your calendar. After it, browsers warn again. Terminals on the wall are not affected.
 
-1. Make a backup (M1, without `-Daily`).
-2. In the administrator window type these lines, one after the other:
+1. Make a backup (M1, "One copy now").
+2. In the administrator window type:
 
    ```
-   Set-ExecutionPolicy -Scope Process Bypass
+   powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 install -NewCertificate
    ```
 
-   ```
-   cd C:\FaceMarq
-   ```
+3. You see: "A new certificate was made." and the address card. Compare it with the old one. After two years all numbers have to be the same.
+4. Install the new `FaceMarq certificate.cer` on all devices ([Part G](#part-g-open-it-on-other-computers-and-phones)).
 
-   ```
-   Rename-Item data\https.pfx https-old.pfx
-   ```
+**You installed with a name of your own (F4) and the name or number has changed?** Then give all of them again in step 2, the most used one first,
+with commas and **without** spaces:
 
-3. Take your address card and put **your** address and **your** three port numbers into this line. `-Port` is 443, unless your address ends in `:5443`:
+```
+powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 install -NewCertificate -Name attendance.example.com,192.0.2.10
+```
 
-   ```
-   .\facemarq.ps1 install -Name 192.0.2.10 -Port 443 -TerminalPort 8100 -HeartbeatPort 8101
-   ```
-
-4. You see the address card. Compare it with the old one: the numbers have to be the same.
-5. Install the new `FaceMarq certificate.cer` on all devices ([Part G](#part-g-open-it-on-other-computers-and-phones)).
-
-The same steps help when the address or the name of the server has changed.
+Has the address changed, the terminals need the new one too: [Part J](#part-j-connect-the-wall-terminals), J3.
 
 ### M7. Remove FaceMarq
 
@@ -1101,10 +1169,11 @@ Only when all of this is true:
 
 Keep this order. Until step 8 you can go back at any time.
 
-1. In FaceMarq open **Setup**, **Import old records**. Click **Fetch now** a last time and wait until it is done. Then switch **Follow the old system** off.
+1. In FaceMarq open **Setup**, **Import old records**. Click **Fetch now** a last time and wait until it is done. Then switch **Follow the old system** off. A window asks. Click **Stop following**.\
+   If **Fetch now** is grey, following is off already.
 2. On the old server open **SQL Server Management Studio**. Right-click the SmartFace database, choose **Tasks**, **Back Up**, and click **OK**. Copy the file it makes to another disk and keep it.
 3. Copy the folder of the old website and the folder of its scheduler service to the same disk.
-4. Open **Services** from the Start menu. Find the services of SmartFace. Right-click each one, choose **Properties**, click **Stop**, and set **Startup type** to **Disabled**.
+4. Open **Services** from the Start menu. Find the services of SmartFace. Right-click each one, choose **Properties**, click **Stop**, set **Startup type** to **Disabled**, and click **OK**.
    Take care: do **not** stop services whose names begin with FaceMarq.
 5. Open **IIS Manager** (the Windows program that runs websites). Click the SmartFace site and choose **Stop** on the right. Then open **Application Pools** and stop the pool of this site too.
 6. Check FaceMarq: all terminals **Online**, new punches under **Live punches**.
@@ -1112,7 +1181,7 @@ Keep this order. Until step 8 you can go back at any time.
 
    **The way back until here:** in **Services** set **Startup type** back to **Automatic** and click **Start**. In **IIS Manager** start the pool and the site. Then enter the old address on the terminals ([Part J](#part-j-connect-the-wall-terminals), J6).
 8. Nobody missed anything? Remove the site in IIS and uninstall the services.
-9. Have the ports of the old software closed in the firewall and router, and end the remote access of the old supplier.
+9. Have the ports of the old software closed in the firewall and router, and end the remote access of the old supplier. Does FaceMarq run on the same server? Then do **not** close the ports on your address card.
 10. Change the passwords the old software used, above all that of the database administrator (`sa`). Such passwords stand in its settings files in plain text.
 11. In FaceMarq click **Disconnect**, then **Delete the login** ([Part E](#part-e-bring-the-old-records-over), E7).
 12. Tell the old supplier in writing that the contract ends.
@@ -1127,17 +1196,21 @@ Look for the words you see. If nothing fits, go to the end of this part.
 
 ### Installing and starting
 
+Errors in the black or blue window are red. Only the first sentence matters. A grey line below it is for the person who looks after FaceMarq.
+
 | You see | What to do |
 | --- | --- |
 | "Windows protected your PC" | Only if the folder comes from somebody you trust: **More info**, **Run anyway** |
 | "… is missing. Copy the whole FaceMarq folder again." | The folder is not complete, or you started it inside a zip file. Right-click the zip file, **Extract All**, and start from the new folder |
 | "Another program uses port 5080." or "Port 5080 is used by another program." | Double-click **Stop trying FaceMarq** in the folder where you tried it. If that does not help, restart the computer |
-| "Port … is used by another program. Choose another one, for example: …" | Install as in F3 and add to the line what the message suggests |
+| "Port … is used by another program. Choose another one, for example: …" | Install as in F4 and add to the line what the message suggests |
 | "FaceMarq was not installed, because Windows did not get your permission." | Start again and click **Yes**. You need a Windows login with administrator rights |
 | "This needs administrator rights." | Open the window as described at the start of [Part M](#part-m-backups-updates-and-moving) |
-| "FaceMarq is installed as a service on this computer already. Open it in the browser." | Nothing is wrong. Open `http://localhost:5080` |
+| "FaceMarq is installed here and goes on running. There is nothing to stop." | Nothing is wrong. **Stop trying FaceMarq** only ends a trial |
+| "Failed to start service …", also "Service 'FaceMarq' cannot be started" | Restart the computer and wait three minutes. If it does not help, go to the end of this part |
+| "FaceMarq is installed in … already. Leave out -Folder to update it there." | Type the command again without `-Folder` |
 | "The database did not start. The reason is in …" | Open the file it names and read the last lines. Often the disk is full or the antivirus blocks the folder |
-| "FaceMarq did not answer at …" | Wait two minutes and open `http://localhost:5080`. If nothing comes, restart the computer. The reason is in the place the message names |
+| "FaceMarq did not answer at …" | Wait two minutes and open `http://localhost:5080`. If nothing comes, restart the computer. The reason is in the place the message names. For "Event Viewer": click **Start**, type `Event Viewer`, open **Windows Logs**, **Application**, and look for lines with a red sign and the source **FaceMarq.Server** or **.NET Runtime** |
 | "Running scripts is disabled on this system" | First type `Set-ExecutionPolicy -Scope Process Bypass`, then the command again |
 | "Daily backups need FaceMarq to be installed first." | Do [Part F](#part-f-install-it-for-everybody) first |
 | "Say which backup, for example: …" | The folder after `-From` is wrong. It has to be the one that contains the folder `db` and the file `facemarq.key` |
@@ -1152,7 +1225,7 @@ Look for the words you see. If nothing fits, go to the end of this part.
 | "FaceMarq cannot be reached" | The page is open, but the server does not answer. Wait a minute: perhaps a backup is running. Otherwise look at the server |
 | "Enter the setup code from the server's log." | You create the first account from another computer. Do it on the server itself, at `http://localhost:5080`. No code is needed there |
 | "The user name or password is not right." | Look at capital letters. After five wrong passwords the account is locked for 15 minutes |
-| "Too many wrong attempts from this device." | Wait 15 minutes, or an administrator clicks **Unlock** |
+| "Too many wrong attempts from this device." | Wait 15 minutes, or use another device. **Unlock** does not help here, because the device is blocked and not the account |
 | "This password is too easy to guess." | Take a longer one, for example a short sentence |
 | "Your account has no permissions yet." or a page is empty | An administrator opens **Setup**, **Users** and gives the account a role and a **unit** |
 | "You are not allowed to do this." | Your role does not include it. Ask the administrator |
@@ -1160,13 +1233,15 @@ Look for the words you see. If nothing fits, go to the end of this part.
 
 ### Bringing old records over
 
+A code in brackets may follow these messages, such as "(Code 258)". You can ignore it.
+
 | You see | What to do |
 | --- | --- |
 | "SQL Server cannot be reached. Check the address, the port and the firewall." | Compare the address and port with the person who looks after the old server. TCP/IP has to be switched on in *SQL Server Configuration Manager*, and the firewall there has to let the port in |
 | "SQL Server does not accept this user and password." | Type both again. The server has to accept SQL logins ("SQL Server and Windows Authentication mode") |
 | "This user cannot open a database with this name." | Check the name of the database. In E1, step 3, its tick may be missing |
 | "This user may not read the old system's tables." | The role **db_datareader** is missing: E1, step 4 |
-| "This database does not look like the old system." | It is another database of the same server. Usually the right one is called `OLD_EMP` |
+| "This database does not look like the old system." | It is another database of the same server. Ask for the name of the one that holds the attendance |
 | "The certificate of the server is not trusted by this computer." | Take the tick away at **Check the certificate of the server** |
 | "SQL Server took too long to answer" | Try again at a quiet hour |
 | "Only months that are over can be copied and closed." | Choose an earlier month under **Last month to close** |
@@ -1177,9 +1252,11 @@ Look for the words you see. If nothing fits, go to the end of this part.
 | You see | What to do |
 | --- | --- |
 | "Waiting for the first contact" for more than five minutes | The four checks in J4 |
+| "This server does not listen for wall terminals." | FaceMarq is only being tried on this computer. Install it: [Part F](#part-f-install-it-for-everybody) |
+| "The clock is … ahead" or "… behind" | Click **Set clock**. Punches of a clock that is less than 10 minutes wrong count with the wrong time: correct those days (L3) if somebody became late by it |
 | "… is offline" | Check power, then the network cable, then the router. The punches are safe in the terminal |
 | **All** terminals are offline | The server: is it on, has its address changed, was the firewall changed? |
-| "The clock of … is wrong" | Click **Set clock** on the page of the terminal. Its punches were kept aside: look at them under **Time**, **Exceptions**, **Not counted** |
+| "The clock of … is wrong" | It is more than 10 minutes wrong. Click **Set clock** on the page of the terminal. Its punches were kept aside: look at them under **Time**, **Exceptions**, **Not counted** |
 | "A new terminal is calling in" | Is it yours? Click **Install**. If you do not know the serial number, do not install it and ask |
 | "This terminal is already installed as …" or "This terminal was retired as …" | It came with the old records. Open it in the list under **Terminals**. A retired one can be brought back there, tab **Settings** |
 | "A second device says it is …" | Two devices use one serial number. If you moved the terminal or its address changed, wait a little. Otherwise find the second device |
@@ -1199,6 +1276,7 @@ Look for the words you see. If nothing fits, go to the end of this part.
 | "The camera does not work" | Tap the lock or the sign left of the address in Chrome, **Permissions**, **Camera**, **Allow**. Close other apps that use the camera |
 | "This code is not right, or it has run out." | Make a new one: **Terminals**, **Kiosks**, **Show a pairing code** |
 | "Your face is not known here" | Is a face stored (I3)? Does the person belong to the unit of the tablet? |
+| "Your office will confirm this punch." | All is well. HR approves it under **Time**, **Exceptions**, tab **To approve** (L4) |
 | "It is too dark here" | More light on the face, less light behind it |
 | "The server cannot be reached" | Check the Wi-Fi. The tablet goes on working and sends the punches later |
 
@@ -1207,7 +1285,7 @@ Look for the words you see. If nothing fits, go to the end of this part.
 | You see | What to do |
 | --- | --- |
 | Everybody is absent today | Look at **Terminals**. Probably the terminal is offline. The days are worked out again when the punches arrive |
-| Somebody came but is shown as absent | Look under **Time**, **Exceptions**, **Not counted**. Otherwise add the punch (L3) |
+| Somebody came but is shown as absent | Look under **Time**, **Exceptions**, **Not counted** and **To approve**. Otherwise add the punch (L3) |
 | Somebody is late every day although they are not | The shift is wrong. Open the day in the register and read **Why this result**. Then correct the shift in the profile, tab **Working rules** |
 | "No data" | FaceMarq has nothing from the terminal for this day, so it does not say "absent" |
 | I changed a shift, but old days stay the same | Open **Time**, **Closing months**, **Work out days again**, and choose the period |
@@ -1253,6 +1331,6 @@ Look for the words you see. If nothing fits, go to the end of this part.
 | Service | A program that Windows starts by itself, without anybody signing in |
 | SQL Server | The database program of the old system |
 | Terminal | The device at the gate that recognises faces |
-| Unit | A company, mill, branch or department |
+| Unit | A company, a mill or an office |
 | VPN | A protected connection between two places over the internet |
 | Weekly off | The regular free day of the week |

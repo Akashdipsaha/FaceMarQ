@@ -77,8 +77,8 @@ export default function System() {
         <div className="stack" style={{ gap: 20 }}>
           <Panel title="Backup" sub="FaceMarq cannot check your backups, so please look after them">
             <div className="stack">
-              <p className="muted">On Windows, run this every day with the Task Scheduler, and write to another disk:</p>
-              <Copyable text=".\facemarq.ps1 backup -To E:\Backups" />
+              <p className="muted">On Windows, run this once in an administrator window, with the letter of another disk. Windows then makes a copy every night:</p>
+              <Copyable text="powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 backup -To E:\Backups -Daily" />
               <p className="muted">With Docker a copy is written to the folder backups every day. Copy it to another machine.</p>
               <Note tone="late">
                 Keep the file <b>facemarq.key</b> as well, apart from the backups. Without it faces, photos and identity numbers cannot be read any more.

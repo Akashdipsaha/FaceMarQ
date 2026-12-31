@@ -112,7 +112,7 @@ export function State({ t }: { t: TerminalRow }) {
 export const LinkOff = ({ link }: { link: LinkInfo | undefined }) =>
   link && !link.enabled ? (
     <Note tone="late">
-      <b>This server does not listen for terminals.</b> Whoever runs the server can turn it on with the setting <code>Link:Enabled</code>. Until then nothing is received or sent; jobs wait.
+      <b>This server does not listen for wall terminals.</b> That is so while FaceMarq is only being tried out; installing it turns the connection on (setting <code>Link:Enabled</code>). Until then nothing is received or sent; jobs wait.
     </Note>
   ) : null
 

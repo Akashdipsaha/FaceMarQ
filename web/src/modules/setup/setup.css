@@ -397,6 +397,7 @@
   }
   .st-code code {
     flex: 1;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }

@@ -178,7 +178,9 @@ function PairDialog({ code, name, paired, onAgain, onClose }: { code: PairingCod
     if (paired && before?.code !== code.code) setBefore({ code: code.code, service: paired.serviceCode })
   }, [paired, code, before])
   const done = !!paired && before?.code === code.code && paired.serviceCode !== before.service && paired.serviceCode != null
-  const address = `${location.origin}/kiosk`
+  // on the server itself people use an address that leads nowhere on another device
+  const here = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  const address = `${(here && code.address) || location.origin}/kiosk`
   const minutes = Math.max(0, Math.floor(left / 60_000))
   const seconds = Math.max(0, Math.floor(left / 1000) % 60)
   return (
@@ -214,7 +216,8 @@ function PairDialog({ code, name, paired, onAgain, onClose }: { code: PairingCod
             </li>
           </ol>
         )}
-        {!done && location.protocol !== 'https:' && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost' && <Note tone="late">Browsers allow the camera only on secure addresses. Set up https first, as the installation guide shows.</Note>}
+        {!done && here && !code.address && <Note tone="late">This address works on this computer only. Other devices can be paired once FaceMarq is installed for the network.</Note>}
+        {!done && !here && location.protocol !== 'https:' && <Note tone="late">Browsers allow the camera only on secure addresses. Set up https first, as the installation guide shows.</Note>}
       </div>
     </Dialog>
   )

@@ -28,6 +28,8 @@ services:
       FACEMARQ_ConnectionStrings__Default: Host=db;Database=facemarq;Username=facemarq;Password=${FACEMARQ_DB_PASSWORD}
       FACEMARQ_Proxy: 172.30.80.0/24
       FACEMARQ_Link__Enabled: "true"
+      # "true" only with a public certificate: browsers then refuse this name without https for a year
+      FACEMARQ_Hsts: ${FACEMARQ_HSTS:-false}
     ports:
       # punch terminals connect here, not through the web proxy
       - "8000:8000"

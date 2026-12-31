@@ -5,10 +5,10 @@ import { call, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
 import { Button, type Column, Combobox, Empty, Icon, IconButton, Page, Panel, Search, Segmented, Skeleton, Table, confirm, count } from '@/ui'
 import { LinkOff, Retry, State, useAddress, useFresh, useSlow } from './parts'
-import { clockWords, clockWrong, families, familyShort, local, moment, needs, plural, since } from './words'
+import { clockWords, clockOff, families, familyShort, local, moment, needs, plural, since } from './words'
 
 type Show = 'all' | 'attention' | 'offline' | 'retired' | 'new'
-const attention = (t: TerminalRow) => t.state === 'Offline' || clockWrong(t) || t.failedJobs > 0 || t.extra > 0
+const attention = (t: TerminalRow) => t.state === 'Offline' || clockOff(t) || t.failedJobs > 0 || t.extra > 0
 
 export default function Terminals() {
   const at = useAddress()
@@ -112,7 +112,7 @@ export default function Terminals() {
   )
 }
 
-const Clock = ({ t }: { t: TerminalRow }) => <span className={clockWrong(t) ? 'tm-warn' : undefined}>{t.family === 'Kiosk' ? 'From the server' : clockWords(t.clockOffset)}</span>
+const Clock = ({ t }: { t: TerminalRow }) => <span className={clockOff(t) ? 'tm-warn' : undefined}>{t.family === 'Kiosk' ? 'From the server' : clockWords(t.clockOffset)}</span>
 const Jobs = ({ t }: { t: TerminalRow }) => (t.failedJobs ? <span className="tm-warn">{t.openJobs ? `${count(t.openJobs)} open, ` : ''}{count(t.failedJobs)} failed</span> : <>{t.openJobs ? `${count(t.openJobs)} open` : 'None open'}</>)
 
 const columns: Column<TerminalRow>[] = [

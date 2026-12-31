@@ -31,6 +31,7 @@ This works on this computer only and needs no administrator rights. **Stop tryin
 
 Copy the `FaceMarq` folder to the server and double-click **3 Install FaceMarq**. It uses the name and addresses of the computer, takes other ports if
 443, 8000 or 8001 are in use, and shows the addresses at the end. What was entered while trying comes along.
+Give the server its fixed address first: the certificate holds it.
 
 With a name or ports of your own:
 
@@ -50,7 +51,8 @@ With a name or ports of your own:
 5. On other computers, open `https://` and the name you gave. Install the file `FaceMarq certificate.cer` from the installation folder on them
    (double-click, **Install Certificate**, **Local Machine**, **Trusted Root Certification Authorities**), or the browser warns about the address.
 
-FaceMarq now starts with the computer. It is installed in `C:\FaceMarq`; add `-Folder D:\FaceMarq` for another place.
+FaceMarq now starts with the computer. It is installed in `C:\FaceMarq`; add `-Folder D:\FaceMarq` for another place. Only administrators can
+change the program there, and only administrators and the services can read the data.
 
 **Another program uses a port?** The installer then takes 5443, 8100 and 8101 by itself. To choose them yourself:
 
@@ -68,8 +70,9 @@ The database is only reachable from the server itself. Terminals speak without s
 instead of opening ports 8000 and 8001 to the internet. They prove who they are by their serial number only, so let the firewall accept
 these two ports from the addresses of the terminals and from nowhere else.
 
-**Update:** run the same `install` command from the new folder. The data stays.
-**Back up:** `.\facemarq.ps1 backup -To E:\Backups -Daily` copies everything every night at 02:30 and keeps the last 14 copies. Use another disk. Without `-Daily` it makes one copy now.
+**Update:** double-click **3 Install FaceMarq** in the new folder. Data, place, names and ports stay as they are.
+**New certificate** (after 24 months, or when the address changed): `.\facemarq.ps1 install -NewCertificate`, with `-Name` if the names changed.
+**Back up:** `.\facemarq.ps1 backup -To E:\Backups -Daily` copies everything every night at 02:30 and keeps the last 14 copies. Use another disk. Without `-Daily` it makes one copy now. A folder that ends in `-unfinished` is not a complete copy.
 **Go back:** `.\facemarq.ps1 restore -From E:\Backups\facemarq-2026-12-31-0230`.
 **Remove:** `.\facemarq.ps1 uninstall`. The data stays until you delete it yourself.
 
@@ -84,6 +87,8 @@ cp .env.example .env     # choose a database password and the address
 docker compose up -d --build
 docker compose logs server | grep Code
 ```
+
+With a public certificate, set `FACEMARQ_HSTS=true` in `.env`: browsers then never open this name without https. Leave it out with a self-made certificate.
 
 Open the address, enter the code from the log and create the administrator account. A daily database backup is written to `backups/`; the
 volume `facemarq_data` holds the photos and the key and needs its own backup.

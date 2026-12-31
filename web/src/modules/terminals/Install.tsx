@@ -4,9 +4,9 @@ import { call, fieldError, useApi, useSend } from '@/app/api'
 import { useLive } from '@/app/live'
 import { type Screen, screens } from '@/app/screens'
 import { useSession } from '@/app/session'
-import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, count } from '@/ui'
+import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, confirm, count } from '@/ui'
 import { Copy, type Draft, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
-import { families, moment, people } from './words'
+import { families, moment, people, plural } from './words'
 
 const back = { to: '/terminals', label: 'Terminals' }
 
@@ -31,10 +31,12 @@ export default function Install() {
   // the page where the Faces area pairs tablets, if this server has it
   const pairing: Screen | undefined = screens.find((s) => !s.path.includes(':') && !s.bare && s.path !== 'terminals/install' && /pair|kiosk/.test(`${s.path} ${s.words ?? ''}`) && s.path !== 'terminals')
 
-  const next = () => {
+  const next = async () => {
     const known = list.data?.terminals.find((t) => t.serial === serial.trim())
     if (!/^[A-Za-z0-9_-]{4,60}$/.test(serial.trim())) return setMissing('Enter the serial number as shown on the terminal, without spaces.')
     if (known) return setMissing(known.state === 'Retired' ? `This terminal was retired as "${known.name}". Open it under Retired and bring it back.` : `This terminal is already installed as "${known.name}".`)
+    const digits = serial.trim().length
+    if (digits !== 16 && !(await confirm({ title: `This number has ${digits} digits, most have 16`, body: 'With a wrong number the terminal never connects. Compare it once more with the sticker.', action: 'It is right' }))) return
     setMissing(undefined)
     setStep(1)
   }
@@ -61,7 +63,7 @@ export default function Install() {
                 A tablet, phone or PC needs no serial number and no ports. {pairing ? 'Open FaceMarq on it and pair it with a code.' : 'The pages for pairing are not part of this installation.'} Once paired it appears in the list of terminals.
               </Note>
             ) : (
-              <form onSubmit={(e) => (e.preventDefault(), next())} className="stack" noValidate>
+              <form onSubmit={(e) => (e.preventDefault(), void next())} className="stack" noValidate>
                 <TextField label="Serial number" value={serial} onChange={(v) => (setSerial(v), setMissing(undefined))} placeholder="Digits as shown on the device" hint="On a sticker on the back, and in the device's menu under its information. Not sure about the kind? Pick one; FaceMarq corrects it at the first contact." error={missing ?? fieldError(install.error, 'serial')} autoFocus autoComplete="off" />
                 <div className="row end">
                   <Button kind="primary" submit iconEnd="arrow-right">
@@ -126,7 +128,7 @@ function Connect({ id }: { id: number }) {
             <Skeleton h={220} />
           ) : (
             <dl className="tm-settings">
-              <dt>Server address</dt>
+              <dt>Server IP</dt>
               <dd>
                 {first ? <Copy text={first.address} label="the server address" /> : <span className="muted">Not found. Ask whoever runs the server for its address in your network.</span>}
                 {others.length > 0 && (
@@ -142,7 +144,7 @@ function Connect({ id }: { id: number }) {
                   </small>
                 )}
               </dd>
-              <dt>Server port</dt>
+              <dt>Command port</dt>
               <dd>
                 <Copy text={String(link.port)} label="the port" />
               </dd>
@@ -172,7 +174,7 @@ function Connect({ id }: { id: number }) {
                   {d.terminal.name} called in at {moment(d.linkedAt)}.{' '}
                   {d.memory.readAt ? (
                     <>
-                      It holds {d.memory.faces == null ? 'an unknown number of faces' : `${count(d.memory.faces)} ${d.memory.faces === 1 ? 'face' : 'faces'}`}. {d.terminal.openJobs > 0 ? `${count(d.terminal.openJobs)} jobs are on their way.` : `${people(d.terminal.people)} can be found on it.`}
+                      It holds {d.memory.faces == null ? 'an unknown number of faces' : `${count(d.memory.faces)} ${d.memory.faces === 1 ? 'face' : 'faces'}`}. {d.terminal.openJobs > 0 ? `${plural(d.terminal.openJobs, 'job is', 'jobs are')} on the way.` : `${people(d.terminal.people)} can be found on it.`}
                     </>
                   ) : (
                     'FaceMarq is now asking which people it already knows, then sends the rest by itself.'

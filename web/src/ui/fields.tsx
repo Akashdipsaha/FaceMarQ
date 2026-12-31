@@ -170,16 +170,63 @@ export function SelectField<T extends string | number>({ label, hint, error, opt
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Time of day held as minutes after midnight, the unit used by shifts and rules everywhere. */
-export function TimeField({ value, onChange, ...rest }: Omit<TextProps, 'type' | 'value' | 'onChange'> & { value: number | null; onChange: (minutes: number | null) => void }) {
+/** Reads 22:00, 2200, 630, 6 and 10:00 pm. Null when it is no time. */
+export function readTime(text: string): number | null {
+  const m = /^(\d{1,2})(?:[:. ]?(\d{2}))?\s*(?:([ap])m?)?$/.exec(text.trim().toLowerCase())
+  if (!m) return null
+  const [h, min, half] = [Number(m[1]), Number(m[2] ?? 0), m[3]]
+  if (min > 59 || (half ? h < 1 || h > 12 : h > 23)) return null
+  return (half ? (h % 12) + (half === 'p' ? 12 : 0) : h) * 60 + min
+}
+
+/**
+ * Time of day held as minutes after midnight, the unit used by shifts and rules everywhere.
+ * Always 24 hours, like every time FaceMarq shows. The browser's own field follows the language of the browser, and there 22:00 cannot be typed.
+ */
+export function TimeField({ value, onChange, error, ...rest }: Omit<TextProps, 'type' | 'value' | 'onChange'> & { value: number | null; onChange: (minutes: number | null) => void }) {
+  const show = (v: number | null) => (v == null ? '' : `${pad(Math.floor(v / 60) % 24)}:${pad(v % 60)}`)
+  const [text, setText] = useState(show(value))
+  const [bad, setBad] = useState(false)
+  const [, again] = useState(0)
+  const last = useRef(value)
+  // without a list of dependencies: also when the form did not take over what was typed
+  useEffect(() => {
+    if (value === last.current) return
+    last.current = value
+    setText(show(value))
+    setBad(false)
+  })
+  const give = (v: number | null) => {
+    if (v === last.current) return
+    last.current = v
+    onChange(v)
+  }
+  const finish = () => {
+    const v = readTime(text)
+    const wrong = v == null && text.trim() !== ''
+    setBad(wrong)
+    if (!wrong) setText(show(v))
+    give(v)
+    again((n) => n + 1)
+  }
   return (
     <TextField
+      placeholder="hh:mm"
       {...rest}
-      type="time"
-      value={value == null ? '' : `${pad(Math.floor(value / 60) % 24)}:${pad(value % 60)}`}
+      error={bad ? 'Write the time like 22:00.' : error}
+      inputMode="numeric"
+      autoComplete="off"
+      maxLength={8}
+      value={text}
+      onFocus={(e) => e.target.select()}
+      onBlur={finish}
+      onKeyDown={(e) => e.key === 'Enter' && finish()}
       onChange={(t) => {
-        const [h, m] = t.split(':').map(Number)
-        onChange(t === '' || h == null || m == null ? null : h * 60 + m)
+        const v = readTime(t)
+        const whole = /^\d{4}$|m$/i.test(t.trim())
+        setText(v != null && whole ? show(v) : t)
+        setBad(false)
+        if (v != null && (whole || /^\d{1,2}[:.]\d{2}$/.test(t))) give(v)
       }}
     />
   )

@@ -177,6 +177,7 @@ export interface PairingCode {
   id: number
   code: string
   until: string
+  address: string | null
 }
 
 export interface PersonFaces {

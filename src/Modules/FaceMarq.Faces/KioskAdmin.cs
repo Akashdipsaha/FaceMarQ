@@ -28,7 +28,7 @@ internal static class KioskAdmin
             return rows;
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPost("", async (KioskInput x, Db db, Me me, Clock clock, Pairing pairing, Live live) =>
+        api.MapPost("", async (KioskInput x, Db db, Me me, Clock clock, Pairing pairing, Live live, IConfiguration config) =>
         {
             var t = new Terminal { Serial = $"FM-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(5))}", Name = "", Family = TerminalFamily.Kiosk, CreatedAt = clock.Utc };
             await Fill(db, me, t, x);
@@ -36,7 +36,7 @@ internal static class KioskAdmin
             await db.SaveChangesAsync();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id = t.Id }));
             var (code, until) = pairing.Make(t.Id);
-            return new PairingCode(t.Id, code, until);
+            return new PairingCode(t.Id, code, until, Network.WebAddress(config));
         }).Needs(Permissions.TerminalsManage);
 
         api.MapPut("/{id:int}", async (int id, KioskInput x, Db db, Me me) =>
@@ -47,11 +47,11 @@ internal static class KioskAdmin
         }).Needs(Permissions.TerminalsManage);
 
         // the device that is paired now goes on working until the new code is used
-        api.MapPost("/{id:int}/code", async (int id, Db db, Me me, Pairing pairing) =>
+        api.MapPost("/{id:int}/code", async (int id, Db db, Me me, Pairing pairing, IConfiguration config) =>
         {
             var t = await One(db, me, id);
             var (code, until) = pairing.Make(t.Id);
-            return new PairingCode(t.Id, code, until);
+            return new PairingCode(t.Id, code, until, Network.WebAddress(config));
         }).Needs(Permissions.TerminalsManage);
 
         api.MapPost("/{id:int}/retire", async (int id, Db db, Me me, Clock clock, Pairing pairing, KioskWatch watch, Alerts alerts, Live live) =>

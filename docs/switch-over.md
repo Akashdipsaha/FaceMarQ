@@ -44,7 +44,7 @@ Never choose *default settings*, *clear* or *initialise* on the terminal. That d
 
 ## 4. Point one terminal to FaceMarq
 
-In FaceMarq: open **Terminals, Install**, enter the 16-digit serial number (on the back or bottom of the device, or under **Menu, System Info, Product Info**) and the unit.
+In FaceMarq: open **Terminals, Install a terminal**, enter the 16-digit serial number (on the back or bottom of the device, or under **Menu, System Info, Product Info**) and the unit.
 The page shows the values to enter.
 
 On the terminal:
@@ -58,7 +58,7 @@ On the terminal:
    - Heartbeat port: **8001**
 4. Save, and restart the terminal if it asks for it.
 
-Within two minutes the FaceMarq page changes to **Online**. The names of the menus differ a little between versions; the photos from step 1 show where the old address is.
+Usually within a minute the FaceMarq page changes to **Connected**. The names of the menus differ a little between versions; the photos from step 1 show where the old address is.
 
 **It stays offline?**
 
@@ -72,7 +72,7 @@ Within two minutes the FaceMarq page changes to **Online**. The names of the men
 ## 5. Try it for a week
 
 - [ ] Someone punches in: it appears in **Today** within seconds, with the right name and time.
-- [ ] The terminal's clock is right. FaceMarq warns when it is more than 10 minutes off.
+- [ ] The terminal's clock is right. FaceMarq warns from two minutes on, and keeps punches aside when it is more than 10 minutes off.
 - [ ] In FaceMarq, on the terminal's page, press **Read punches again** for the last weeks. Missing punches come in, none twice.
 - [ ] Add a new person in FaceMarq and send them to the terminal. They can punch.
 - [ ] At the end of the week compare the register with the paper list or the old system.

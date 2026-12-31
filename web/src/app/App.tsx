@@ -96,8 +96,12 @@ function Pages() {
       {mine.map((s) => (
         <Route key={s.path} path={s.path} element={<Guard key={s.path}><Draw screen={s} /></Guard>} />
       ))}
+      {/* a page somebody may not see must not be taken for one with a number in its address */}
+      {screens.filter((s) => !s.bare && !mine.includes(s)).map((s) => (
+        <Route key={s.path} path={s.path} element={<NotHere />} />
+      ))}
       <Route path="/" element={home ? <Navigate to={`/${home.path}`} replace /> : <Nothing title="Nothing to show yet">Your account has no permissions yet. Ask your administrator.</Nothing>} />
-      <Route path="*" element={<Nothing title="This page is not here">It may have moved, or you may not be allowed to see it.</Nothing>} />
+      <Route path="*" element={<NotHere />} />
     </Routes>
   )
 }
@@ -109,6 +113,8 @@ const Nothing = ({ title, children }: { title: string; children: string }) => (
     </Empty>
   </Page>
 )
+
+const NotHere = () => <Nothing title="This page is not here">It may have moved, or you may not be allowed to see it.</Nothing>
 
 /** Keeps the menu usable when one page breaks, and shows its outline while it loads. */
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {

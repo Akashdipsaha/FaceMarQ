@@ -32,7 +32,8 @@ public sealed record KioskRow(int Id, string Name, int UnitId, string Unit, Term
 /// <param name="ClockOffset">Seconds the device's clock is ahead (positive) or behind.</param>
 public sealed record KioskHealth(int Queued, int ClockOffset, int? FrameTime, bool Camera, int Faces);
 public sealed record KioskInput(string? Name, int? UnitId, TerminalMode Mode);
-public sealed record PairingCode(int Id, string Code, DateTimeOffset Until);
+/// <param name="Address">Where the device finds this server. Null when the server does not know a secure address of its own.</param>
+public sealed record PairingCode(int Id, string Code, DateTimeOffset Until, string? Address);
 
 // --------------------------------------------------------------- the terminal itself
 

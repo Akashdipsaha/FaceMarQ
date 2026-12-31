@@ -9,7 +9,7 @@ import { type Day, addDays, today } from '@/lib/dates'
 import { Avatar, BulkBar, Button, Combobox, DayStepper, DefList, Dialog, Empty, IconButton, Menu, Meter, Note, Page, Panel, Person, Pill, type Range, RangeField, Search, SelectField, Skeleton, Stat, Table, Tabs, TextField, confirm, count, useUnsaved } from '@/ui'
 import { JobTable } from './JobTable'
 import { type Draft, LinkOff, Newer, Pager, PlaceFields, Retry, State, emptyDraft, useAddress, useFresh, useHeld, usePeopleOn, useSlow } from './parts'
-import { clockWords, clockWrong, families, local, modes, moment, people, places, plural, sentWords, since } from './words'
+import { clockOff, clockWords, clockWrong, families, local, modes, moment, people, places, plural, sentWords, since } from './words'
 
 type Tab = 'overview' | 'people' | 'jobs' | 'punches' | 'settings'
 
@@ -187,9 +187,9 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
       {t.state === 'Never' && t.family !== 'Kiosk' && (
         <Note action={can('terminals.manage') && t.own && <Button size="sm" to={`/terminals/install?id=${t.id}`}>Show the settings</Button>}>This terminal has not called in yet. Enter the server's address and ports on the device.</Note>
       )}
-      {clockWrong(t) && (
+      {clockOff(t) && (
         <Note tone="late" action={send && <Button size="sm" busy={job.isPending} onClick={() => job.mutate({ kind: 'SetClock' })}>Set clock</Button>}>
-          <b>The clock is {clockWords(t.clockOffset)}.</b> Its punches are kept aside until someone checks them.
+          <b>The clock is {clockWords(t.clockOffset)}.</b> {clockWrong(t) ? 'Its punches are kept aside until someone checks them.' : 'Its punches count with this wrong time.'}
         </Note>
       )}
       {d.waitingPunches > 0 && (
@@ -224,7 +224,7 @@ function Overview({ d }: { d: TerminalDetail }) {
         <Panel><Stat label="Punches today" value={t.punchesToday} detail={t.lastPunchAt ? `Last at ${local(t.lastPunchAt)}` : 'None yet'} /></Panel>
         <Panel><Stat label={device ? 'People on it' : 'People who may punch'} value={t.people} detail={t.noFace ? `${count(t.noFace)} without a face` : 'All with a face'} tone={t.noFace ? 'late' : undefined} /></Panel>
         {device && <Panel><Stat label="Open jobs" value={t.openJobs} detail={t.failedJobs ? `${count(t.failedJobs)} failed lately` : 'None failed lately'} tone={t.failedJobs ? 'absent' : undefined} /></Panel>}
-        {device && <Panel><Stat label="Clock" value={clockWords(t.clockOffset)} detail={m.readAt ? `Read ${moment(m.readAt)}` : 'Read at the first contact'} tone={clockWrong(t) ? 'late' : undefined} /></Panel>}
+        {device && <Panel><Stat label="Clock" value={clockWords(t.clockOffset)} detail={m.readAt ? `Read ${moment(m.readAt)}` : 'Read at the first contact'} tone={clockOff(t) ? 'late' : undefined} /></Panel>}
       </div>
       <div className="split">
         <Panel title="The terminal">

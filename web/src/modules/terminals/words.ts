@@ -86,7 +86,7 @@ export function span(seconds: number) {
 }
 
 export function since(t: TerminalRow) {
-  if (t.state === 'Never') return 'Waiting for its first contact'
+  if (t.state === 'Never') return t.lastSeen ? 'Still reports to the old system' : 'Waiting for its first contact'
   if (t.state === 'Retired') return `Since ${moment(t.retiredAt)}`
   if (!t.lastSeen) return ''
   const silent = (Date.now() - Date.parse(t.lastSeen)) / 1000
@@ -95,6 +95,8 @@ export function since(t: TerminalRow) {
 
 /** Ten minutes and more: punches are kept aside. */
 export const clockWrong = (t: TerminalRow) => t.clockOffset != null && Math.abs(t.clockOffset) > 600
+/** From two minutes on it makes people late or early, although the punches still count. */
+export const clockOff = (t: TerminalRow) => t.clockOffset != null && Math.abs(t.clockOffset) >= 120
 export function clockWords(offset: number | null) {
   if (offset == null) return 'Not read yet'
   return Math.abs(offset) < 60 ? 'Right' : `${span(offset)} ${offset < 0 ? 'behind' : 'ahead'}`
@@ -104,7 +106,7 @@ export function clockWords(offset: number | null) {
 export function needs(t: TerminalRow): { text: string; icon: IconName; tone?: Tone } | null {
   const all: { text: string; icon: IconName; tone?: Tone }[] = []
   if (t.state === 'Offline' && t.contact) all.push({ text: `Call ${t.contact}${t.contactPhone ? `, ${t.contactPhone}` : ''}`, icon: 'phone' })
-  if (clockWrong(t)) all.push({ text: `The clock is ${clockWords(t.clockOffset)}`, icon: 'warning', tone: 'late' })
+  if (clockOff(t)) all.push({ text: `The clock is ${clockWords(t.clockOffset)}`, icon: 'warning', tone: 'late' })
   if (t.failedJobs) all.push({ text: `${plural(t.failedJobs, 'job')} failed`, icon: 'x-circle', tone: 'absent' })
   if (t.extra) all.push({ text: `${plural(t.extra, 'person', 'people')} should not be on it`, icon: 'user-minus', tone: 'late' })
   if (t.missing) all.push({ text: `${plural(t.missing, 'person is', 'people are')} missing`, icon: 'warning-circle', tone: 'miss' })

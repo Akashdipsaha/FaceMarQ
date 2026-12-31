@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
 using FaceMarq.Terminals.Api;
 using FaceMarq.Terminals.Link;
 
@@ -41,7 +38,8 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
     public TerminalState StateOf(Terminal t)
     {
         if (t.RetiredAt is not null) return TerminalState.Retired;
-        if (t.LastSeen is not { } seen) return TerminalState.Never;
+        // the time may come from the old system, which the terminal still reports to
+        if (t.LastSeen is not { } seen || t.Family != TerminalFamily.Kiosk && facts.Of(t.Id).LinkedAt is null) return TerminalState.Never;
         var silent = clock.Utc - seen;
         return silent <= LinkDesk.OnlineFor ? TerminalState.Online : silent <= TimeSpan.FromMinutes(Math.Max(5, settings.Int("terminals.quiet"))) ? TerminalState.Quiet : TerminalState.Offline;
     }
@@ -61,18 +59,5 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
         return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarq terminals keep themselves up to date. There is nothing to send.") : t;
     }
 
-    public LinkInfo Link() => new(options.Enabled, options.Port, options.UdpPort, options.Key is not null, options.Address is { Length: > 0 } a ? [new ServerAddress(a, "")] : OwnAddresses());
-
-    private static IReadOnlyList<ServerAddress> OwnAddresses()
-    {
-        try
-        {
-            return [.. NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .Select(n => (n.Name, Ip: n.GetIPProperties()))
-                // the card with a gateway is the one other devices can reach
-                .OrderByDescending(n => n.Ip.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))
-                .SelectMany(n => n.Ip.UnicastAddresses.Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && !u.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal)).Select(u => new ServerAddress(u.Address.ToString(), n.Name)))];
-        }
-        catch (NetworkInformationException) { return []; }
-    }
+    public LinkInfo Link() => new(options.Enabled, options.Port, options.UdpPort, options.Key is not null, options.Address is { Length: > 0 } a ? [new ServerAddress(a, "")] : [.. Network.Own().Select(n => new ServerAddress(n.Address, n.Card))]);
 }

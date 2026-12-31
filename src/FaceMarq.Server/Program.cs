@@ -47,6 +47,7 @@ if (command == "prepare") return;
 if (command == "demo") { await Demo.Fill(app.Services); return; }
 if (command == "reset-password") { await Start.ResetPassword(app.Services, args[^1]); return; }
 
+var hsts = app.Configuration.GetValue<bool>("Hsts");
 app.UseForwardedHeaders();
 app.UseResponseCompression();
 app.Use((http, next) =>
@@ -56,7 +57,9 @@ app.Use((http, next) =>
     h["Referrer-Policy"] = "same-origin";
     h["Permissions-Policy"] = "camera=(self), geolocation=(self), microphone=()";
     h.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'" + (app.Environment.IsDevelopment() ? " 'unsafe-inline'" : "") + "; connect-src 'self'" + (app.Environment.IsDevelopment() ? " ws:" : "") + "; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
-    if (http.Request.IsHttps) h.StrictTransportSecurity = "max-age=31536000";
+    // only with a public certificate: browsers apply it to every port of this name, so an old website on the same server
+    // would stop opening, and nobody could go on when the self-made certificate has run out
+    if (hsts && http.Request.IsHttps) h.StrictTransportSecurity = "max-age=31536000";
     return next(http);
 });
 app.UseMiddleware<ProblemMiddleware>();

@@ -5,7 +5,9 @@ cd "$(dirname "$0")/.."
 out=dist/FaceMarq
 rm -rf "$out/server" "$out/postgres"
 mkdir -p "$out"
-dotnet publish src/FaceMarq.Server -c Release -r win-x64 --self-contained -p:DebugType=none -p:PublishReadyToRun=true -o "$out/server" -nologo -v q
+# the date tells people that an update has arrived: Setup, System shows it
+version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props) ($(date +%Y-%m-%d))"
+dotnet publish src/FaceMarq.Server -c Release -r win-x64 --self-contained -p:DebugType=none -p:PublishReadyToRun=true -p:InformationalVersion="$version" -o "$out/server" -nologo -v q
 [ -f web/public/models/yunet.onnx ] || node tools/get-models.ts
 npm run guide --silent
 npm run build --silent

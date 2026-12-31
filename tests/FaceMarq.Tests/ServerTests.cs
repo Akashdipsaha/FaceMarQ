@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 // one server at a time: its settings come from the environment, and its key is one for the whole process
@@ -128,6 +129,33 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         var http = Browser();
         for (var i = 0; i < 5; i++) Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsJsonAsync("/api/auth/sign-in", new { name = "locky", password = "wrong" })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsJsonAsync("/api/auth/sign-in", new { name = "locky", password = Password })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_terminal_only_the_old_system_heard_of_is_not_connected_yet()
+    {
+        var (unit, _, _, _) = await World();
+        var http = await SignedIn("boss");
+        var id = await server.InDb(async (db, _) =>
+        {
+            var t = new Terminal { Serial = "9900000000000077", Name = "Imported gate", Family = TerminalFamily.Fa, UnitId = unit, LastSeen = DateTimeOffset.UtcNow };
+            db.Terminals.Add(t);
+            await db.SaveChangesAsync();
+            return t.Id;
+        });
+        async Task<string?> State() => (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("terminal").GetProperty("state").GetString();
+        Assert.Equal("Never", await State());
+        await server.InDb(async (db, s) => { await s.GetRequiredService<Settings>().Set(db, $"terminals.facts.{id}", new { LinkedAt = DateTimeOffset.UtcNow }); return 0; });
+        Assert.Equal("Online", await State());
+    }
+
+    [Fact]
+    public void The_address_for_other_devices_comes_from_the_installer()
+    {
+        static string? Of(string? url, string? name) => Network.WebAddress(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Kestrel:Endpoints:Https:Url"] = url, ["Names:0"] = name }).Build());
+        Assert.Equal("https://attendance.example.com", Of("https://*:443", "attendance.example.com"));
+        Assert.Equal("https://192.0.2.10:5443", Of("https://*:5443", "192.0.2.10"));
+        Assert.Null(Of(null, "attendance.example.com"));
     }
 
     [Fact]

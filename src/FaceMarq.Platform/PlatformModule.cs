@@ -50,8 +50,10 @@ namespace FaceMarq.Platform
                 if (string.IsNullOrWhiteSpace(input.Company)) throw new Problem("Enter the company name.", "company");
                 if (string.IsNullOrWhiteSpace(input.DisplayName)) throw new Problem("Enter your name.", "displayName");
                 CheckPassword(settings, input.Password);
-                var user = new User { Name = CleanName(input.Name), DisplayName = input.DisplayName.Trim(), PasswordHash = Passwords.Hash(input.Password), RoleId = (await db.Roles.FirstAsync(r => r.IsAdmin)).Id, CreatedAt = DateTimeOffset.UtcNow };
+                var user = new User { Name = CleanName(input.Name), DisplayName = input.DisplayName.Trim(), PasswordHash = Passwords.Hash(input.Password), RoleId = (await db.Roles.FirstAsync(r => r.IsAdmin)).Id, CreatedAt = DateTimeOffset.UtcNow, LastSignIn = DateTimeOffset.UtcNow };
                 db.Users.Add(user);
+                // the new administrator is signed in right away
+                db.SignIns.Add(new SignIn { Name = user.Name, Succeeded = true, Address = http.Connection.RemoteIpAddress?.ToString(), At = DateTimeOffset.UtcNow });
                 await db.SaveChangesAsync();
                 await settings.Set(db, "company.name", input.Company.Trim());
                 await t.CommitAsync();
