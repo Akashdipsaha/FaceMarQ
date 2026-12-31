@@ -35,6 +35,7 @@ internal sealed class PersonPlan
     private Dictionary<int, (string Name, int? Calendar)> _units = null!;
     private HashSet<(int, DateOnly)> _locked = null!;
     private Dictionary<int, Shift> _shifts = null!;
+    private List<Leaving> _leavings = [];
     private readonly Dictionary<string, RestDays> _rest = [];
 
     public Employee Person { get; private init; } = null!;
@@ -50,9 +51,10 @@ internal sealed class PersonPlan
         var units = await db.Units.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(u => u.Id, u => (u.Name, u.HolidayGroupId));
         var locked = (await db.MonthLocks.IgnoreQueryFilters().AsNoTracking().Select(l => new { l.UnitId, l.Month }).ToListAsync()).Select(l => (l.UnitId, l.Month)).ToHashSet();
         var shifts = await db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id);
+        var leavings = (await db.Leavings.IgnoreQueryFilters().AsNoTracking().Where(l => ids.Contains(l.EmployeeId) && l.ReturnedOn != null).ToListAsync()).ToLookup(l => l.EmployeeId);
         return people.ToDictionary(e => e.Id, e => new PersonPlan
         {
-            Person = e, _rules = [.. rules[e.Id]], _moves = [.. moves[e.Id]], _roster = roster[e.Id].ToDictionary(r => r.Date), _holidays = holidays, _units = units, _locked = locked, _shifts = shifts,
+            Person = e, _rules = [.. rules[e.Id]], _moves = [.. moves[e.Id]], _roster = roster[e.Id].ToDictionary(r => r.Date), _holidays = holidays, _units = units, _locked = locked, _shifts = shifts, _leavings = [.. leavings[e.Id]],
         });
     }
 
@@ -64,7 +66,7 @@ internal sealed class PersonPlan
     public bool Off(DateOnly d) => Rest(d) || Holiday(d) is not null;
     public Shift? Planned(DateOnly d) => (Roster(d)?.ShiftId ?? (Rule(d) is { Mode: ShiftMode.Fixed } r ? r.ShiftId : null)) is { } id ? _shifts.GetValueOrDefault(id) : null;
     public bool Closed(DateOnly d) => _locked.Contains((UnitOn(d), new DateOnly(d.Year, d.Month, 1)));
-    public bool Employed(DateOnly d) => (Person.JoinDate ?? DateOnly.MinValue) <= d && !(Person.LeftOn < d);
+    public bool Employed(DateOnly d) => (Person.JoinDate ?? DateOnly.MinValue) <= d && !(Person.LeftOn < d) && !_leavings.Any(l => l.Away(d));
 
     /// <summary>Refuses days in a month that payroll has used.</summary>
     public void RefuseClosed(IEnumerable<DateOnly> days, string? field = null)

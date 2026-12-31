@@ -1,7 +1,7 @@
 namespace FaceMarq.Bridge;
 
 /// <summary>
-/// Copies SmartFace's data into FaceMarq, in steps that can be repeated: masters, people, faces, punches, days, users.
+/// Copies the old system's data into FaceMarq, in steps that can be repeated: masters, people, faces, punches, days, users.
 /// The files named Importer.*.cs each hold one step.
 /// </summary>
 internal sealed partial class Importer(Db db, Settings settings, Clock clock, DayKeeper days, Files files)
@@ -18,7 +18,7 @@ internal sealed partial class Importer(Db db, Settings settings, Clock clock, Da
     public async Task Start(IOldSource old, Report report, CancellationToken cancel, Action<int, int>? progress = null)
     {
         (_old, _report, _cancel, _progress) = (old, report, cancel, progress ?? _progress);
-        db.Actor = new Actor(db.Actor.UserId, "SmartFace import");
+        db.Actor = new Actor(db.Actor.UserId, "Import of old records");
         await _links.Load();
     }
 
@@ -77,7 +77,7 @@ internal sealed partial class Importer(Db db, Settings settings, Clock clock, Da
     public long LastAction => _links.OfKind("correction").Select(l => long.Parse(l.Old, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty().Max();
     public Task<List<OldPunch>> Fetch(IReadOnlyCollection<Guid> ids) => _old.Lookup(OldQuery.PunchesByKey, ids, Guid.Empty, ReadPunch, _cancel);
 
-    /// <summary>When each terminal last spoke to SmartFace. Terminals that already speak to FaceMarq know better themselves.</summary>
+    /// <summary>When each terminal last spoke to the old system. Terminals that already speak to FaceMarq know better themselves.</summary>
     public async Task<Dictionary<int, DateTimeOffset>> Contact()
     {
         Dictionary<int, DateTimeOffset> seen = [];

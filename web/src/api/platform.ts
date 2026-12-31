@@ -30,7 +30,21 @@ export interface Choices {
   autoGroups: Choice[]
   holidayGroups: Choice[]
   leaveTypes: Choice[]
-  terminals: Choice[]
+}
+
+export interface DayTotals {
+  worked: number
+  single: number
+  absent: number
+  weeklyOff: number
+  holiday: number
+  leave: number
+  duty: number
+  late: number
+  early: number
+  workMinutes: number
+  overtimeMinutes: number
+  paid: number
 }
 
 export interface PasswordInput {

@@ -43,7 +43,7 @@ internal sealed partial class Importer
                 if (e is null && placed.Count == 0)
                 {
                     _report.Count("People", read: 1, left: 1);
-                    _report.Note("nounit", "People without a unit", "Nobody can work without belonging to a unit, so they were left out. SmartFace's own administrator record is usually one of them. Give the others a unit in SmartFace and import again.", true, who);
+                    _report.Note("nounit", "People without a unit", "Nobody can work without belonging to a unit, so they were left out. The old system's own administrator record is usually one of them. Give the others a unit in the old system and import again.", true, who);
                     continue;
                 }
                 var spec = rule is null ? null : Spec(rule, who, p.LeftOn is null, deleted);
@@ -82,7 +82,7 @@ internal sealed partial class Importer
                     (r.Mode, r.Rest, r.Hours, r.LateApplies, r.OvertimeApplies, r.OnePunchIsEnough, r.EarlyArrivalCounts) = (spec.Mode, spec.Rest, spec.Hours, spec.Late, spec.Overtime, spec.OnePunch, spec.EarlyArrival);
                     (r.ShiftId, r.AutoGroupId, r.HolidayGroupId) = (_links.Of("shift", spec.Shift), _links.Of("autogroup", spec.Group), _links.Of("holidaygroup", spec.HolidayGroup));
                 }
-                if (rule is null && isNew) _report.Note("norule", "People without attendance rules", "SmartFace has no shift or weekly off for them. Give them a rule, otherwise only their hours are counted.", true, who);
+                if (rule is null && isNew) _report.Note("norule", "People without attendance rules", "The old system has no shift or weekly off for them. Give them a rule, otherwise only their hours are counted.", true, who);
                 _report.Count("People", read: 1, added: isNew ? 1 : 0, changed: !isNew && changed ? 1 : 0, same: changed ? 0 : 1);
                 done.Add((p.Id, e, isNew || changed));
                 var (oldId, item) = (p.Id, e);
@@ -159,7 +159,7 @@ internal sealed partial class Importer
             _report.Note("rest", "Weekly offs that cannot be read", "Only the offs of every week were taken over. Check the rule of these people.", true, who, r.OtherOffs);
         }
         if (active && r.HolidayGroupId is { } calendar && _links.Of("holidaygroup", calendar) is null)
-            _report.Note("calendar", "People with a deleted holiday calendar", "SmartFace gives them no holidays either, because their calendar was deleted there. They were brought over without a calendar of their own, so the one of their unit applies as soon as the unit has one.", true, who, calendars.GetValueOrDefault(calendar, "unknown calendar"));
+            _report.Note("calendar", "People with a deleted holiday calendar", "The old system gives them no holidays either, because their calendar was deleted there. They were brought over without a calendar of their own, so the one of their unit applies as soon as the unit has one.", true, who, calendars.GetValueOrDefault(calendar, "unknown calendar"));
         if (active && mode == ShiftMode.Fixed && shift is null) _report.Note("noshift", "Fixed shift, but no shift given", "Their hours are counted, but nobody can be late or early. Choose a shift for them.", true, who);
         if (active && mode == ShiftMode.Auto && group is null) _report.Note("nogroup", "Automatic shift without a group", "Without a group no shift can be found. Choose one for them.", true, who);
         return new(mode, mode == ShiftMode.Fixed ? shift : null, group, rest, r.HolidayGroupId is { } h && _links.Of("holidaygroup", h) is not null ? h : null, Mapping.Hours(r.Hours), r.Late, r.Overtime, r.OnePunch, r.EarlyCounts);
@@ -172,7 +172,7 @@ internal sealed partial class Importer
         foreach (var (old, e) in people)
             foreach (var l in leavings[old].OrderBy(l => l.On))
             {
-                // the date of return is not kept in SmartFace; the next unit is the best sign of it
+                // the date of return is not kept in the old system; the next unit is the best sign of it
                 DateOnly? back = e.LeftOn is not null && l == leavings[old].MaxBy(x => x.On) ? null : moves[old].Where(m => m.Since > l.On).Select(m => (DateOnly?)m.Since).Min() ?? l.On.AddDays(1);
                 var print = Mapping.Print(new { l, back });
                 if (_links.Of("leaving", l.Id) is { } id && (!here.ContainsKey(id) || _links.IsSame("leaving", l.Id, print))) { _report.Count("Leavings", read: 1, same: 1); continue; }
@@ -270,8 +270,8 @@ internal sealed partial class Importer
                         db.DeviceTemplates.RemoveRange(before);
                         db.DeviceTemplates.Add(new DeviceTemplate { EmployeeId = e.Id, Family = family, Data = data, CreatedAt = Moment(info.CreatedOn) });
                     }
-                    if (!any) _report.Note("noface", "Faces that cannot be used", "SmartFace has a record for them, but no face in it that a terminal accepts. Take their face again.", true, $"{e.EmpNo} · {e.Name}", null, $"/people/{e.Id}");
-                    // only a photo that came from SmartFace itself is replaced
+                    if (!any) _report.Note("noface", "Faces that cannot be used", "The old system has a record for them, but no face in it that a terminal accepts. Take their face again.", true, $"{e.EmpNo} · {e.Name}", null, $"/people/{e.Id}");
+                    // only a photo that came from the old system itself is replaced
                     var again = e.PhotoId is { } now && _links.IsSame("photo", info.PersonId, Mapping.Print(now));
                     if (Mapping.Picture(row.Picture) is { } picture && (e.PhotoId is null || again))
                     {

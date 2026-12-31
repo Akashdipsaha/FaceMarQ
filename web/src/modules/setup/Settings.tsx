@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import type { Counted, SettingRow, SettingsSaved } from '@/api/setup'
 import { call, fieldError, useApi, useSend } from '@/app/api'
 import { showDay, today } from '@/lib/dates'
-import { Button, DateField, Dialog, IconButton, Note, NumberField, Page, Panel, SelectField, Skeleton, Switch, Tabs, TextArea, TextField, count } from '@/ui'
+import { Button, DateField, Dialog, IconButton, Note, NumberField, Page, Panel, SelectField, Skeleton, Switch, Tabs, TextArea, TextField, count, useUnsaved } from '@/ui'
 import { many, useAddress } from './parts.tsx'
 
 /** Names for the choices the server knows only by key. */
@@ -25,6 +25,7 @@ export default function Settings() {
     const s = data?.find((x) => x.key === k)
     return s && (s.type === 'Secret' ? edits[k] === null || edits[k] !== '' : !same(edits[k] === null ? s.default : edits[k], s.value))
   })
+  useUnsaved(changed.length > 0)
   const save = useSend(() => call<SettingsSaved>('PUT', 'setup/settings', { values: Object.fromEntries(changed.map((k) => [k, edits[k] === undefined ? null : edits[k]])) }), {
     areas: ['setup', 'auth/state'],
     done: (r) => (r.needsRestart ? 'Saved. The time zone counts after the server was restarted.' : `${many(r.changed, 'setting')} saved`),

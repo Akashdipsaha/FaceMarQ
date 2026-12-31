@@ -73,7 +73,7 @@ internal static partial class TerminalPages
 
         api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
         {
-            var t = await views.OwnHanvon(id);
+            var t = await views.OwnDevice(id);
             if (input.Family == TerminalFamily.Kiosk) throw new Problem("Choose the kind of the new terminal.", "family");
             var serial = await FreeSerial(db, input.Serial);
             await using var transaction = await db.Database.BeginTransactionAsync();
@@ -182,7 +182,7 @@ internal static partial class TerminalPages
 
     private static async Task Quiet(Alerts alerts, int id)
     {
-        foreach (var kind in (string[])["offline", "clock", "remove"]) await alerts.Resolve($"terminal-{kind}:{id}");
+        foreach (var kind in (string[])["offline", "clock", "remove", "double"]) await alerts.Resolve($"terminal-{kind}:{id}");
     }
 
     private static async Task Welcome(Db db, Alerts alerts, string serial)

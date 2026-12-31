@@ -900,6 +900,22 @@
       font-size: 14px;
       margin: 0 0 6px;
     }
+    .time-paper[data-upright] {
+      font-size: 11px;
+    }
+    .time-paper[data-upright] h1 {
+      font-size: 18px;
+    }
+    .time-paper-sign {
+      display: flex;
+      gap: 40px;
+      margin-top: 48px;
+    }
+    .time-paper-sign span {
+      flex: 1;
+      border-top: 1px solid gray;
+      padding-top: 4px;
+    }
     .time-paper table {
       width: 100%;
       border-collapse: collapse;

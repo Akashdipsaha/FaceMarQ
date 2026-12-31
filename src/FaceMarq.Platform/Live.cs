@@ -4,7 +4,7 @@ using System.Threading.Channels;
 namespace FaceMarq.Platform;
 
 /// <param name="Topic">punch, terminal, alert, job or task.</param>
-/// <param name="UnitId">Only sent to users who may see this unit. Null goes to everybody.</param>
+/// <param name="UnitId">Only sent to users who may see this unit. Null goes to everybody who is signed in, so the data must not tell anything then. Tasks of nobody go to administrators.</param>
 public sealed record LiveEvent(string Topic, int? UnitId, object Data, int? UserId = null);
 
 /// <summary>Tells open pages what just happened, so nobody has to press refresh.</summary>

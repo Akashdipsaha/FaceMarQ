@@ -15,10 +15,10 @@ internal sealed partial class Importer
     private static OldPunch ReadPunch(OldRow r) => new(r.Guid("ID")!.Value, r.Long("RecNo"), r.Long("EmployeeID")!.Value, r.Date("AttendanceDate")!.Value, r.Time("PunchTime")!.Value, r.Int("ProcessedInOutMode"), r.Text("WorkCode"), r.Int("DeviceID")!.Value,
         Coordinate(r.Text("Latitude"), 90), Coordinate(r.Text("Longitude"), 180), r.Time("CreatedOn")!.Value);
 
-    // SmartFace writes 0 when a phone gave no position
+    // The old system writes 0 when a phone gave no position
     private static double? Coordinate(string? text, double limit) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v != 0 && Math.Abs(v) <= limit ? v : null;
 
-    /// <summary>All punches, page by page along SmartFace's own order.</summary>
+    /// <summary>All punches, page by page along the old system's own order.</summary>
     public async Task Punches(DateOnly from, bool fixClock, int expected)
     {
         async IAsyncEnumerable<OldPunch> Pages()
@@ -39,7 +39,7 @@ internal sealed partial class Importer
         Touched.UnionWith(stored.Select(p => p.EmployeeId));
         var names = await db.Terminals.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, _cancel);
         foreach (var p in periods)
-            _report.Note("clock", "Clock faults that were put right", "After SmartFace's server was moved, its clock and the terminals were hours behind. These punches got their real time, and each one carries a note. The days of closed months stay as SmartFace had them.", false,
+            _report.Note("clock", "Clock faults that were put right", "After the old system's server was moved, its clock and the terminals were hours behind. These punches got their real time, and each one carries a note. The days of closed months stay as the old system had them.", false,
                 names.GetValueOrDefault(p.Terminal, "Entered by hand"), string.Create(CultureInfo.InvariantCulture, $"{p.From:d MMM yyyy HH:mm} to {p.To:d MMM yyyy HH:mm}: {p.Punches} punches, {p.Minutes / 60} h {p.Minutes % 60:00} min too early"));
         await Actions(null);
     }
@@ -103,12 +103,12 @@ internal sealed partial class Importer
                 create index if not exists smf_punch_ref on smf_punch (ref);
                 analyze smf_punch;
                 """);
-            var note = "case when s.minutes is not null then 'SmartFace had ' || to_char(s.at - make_interval(mins => s.minutes), 'FMDD Mon YYYY HH24:MI') || '. Its clock was ' || s.minutes / 60 || ' h ' || lpad((s.minutes % 60)::text, 2, '0') || ' min behind.' end";
+            var note = "case when s.minutes is not null then 'The old system had ' || to_char(s.at - make_interval(mins => s.minutes), 'FMDD Mon YYYY HH24:MI') || '. Its clock was ' || s.minutes / 60 || ' h ' || lpad((s.minutes % 60)::text, 2, '0') || ' min behind.' end";
             // a time that was corrected here stays; so does one that was found wrong while following, unless clocks are not to be corrected
             await Run($"""
                 with x as (
                   update punches p set at = s.at, note = {note} from smf_punch s
-                  where p.source_ref = s.ref and p.at <> s.at and p.source in ('Import', 'Manual') and not (@fix and s.minutes is null and p.note like 'SmartFace had %')
+                  where p.source_ref = s.ref and p.at <> s.at and p.source in ('Import', 'Manual') and not (@fix and s.minutes is null and p.note like 'The old system had %')
                     and not exists (select 1 from corrections c where c.punch_id = p.id)
                     and not exists (select 1 from punches o where o.employee_id = p.employee_id and o.at = s.at and o.terminal_id is not distinct from p.terminal_id)
                   returning p.id, p.employee_id, p.at, p.terminal_id, p.source)
@@ -153,7 +153,7 @@ internal sealed partial class Importer
         await command.ExecuteNonQueryAsync(_cancel);
     }
 
-    /// <summary>What people changed by hand in SmartFace, with the reason they gave.</summary>
+    /// <summary>What people changed by hand in the old system, with the reason they gave.</summary>
     /// <param name="after">Only entries after this one.</param>
     public async Task Actions(long? after)
     {
@@ -167,7 +167,7 @@ internal sealed partial class Importer
             if (punch is null)
             {
                 _report.Count("Corrections", read: 1, left: 1);
-                _report.Note("correction", "Corrections without a punch", "SmartFace noted these changes, but the punch is not there any more, so they had no effect on the day.", false,
+                _report.Note("correction", "Corrections without a punch", "The old system noted these changes, but the punch is not there any more, so they had no effect on the day.", false,
                     person is { } id ? await db.Employees.Where(e => e.Id == id).Select(e => $"{e.EmpNo} · {e.Name}").FirstOrDefaultAsync(_cancel) ?? "" : "Unknown person", string.Create(CultureInfo.InvariantCulture, $"{a.Date:d MMM yyyy}, {time:HH:mm}"));
                 continue;
             }
@@ -177,7 +177,7 @@ internal sealed partial class Importer
                 var correction = new Correction
                 {
                     EmployeeId = punch.EmployeeId, Date = a.Date, Action = added ? CorrectionAction.Added : CorrectionAction.Moved, PunchId = punch.Id, OldAt = added ? null : punch.At, NewAt = punch.At,
-                    Reason = Cut(a.Reason ?? (added ? "Added in SmartFace, no reason given" : "Changed in SmartFace, no reason given"), 500), CreatedById = _links.Of("user", a.By), CreatedAt = Moment(a.On),
+                    Reason = Cut(a.Reason ?? (added ? "Added in the old system, no reason given" : "Changed in the old system, no reason given"), 500), CreatedById = _links.Of("user", a.By), CreatedAt = Moment(a.On),
                 };
                 db.Corrections.Add(correction);
                 await db.SaveChangesAsync(_cancel);

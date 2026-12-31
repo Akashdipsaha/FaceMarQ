@@ -26,8 +26,9 @@ export const REFUSED: Record<IssueKind, string> = {
   Left: 'No longer works here',
   OutsideArea: 'Phone outside the area',
   WrongClock: 'Terminal clock is wrong',
+  MonthClosed: 'Month is closed',
 }
-export const refusedIcon = (k: IssueKind): IconName => (k === 'Blocked' || k === 'Left' ? 'prohibit' : k === 'OutsideArea' ? 'map-pin' : k === 'WrongClock' ? 'clock-countdown' : 'question')
+export const refusedIcon = (k: IssueKind): IconName => (k === 'Blocked' || k === 'Left' ? 'prohibit' : k === 'OutsideArea' ? 'map-pin' : k === 'WrongClock' ? 'clock-countdown' : k === 'MonthClosed' ? 'lock' : 'question')
 
 export const time = (at: string | null | undefined) => at?.slice(11, 16) ?? '–'
 export const people = (n: number) => (n === 1 ? '1 person' : `${count(n)} people`)

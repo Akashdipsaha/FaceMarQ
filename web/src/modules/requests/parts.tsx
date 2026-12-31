@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import type { PersonChoice } from '@/api/platform'
 import type { RequestStepRow } from '@/api/requests'
 import { type ApiError, call, url, useApi, useChoices } from '@/app/api'
-import { type Choice, Combobox, Icon, Search, Skeleton, TextArea, type Tone, Button } from '@/ui'
+import { type Choice, Combobox, Icon, Search, Skeleton, TextArea, type Tone, Button, told } from '@/ui'
 import './requests.css'
 import { STEPS, unitTree, when } from './words'
 
@@ -169,7 +169,7 @@ export function Words({ label, value, onChange, options, error, placeholder, aut
       <TextArea className="rq-words" label={label} value={value} onChange={onChange} error={error} placeholder={placeholder} maxLength={1000} rows={2} data-autofocus={autoFocus || undefined} />
       <div className="row wrap" style={{ gap: 6 }}>
         {options.map((o) => (
-          <button key={o} type="button" className="rq-chip" aria-pressed={value === o} onClick={() => onChange(o)}>
+          <button key={o} type="button" className="rq-chip" aria-pressed={value === o} onClick={(e) => (onChange(o), told(e.currentTarget))}>
             {o}
           </button>
         ))}

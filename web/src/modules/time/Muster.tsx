@@ -198,7 +198,7 @@ export const SymbolLegend = () => (
 )
 
 /** Puts a sheet beside the app and prints only that. */
-export function Paper({ title, children, onDone }: { title: string; children: React.ReactNode; onDone: () => void }) {
+export function Paper({ title, upright, children, onDone }: { title: string; /** For few columns, in larger letters. */ upright?: boolean; children: React.ReactNode; onDone: () => void }) {
   useEffect(() => {
     document.body.classList.add('time-printing')
     const t = setTimeout(() => {
@@ -211,7 +211,8 @@ export function Paper({ title, children, onDone }: { title: string; children: Re
     }
   }, [])
   return createPortal(
-    <div className="time-paper">
+    <div className="time-paper" data-upright={upright || undefined}>
+      {upright && <style>{'@page { size: A4 portrait; margin: 12mm; }'}</style>}
       <h1>{title}</h1>
       {children}
     </div>,

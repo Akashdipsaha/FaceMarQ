@@ -3,7 +3,7 @@
 export type Direction = 'None' | 'In' | 'Out'
 export type DocumentKind = 'PoliceCheck' | 'Medical' | 'Training' | 'GatePass' | 'Contract' | 'Licence' | 'Other'
 export type Group = 'Present' | 'Away' | 'Untracked' | 'Holiday' | 'Rest' | 'NoData' | 'Due' | 'Absent'
-export type IssueKind = 'UnknownNumber' | 'NotRecognised' | 'Blocked' | 'Left' | 'OutsideArea' | 'WrongClock'
+export type IssueKind = 'UnknownNumber' | 'NotRecognised' | 'Blocked' | 'Left' | 'OutsideArea' | 'WrongClock' | 'MonthClosed'
 export type TodoKind = 'Requests' | 'Unknown' | 'PhonePunches' | 'MissingPunch' | 'NewTerminal' | 'FailedJobs'
 
 export interface DayBoard {

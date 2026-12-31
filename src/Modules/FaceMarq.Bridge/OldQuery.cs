@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace FaceMarq.Bridge;
 
 /// <summary>
-/// Everything FaceMarq ever asks SmartFace's database. The list is fixed: nobody outside this class can make a query,
+/// Everything FaceMarq ever asks the old system's database. The list is fixed: nobody outside this class can make a query,
 /// and each one has to pass <see cref="Check"/> before it can exist.
 /// </summary>
 internal sealed partial class OldQuery
@@ -100,19 +100,19 @@ internal sealed partial class OldQuery
     public static IReadOnlyList<OldQuery> All { get; } = [.. typeof(OldQuery).GetFields(BindingFlags.Static | BindingFlags.Public).Where(f => f.FieldType == typeof(OldQuery)).Select(f => (OldQuery)f.GetValue(null)!)];
 
     /// <summary>
-    /// Lets one plain SELECT through and nothing else. Every table must be read without locks, so SmartFace never waits for FaceMarq.
+    /// Lets one plain SELECT through and nothing else. Every table must be read without locks, so the old system never waits for FaceMarq.
     /// Values come as parameters only, which is why quotes are not allowed at all.
     /// </summary>
     public static string Check(string sql)
     {
-        if (Regex.Match(sql, """[;'"#\[\]\\]|--|/\*|@@""") is { Success: true } sign) throw new InvalidOperationException($"'{sign.Value}' is not allowed in a query to SmartFace.");
+        if (Regex.Match(sql, """[;'"#\[\]\\]|--|/\*|@@""") is { Success: true } sign) throw new InvalidOperationException($"'{sign.Value}' is not allowed in a query to the old system.");
         var words = Word().Matches(sql).Select(m => m.Value.ToUpperInvariant()).ToList();
-        if (words is not ["SELECT", ..]) throw new InvalidOperationException("A query to SmartFace must begin with SELECT.");
+        if (words is not ["SELECT", ..]) throw new InvalidOperationException("A query to the old system must begin with SELECT.");
         if (words.FirstOrDefault(w => Forbidden.Contains(w) || w.StartsWith("SP_", StringComparison.Ordinal) || w.StartsWith("XP_", StringComparison.Ordinal)) is { } bad)
-            throw new InvalidOperationException($"{bad} is not allowed in a query to SmartFace.");
+            throw new InvalidOperationException($"{bad} is not allowed in a query to the old system.");
         var tables = Table().Matches(sql);
         if (tables.Count != words.Count(w => w is "FROM" or "JOIN") || tables.Count == 0 || tables.Count != Schema().Count(sql) || tables.Any(t => !t.Groups["free"].Success))
-            throw new InvalidOperationException("Every table of SmartFace must be read with (nolock).");
+            throw new InvalidOperationException("Every table of the old system must be read with (nolock).");
         return sql;
     }
 

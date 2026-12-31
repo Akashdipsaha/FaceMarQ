@@ -118,6 +118,8 @@ public sealed class Leaving
     public DateOnly? ReturnedOn { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public int? CreatedById { get; set; }
+    /// <summary>Between the last day and the return. While somebody has not come back, the last day of the employee says it.</summary>
+    public bool Away(DateOnly date) => LeftOn < date && date < ReturnedOn;
 }
 
 public enum DocumentKind { PoliceCheck, Medical, Training, GatePass, Contract, Licence, Other }
@@ -151,7 +153,7 @@ public sealed class Face
     public int? CreatedById { get; set; }
 }
 
-/// <summary>What a Hanvon terminal stored about a face, in its own format. Only good for sending to terminals of the same family.</summary>
+/// <summary>What a face terminal stored about a face, in its own format. Only good for sending to terminals of the same family.</summary>
 public sealed class DeviceTemplate
 {
     public int Id { get; set; }

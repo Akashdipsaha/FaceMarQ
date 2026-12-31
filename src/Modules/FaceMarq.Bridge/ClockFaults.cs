@@ -1,14 +1,14 @@
 namespace FaceMarq.Bridge;
 
-/// <param name="Arrival">SmartFace numbers punches as they arrive. Empty for those typed in.</param>
-/// <param name="Created">When SmartFace's server stored it, by its own clock, in UTC.</param>
+/// <param name="Arrival">The old system numbers punches as they arrive. Empty for those typed in.</param>
+/// <param name="Created">When the old system's server stored it, by its own clock, in UTC.</param>
 internal readonly record struct ClockMark(long? Arrival, int Terminal, DateTime At, DateTime Created);
 
 /// <summary>A stretch in which one terminal ran on a wrong clock. Times are as stored.</summary>
 internal sealed record ClockPeriod(int Terminal, DateTime From, DateTime To, int Punches, int Minutes);
 
 /// <summary>
-/// Finds periods stored several hours too early. After SmartFace's server was moved, its clock and the terminals that take their
+/// Finds periods stored several hours too early. After the old system's server was moved, its clock and the terminals that take their
 /// time from it ran behind by the distance to UTC (5 h 30 min in India), and sometimes by 12 hours.
 /// </summary>
 /// <remarks>

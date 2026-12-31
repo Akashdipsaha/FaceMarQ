@@ -363,7 +363,7 @@ function Secret({ account, onClose }: { account: NewAccount; onClose: () => void
           <span className="muted">{account.name}</span>
           <code>{account.password}</code>
         </div>
-        <p className="muted">Give it to the user now. It is shown only once, and the user chooses an own password at the first sign-in.</p>
+        <p className="muted">Give it to the user now. It is shown only once. The user chooses a new one at the first sign-in.</p>
       </div>
     </Dialog>
   )

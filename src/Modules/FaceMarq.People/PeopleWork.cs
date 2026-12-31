@@ -168,6 +168,7 @@ public sealed class PeopleWork(Db db, DayKeeper days, Clock clock, Tasks tasks, 
         var rows = await db.EmployeeUnits.Where(u => u.EmployeeId == e.Id).OrderBy(u => u.Since).ToListAsync();
         var before = rows.LastOrDefault(u => u.Since <= since);
         if (before?.UnitId == to.Id) return null;
+        await RefuseClosed(before?.UnitId ?? to.Id, to.Id, since, rows.FirstOrDefault(u => u.Since > since)?.Since);
         var same = rows.FirstOrDefault(u => u.Since == since);
         // going back to the unit before undoes the transfer
         if (same is not null && rows.LastOrDefault(u => u.Since < since)?.UnitId == to.Id) db.EmployeeUnits.Remove(same);
@@ -176,6 +177,16 @@ public sealed class PeopleWork(Db db, DayKeeper days, Clock clock, Tasks tasks, 
         db.Audit("Transferred", "Employee", $"{e.EmpNo} · {e.Name}", e.Id, new Dictionary<string, object?[]> { ["Unit"] = [before is null ? null : (await finder.UnitNames()).GetValueOrDefault(before.UnitId), to.Name], ["From"] = [null, since.ToString("yyyy-MM-dd")], ["Note"] = [null, note] });
         if (since <= Today && !rows.Any(u => u.Since > since && u.Since <= Today)) await Arrive(e, to.Id);
         return since;
+    }
+
+    /// <summary>Days of a closed month stay with the unit that was paid for them, so nobody is moved out of it or into it.</summary>
+    /// <param name="until">First day of the next transfer, which this one does not reach.</param>
+    internal async Task RefuseClosed(int from, int to, DateOnly since, DateOnly? until)
+    {
+        var first = new DateOnly(since.Year, since.Month, 1);
+        // without the unit filter: the closed month of a unit this user does not see counts too
+        var closed = await db.MonthLocks.IgnoreQueryFilters().Where(l => (l.UnitId == from || l.UnitId == to) && l.Month >= first && (until == null || l.Month < until)).OrderByDescending(l => l.Month).Select(l => new { l.Month, l.Unit!.Name }).FirstOrDefaultAsync();
+        if (closed is not null) throw new Problem($"{closed.Month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} is closed for {closed.Name}. Reopen the month first, or choose a day after it.", "since", 409);
     }
 
     /// <summary>The unit of today changes: on the day of a transfer, or at once when it lies in the past.</summary>

@@ -50,6 +50,7 @@ export function Service(p: Props) {
         onClose={p.onClose}
         title="Service page"
         width={440}
+        dirty={false}
         onSubmit={() => void check()}
         footer={
           <>

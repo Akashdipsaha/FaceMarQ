@@ -76,6 +76,18 @@ public sealed class EngineTests
         Assert.Equal(Mon, Run(auto, null, null, T("00:30", 1), T("06:01", 1))[0].Date);
     }
 
+    [Theory]
+    [InlineData(HoursMode.FirstInToLastOut, 0)]
+    [InlineData(HoursMode.EveryPair, 5)] // stayed five minutes longer
+    public void Coming_after_midnight_for_a_night_shift_is_late(HoursMode hours, int overtime)
+    {
+        var d = Assert.Single(Run(new PersonRules { Mode = ShiftMode.Auto, Group = Mill, Hours = hours, OvertimeApplies = true }, null, null, T("00:30", 1), T("06:05", 1)));
+        Assert.Equal((Mon, 150, 335, overtime), (d.Date, d.LateMinutes, d.WorkMinutes, d.OvertimeMinutes));
+    }
+
+    [Fact]
+    public void Half_a_day_of_paid_and_half_a_day_of_unpaid_leave_is_half_a_day_paid() => Assert.Equal(0.5m, new Engine(Shifts).Empty(Fixed, Mon, new(null, false, false, 1, 0.5m)).Pay);
+
     [Fact]
     public void Punches_may_arrive_in_any_order()
     {
@@ -119,7 +131,7 @@ public sealed class EngineTests
     [InlineData(false, false, 1, false, 0, "CL")]
     public void Days_without_a_punch(bool rest, bool holiday, int leave, bool paid, int pay, string symbol)
     {
-        var d = new Engine(Shifts).Empty(Fixed, Mon, new(null, rest, holiday, leave, paid));
+        var d = new Engine(Shifts).Empty(Fixed, Mon, new(null, rest, holiday, leave, paid ? leave : 0));
         Assert.Equal((pay, symbol), ((int)d.Pay, Symbols.For(d.Code, rest, holiday, 0, 0, leave > 0 ? "CL" : null)));
     }
 

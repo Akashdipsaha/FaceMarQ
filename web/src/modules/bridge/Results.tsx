@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { Agreement, ImportNote, MonthCheck, MonthSums, SmartFaceResult } from '@/api/bridge'
+import type { Agreement, ImportNote, MonthCheck, MonthSums, CopyResult } from '@/api/bridge'
 import { monthOf, showDay, showMonth } from '@/lib/dates'
 import { count, Empty, Icon, Note, Panel, Pill, Stat, Table, Tabs } from '@/ui'
 import { hours, moment } from './words.ts'
@@ -8,7 +8,7 @@ import { hours, moment } from './words.ts'
 type View = 'notes' | 'counts' | 'months' | 'agreement'
 
 /** What the last import did, what differs, and what somebody should look at. */
-export function Results({ result: r }: { result: SmartFaceResult }) {
+export function Results({ result: r }: { result: CopyResult }) {
   const [view, setView] = useState<View>('notes')
   const good = r.state === 'Done'
   const sum = (k: 'added' | 'changed' | 'left') => r.counts.reduce((n, c) => n + c[k], 0)
@@ -27,7 +27,7 @@ export function Results({ result: r }: { result: SmartFaceResult }) {
             <Stat label="Updated" value={sum('changed')} />
             <Stat label="Left out" value={sum('left')} detail="explained below" />
             <Stat label="To decide" value={decide.length} detail={decide.length ? 'look at these first' : 'nothing to do'} tone={decide.length ? 'late' : 'ok'} />
-            {r.agreement && <Stat label="Same result" value={percent(r.agreement)} detail="FaceMarq compared with SmartFace" />}
+            {r.agreement && <Stat label="Same result" value={percent(r.agreement)} detail="FaceMarq compared with the old system" />}
           </div>
           <div style={{ paddingInline: 'var(--s-3)' }}>
             <Tabs<View>
@@ -50,7 +50,7 @@ export function Results({ result: r }: { result: SmartFaceResult }) {
               keepOnPhone
               columns={[
                 { key: 'name', head: 'What', cell: (c) => <b>{c.name}</b>, pin: true },
-                { key: 'read', head: 'In SmartFace', cell: (c) => count(c.read), align: 'right' },
+                { key: 'read', head: 'In the old system', cell: (c) => count(c.read), align: 'right' },
                 { key: 'added', head: 'New', cell: (c) => count(c.added), align: 'right' },
                 { key: 'changed', head: 'Updated', cell: (c) => count(c.changed), align: 'right' },
                 { key: 'same', head: 'Unchanged', cell: (c) => count(c.same), align: 'right' },
@@ -69,7 +69,7 @@ export function Results({ result: r }: { result: SmartFaceResult }) {
 const percent = (a: Agreement) => (a.days === 0 ? '–' : `${(Math.floor((a.same / a.days) * 1000) / 10).toFixed(1)}%`)
 
 function Notes({ notes }: { notes: ImportNote[] }) {
-  if (notes.length === 0) return <Empty icon="check-circle" title="Nothing to look at">Everything in SmartFace fitted into FaceMarq.</Empty>
+  if (notes.length === 0) return <Empty icon="check-circle" title="Nothing to look at">Everything in the old system fitted into FaceMarq.</Empty>
   return (
     <div>
       {notes.map((n) => (
@@ -113,19 +113,19 @@ function Notes({ notes }: { notes: ImportNote[] }) {
 function Months({ months }: { months: MonthCheck[] }) {
   const rows = [...months].reverse()
   const pair = (pick: (s: MonthSums) => number, show: (n: number) => string = count) => (m: MonthCheck) => {
-    const [a, b] = [pick(m.smartFace), pick(m.here)]
+    const [a, b] = [pick(m.old), pick(m.here)]
     return (
-      <span title={a === b ? undefined : `SmartFace ${show(a)}, FaceMarq ${show(b)}`}>
+      <span title={a === b ? undefined : `The old system ${show(a)}, FaceMarq ${show(b)}`}>
         {show(b)}
         {a !== b && <span className="faint"> ({b > a ? '+' : '−'}{show(Math.abs(b - a))})</span>}
       </span>
     )
   }
-  const differ = rows.filter((m) => JSON.stringify(m.smartFace) !== JSON.stringify(m.here)).length
+  const differ = rows.filter((m) => JSON.stringify(m.old) !== JSON.stringify(m.here)).length
   return (
     <>
       <p className="sm" style={{ padding: 'var(--s-3) 18px', margin: 0, color: 'var(--ink-2)' }}>
-        {differ === 0 ? `All ${count(rows.length)} months have the same sums here as in SmartFace.` : `${count(differ)} of ${count(rows.length)} months differ. The difference is shown in brackets.`} One punch counts as present; days off are not absences.
+        {differ === 0 ? `All ${count(rows.length)} months have the same sums here as in the old system.` : `${count(differ)} of ${count(rows.length)} months differ. The difference is shown in brackets.`} One punch counts as present; days off are not absences.
       </p>
       <Table
         rows={rows}
@@ -151,7 +151,7 @@ function Compared({ a }: { a: Agreement }) {
   return (
     <>
       <p className="sm" style={{ padding: 'var(--s-3) 18px', margin: 0, color: 'var(--ink-2)', maxWidth: '90ch' }}>
-        FaceMarq worked out {count(a.days)} days of {count(a.people)} people from {showDay(a.from)} to {showDay(a.to)} again from their punches. {count(a.same)} came out exactly as in SmartFace, to the minute. This was only a check: the closed days stay as SmartFace had them.
+        FaceMarq worked out {count(a.days)} days of {count(a.people)} people from {showDay(a.from)} to {showDay(a.to)} again from their punches. {count(a.same)} came out exactly as in the old system, to the minute. This was only a check: the closed days stay as the old system had them.
       </p>
       <Table
         rows={a.differences}

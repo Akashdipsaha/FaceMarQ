@@ -5,7 +5,7 @@ namespace FaceMarq.Terminals.Link;
 /// <summary>The other side sent something that is not this protocol. The connection is closed.</summary>
 public sealed class WireException(string message) : Exception(message);
 
-/// <summary>The light scrambling Hanvon terminals use when a communication password is set. It keeps mistakes out, not attackers.</summary>
+/// <summary>The light scrambling face terminals use when a communication password is set. It keeps mistakes out, not attackers.</summary>
 public static class Cipher
 {
     /// <summary>Eight bytes from a password of 1 to 8 digits. No password, no key.</summary>

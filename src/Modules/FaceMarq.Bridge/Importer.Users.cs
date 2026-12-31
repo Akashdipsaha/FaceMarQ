@@ -39,7 +39,7 @@ internal sealed partial class Importer
         });
     }
 
-    /// <summary>SmartFace ticks every unit one by one. A unit whose whole branch is ticked becomes one entry with its sub-units.</summary>
+    /// <summary>The old system ticks every unit one by one. A unit whose whole branch is ticked becomes one entry with its sub-units.</summary>
     internal static List<UserUnit> Grants(HashSet<int> ticked, ILookup<int?, int> children)
     {
         bool Whole(int unit) => ticked.Contains(unit) && children[unit].All(Whole);

@@ -10,7 +10,7 @@ internal sealed record RuleSpec(ShiftMode Mode, string? Shift, string? Group, st
 internal sealed record DayStatus(DayCode Code, bool IsHoliday, bool IsRest, bool Corrected);
 internal sealed record DayTimes(DateTime? In, DateTime? Out, DateTime? Last);
 
-/// <summary>What SmartFace's codes mean in FaceMarq. Nothing here touches a database.</summary>
+/// <summary>What the old system's codes mean in FaceMarq. Nothing here touches a database.</summary>
 internal static partial class Mapping
 {
     public static int Minutes(TimeSpan t) => (int)t.TotalMinutes;
@@ -23,7 +23,7 @@ internal static partial class Mapping
     public static HoursMode Hours(int calculateWorkHour) => calculateWorkHour switch { 2 => HoursMode.EveryPair, 3 => HoursMode.FirstToLastPunch, _ => HoursMode.FirstInToLastOut };
 
     /// <summary>
-    /// Weekly offs. SmartFace keeps them in two places: seven codes of two letters from Monday to Sunday, where WO is off every
+    /// Weekly offs. The old system keeps them in two places: seven codes of two letters from Monday to Sunday, where WO is off every
     /// week, and a list such as "2:6;4:6;" for certain weeks of the month.
     /// </summary>
     /// <returns>The offs, and codes of other shifts found among the weekdays (day 1 is Monday).</returns>
@@ -63,11 +63,11 @@ internal static partial class Mapping
         return family is { } f ? (f, cut.Length > 1 ? cut[1].Trim() : null) : null;
     }
 
-    /// <summary>Entries SmartFace needed because the field could not be left empty.</summary>
+    /// <summary>Entries the old system needed because the field could not be left empty.</summary>
     public static bool IsFiller(string? name) => name is null || Filler().IsMatch(name);
     [GeneratedRegex(@"^(null|dept ?1|des ?1|first batch 1|first category|grade 1|-+)$", RegexOptions.IgnoreCase)] private static partial Regex Filler();
 
-    /// <summary>SmartFace made addresses up from the employee number when none was given.</summary>
+    /// <summary>The old system made addresses up from the employee number when none was given.</summary>
     public static string? Email(string? email, string empNo) => email is null || !email.Contains('@') || email.Split('@')[0].Equals(empNo, StringComparison.OrdinalIgnoreCase) ? null : email;
 
     /// <summary>The status is a row of two-letter fields: result, holiday, weekly off, two unused ones, punch changed, punch added.</summary>
@@ -77,7 +77,7 @@ internal static partial class Mapping
         return new(Field(0) switch { "P" => DayCode.Present, "PX" => DayCode.OnePunch, _ => DayCode.Absent }, Field(1) == "HO", Field(2) == "WO", Field(5) == "M4" || Field(6) == "M1");
     }
 
-    /// <summary>SmartFace keeps clock times without a date. A time that is earlier than the one before it belongs to the next day.</summary>
+    /// <summary>The old system keeps clock times without a date. A time that is earlier than the one before it belongs to the next day.</summary>
     public static DayTimes Times(DateOnly date, TimeSpan? @in, TimeSpan? @out, TimeSpan? last, ShiftTimes? shift)
     {
         if (@in is not { } i) return new(null, null, null);
@@ -131,7 +131,7 @@ internal static partial class Mapping
 
     [GeneratedRegex("""([A-Za-z_]\w*)\s*=\s*"([^"]*)["]""")] private static partial Regex Field();
 
-    /// <summary>The time a user typed, inside the note SmartFace made about it.</summary>
+    /// <summary>The time a user typed, inside the note the old system made about it.</summary>
     public static DateTime? ActionTime(string? comment) => comment is not null && Stamp().Match(comment) is { Success: true } m ? DateTime.ParseExact(m.Value, "s", CultureInfo.InvariantCulture) : null;
     [GeneratedRegex(@"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d")] private static partial Regex Stamp();
 

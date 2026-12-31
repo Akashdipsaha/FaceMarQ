@@ -127,6 +127,10 @@ internal static class SettingPages
     {
         decimal Will(string key) => list.Find(x => x.Info.Key == key) is { Info: { } info } hit ? hit.Value is decimal d ? d : Convert.ToDecimal(info.Default, System.Globalization.CultureInfo.InvariantCulture) : settings.Decimal(key);
         bool Touched(string key) => list.Exists(x => x.Info.Key == key);
+        // otherwise whoever may change settings could have the stored password sent to a server of their own
+        var host = list.Find(x => x.Info.Key == "mail.host") is { Info: not null } given ? given.Value as string ?? "" : settings.Text("mail.host");
+        if (host != "" && settings.Text("mail.password") != "" && !Touched("mail.password") && list.Exists(x => x.Info.Key is "mail.host" or "mail.port" or "mail.user" && !Equals((x.Value ?? Normal(x.Info))?.ToString(), Now(settings, x.Info)?.ToString())))
+            throw new Problem("Enter the password again. It belongs to the server and user name it was stored for.", "mail.password");
         if ((Touched("time.fullDay") || Touched("time.halfDay")) && Will("time.halfDay") > Will("time.fullDay")) throw new Problem("A half day cannot be longer than a full day.", Touched("time.halfDay") ? "time.halfDay" : "time.fullDay");
         if ((Touched("time.flexibleIn") || Touched("time.flexibleOut")) && Will("time.flexibleIn") > Will("time.flexibleOut")) throw new Problem("This cannot be longer than the longest flexible day.", Touched("time.flexibleIn") ? "time.flexibleIn" : "time.flexibleOut");
     }

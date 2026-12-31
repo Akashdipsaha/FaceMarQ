@@ -137,6 +137,8 @@ internal sealed class Pay
 {
     private readonly Desk _desk;
     private int[]? _units;
+    /// <summary>The chosen units as they stand in an address, so that a list opens with the same choice.</summary>
+    private string _chosen = "";
     private Pay(Desk desk) => _desk = desk;
 
     public DateOnly First { get; private init; }
@@ -156,6 +158,7 @@ internal sealed class Pay
         {
             if (!units.All(desk.Units.ContainsKey)) throw Problem.NotFound("unit");
             pay._units = await UnitTree.Below(desk.Db, units);
+            pay._chosen = string.Concat(units.Distinct().Select(u => $"&unit={u}"));
             pay.UnitNames = string.Join(", ", units.Distinct().Select(u => desk.Units[u].Name).Order(Order.Text));
         }
         else (pay._units, pay.UnitNames) = (desk.Db.VisibleUnits, desk.Db.VisibleUnits is null ? "All units" : string.Join(", ", desk.Units.Values.Select(u => u.Name).Order(Order.Text)));
@@ -175,7 +178,7 @@ internal sealed class Pay
     {
         var days = Days();
         if (only is { } n) { var some = await days.Select(d => d.EmployeeId).Distinct().OrderBy(id => id).Take(n).ToListAsync(); days = days.Where(d => some.Contains(d.EmployeeId)); }
-        var facts = await Desk.Facts(days).ToListAsync();
+        var facts = await _desk.Facts(days).ToListAsync();
         var people = await _desk.People(facts.Select(f => f.Person));
         var ids = people.Keys.ToArray();
         var hidden = withPrivate ? await _desk.Db.EmployeePrivates.AsNoTracking().Where(p => ids.Contains(p.EmployeeId)).ToDictionaryAsync(p => p.EmployeeId) : [];
@@ -229,31 +232,36 @@ internal sealed class Pay
         var openUnits = units.Except(closed).Select(u => _desk.UnitName(u)).Order(Order.Text).ToList();
         Add("closed", openUnits.Count, "Closed for all units", $"{N(openUnits.Count, "unit is", "units are")} not closed", $"Punches can still change the days of {string.Join(", ", openUnits.Take(3))}{(openUnits.Count > 3 ? $" and {openUnits.Count - 3} more" : "")}.", $"/time/closing?month={Key}", Permissions.TimeLock);
 
+        var until = Last < today ? Last : today;
+        var period = $"from={First:yyyy-MM-dd}&to={until:yyyy-MM-dd}{_chosen}";
         var single = (int)people.Sum(p => p.T.Single);
-        Add("single", single, "No day with only one punch", N(single, "day has only one punch", "days have only one punch"), "Their hours are unknown. Add the missing punch, or the setting decides what the day is worth.", "/time/exceptions", Permissions.TimeView);
+        Add("single", single, "No day with only one punch", N(single, "day has only one punch", "days have only one punch"), "Their hours are unknown. Add the missing punch, or the setting decides what the day is worth.", $"/time/exceptions?tab=single&{period}", Permissions.TimeView);
 
         var requests = db.Requests.Where(r => (r.State == RequestState.Waiting || r.State == RequestState.SentBack) && r.FirstDay <= Last && r.LastDay >= First);
         if (_units is { } mine) requests = requests.Where(r => mine.Contains(r.Employee!.UnitId));
         var asked = await requests.CountAsync();
-        Add("requests", asked, "No open requests", N(asked, "request is open", "requests are open"), "Once decided, leave and corrected punches change the paid days.", "/time/requests", Permissions.TimeView);
+        Add("requests", asked, "No open requests", N(asked, "request is open", "requests are open"), "Once decided, leave and corrected punches change the paid days.", $"/time/requests?view=open{_chosen}", Permissions.TimeView);
 
         var (begin, end) = (First.ToDateTime(default), Last.AddDays(1).ToDateTime(default));
         var waiting = db.Punches.Where(p => p.State == PunchState.Waiting && p.At >= begin && p.At < end);
         var issues = db.PunchIssues.Where(i => i.State == IssueState.Open && i.At >= begin && i.At < end);
         if (_units is { } own) { waiting = waiting.Where(p => own.Contains(p.Employee!.UnitId)); issues = issues.Where(i => i.EmployeeId != null ? own.Contains(i.Employee!.UnitId) : own.Contains(i.Terminal!.UnitId)); }
-        var loose = await waiting.CountAsync() + await issues.CountAsync();
-        Add("punches", loose, "Every punch has been looked at", N(loose, "punch does not count yet", "punches do not count yet"), "They wait for a decision, or could not be matched to a person.", "/time/exceptions", Permissions.TimeView);
+        var (undecided, unmatched) = (await waiting.CountAsync(), await issues.CountAsync());
+        var loose = undecided + unmatched;
+        Add("punches", loose, "Every punch has been looked at", N(loose, "punch does not count yet", "punches do not count yet"), "They wait for a decision, or could not be matched to a person.", $"/time/exceptions?{(unmatched == 0 ? "tab=waiting&" : "")}{period}", Permissions.TimeView);
 
         var staff = db.Employees.AsNoTracking().Where(e => (e.JoinDate == null || e.JoinDate <= Last) && (e.State == EmployeeState.Active || e.LeftOn != null && e.LeftOn >= First));
         if (_units is { } here) staff = staff.Where(e => here.Contains(e.UnitId));
+        var back = (await db.Leavings.Where(l => l.ReturnedOn != null && l.LeftOn < Last && l.ReturnedOn > First).Select(l => new { l.EmployeeId, l.LeftOn, l.ReturnedOn }).ToListAsync()).ToLookup(l => l.EmployeeId);
         // all days count here, whatever unit they belong to: somebody who moved is not missing
-        var known = await staff.Select(e => new { e.JoinDate, LeftOn = e.State == EmployeeState.Active ? null : e.LeftOn, Rules = e.Rules.Any(), Days = db.Days.IgnoreQueryFilters().Count(d => d.EmployeeId == e.Id && d.Date >= First && d.Date <= Last) }).ToListAsync();
-        var holes = known.Count(e => e.Days < Expected(First, Last < today ? Last : today, e.JoinDate, e.LeftOn));
+        var known = await staff.Select(e => new { e.Id, e.JoinDate, LeftOn = e.State == EmployeeState.Active ? null : e.LeftOn, Rules = e.Rules.Any(), Days = db.Days.IgnoreQueryFilters().Count(d => d.EmployeeId == e.Id && d.Date >= First && d.Date <= Last) }).ToListAsync();
+        // the time between leaving and coming back belongs to nobody
+        var holes = known.Count(e => e.Days < Expected(First, until, e.JoinDate, e.LeftOn) - back[e.Id].Sum(l => Expected(First, until, l.LeftOn.AddDays(1), l.ReturnedOn!.Value.AddDays(-1))));
         Add("missing", holes, "Every day is on record", N(holes, "person has days missing", "people have days missing"), "Not every day of the month has been worked out for them, so paid days are too few. Work the month out again under Closing months.", $"/time/closing?month={Key}", Permissions.TimeSetup);
         var without = known.Count(e => !e.Rules);
         Add("rules", without, "Everybody has working rules", N(without, "person has no working rules", "people have no working rules"), "Without a shift and a weekly off their days cannot be judged.", "/people", Permissions.PeopleView);
         var twice = people.Count(p => !p.T.AddsUp);
-        Add("twice", twice, "No day counts twice", N(twice, "person has a day that counts twice", "people have days that count twice"), "Leave was booked on a day that was worked or off.", "/time/requests", Permissions.TimeView);
+        Add("twice", twice, "No day counts twice", N(twice, "person has a day that counts twice", "people have days that count twice"), "Leave was booked on a day that was worked or off.", $"/time/requests?view=decided&from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}{_chosen}", Permissions.TimeView);
         return list;
     }
 

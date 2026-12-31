@@ -264,6 +264,7 @@ function Outcome({ result, date, busy }: { result: CorrectionResult; date: Day; 
   ]
   const main = result.days.find((d) => d.date === date)
   const [a, b] = [show(main?.before ?? null), show(main?.after ?? null)]
+  const others = result.days.filter((d) => d.date !== date)
   return (
     <div className={busy ? 'stack stale' : 'stack'} style={{ '--gap': '10px' } as React.CSSProperties}>
       <table className="time-outcome">
@@ -284,15 +285,14 @@ function Outcome({ result, date, busy }: { result: CorrectionResult; date: Day; 
           ))}
         </tbody>
       </table>
-      {result.days
-        .filter((d) => d.date !== date)
-        .map((d) => (
-          <Note key={d.date} tone="late">
-            {showDay(d.date, 'full')} changes too: {d.before ? symbolInfo(d.before.symbol).name : 'no day'}
-            {d.before?.workMinutes ? `, ${hours(d.before.workMinutes)}` : ''} becomes {d.after ? symbolInfo(d.after.symbol).name : 'no day'}
-            {d.after?.workMinutes ? `, ${hours(d.after.workMinutes)}` : ''}. A punch now belongs to another day.
-          </Note>
-        ))}
+      {others.slice(0, 3).map((d) => (
+        <Note key={d.date} tone="late">
+          {showDay(d.date, 'full')} changes too: {d.before ? symbolInfo(d.before.symbol).name : 'no day'}
+          {d.before?.workMinutes ? `, ${hours(d.before.workMinutes)}` : ''} becomes {d.after ? symbolInfo(d.after.symbol).name : 'no day'}
+          {d.after?.workMinutes ? `, ${hours(d.after.workMinutes)}` : ''}. A punch now belongs to another day.
+        </Note>
+      ))}
+      {others.length > 3 && <Note tone="late">{others.length - 3} more days change too, until {showDay(others.at(-1)!.date, 'full')}.</Note>}
     </div>
   )
 }

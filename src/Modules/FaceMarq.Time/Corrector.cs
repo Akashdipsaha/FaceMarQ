@@ -27,7 +27,9 @@ public sealed class Corrector(Db db, DayKeeper keeper, Clock clock, Me me, Live 
         var history = await UnitHistory.Load(db, [input.EmployeeId]);
         history.Refuse(input.EmployeeId, input.Date);
         var (first, last) = (input.Date.AddDays(-1), input.Date.AddDays(1));
-        var before = await Figures(input.EmployeeId, first, last);
+        // a missing night punch can turn every later night around, so all days until today are compared
+        var until = clock.Today > last ? clock.Today : last;
+        var before = await Figures(input.EmployeeId, first, until);
 
         List<Entry> entries = [];
         foreach (var change in input.Changes)
@@ -42,9 +44,9 @@ public sealed class Corrector(Db db, DayKeeper keeper, Clock clock, Me me, Live 
             });
         }
         await Finish(entries, reason, history, input.Date);
-        var after = await Figures(input.EmployeeId, first, last);
+        var after = await Figures(input.EmployeeId, first, until);
         List<DayChange> days = [];
-        for (var d = first; d <= last; d = d.AddDays(1))
+        for (var d = first; d <= until; d = d.AddDays(1))
         {
             var (a, b) = (before.GetValueOrDefault(d), after.GetValueOrDefault(d));
             if (d == input.Date || a != b) days.Add(new DayChange(d, a, b));
@@ -96,9 +98,9 @@ public sealed class Corrector(Db db, DayKeeper keeper, Clock clock, Me me, Live 
             done[item] = (added, problem);
         }
         await Finish(entries, reason, history, null);
-        var after = await Scope.Days(db).Where(d => ids.Contains(d.EmployeeId) && d.Date >= from && d.Date <= to).Select(d => new { d.EmployeeId, d.Date, d.Symbol }).ToDictionaryAsync(d => (d.EmployeeId, d.Date), d => d.Symbol);
-        var rows = done.Select(x => new BulkResultRow(x.Key.EmployeeId, history.NameOf(x.Key.EmployeeId), history.EmpNoOf(x.Key.EmployeeId), x.Key.Date, x.Value.Added,
-            days.GetValueOrDefault((x.Key.EmployeeId, x.Key.Date))?.Symbol, after.GetValueOrDefault((x.Key.EmployeeId, x.Key.Date)), x.Value.Problem)).OrderBy(r => r.Problem != null).ThenBy(r => r.Name).ThenBy(r => r.Date).ToList();
+        var after = await Scope.Days(db).Where(d => ids.Contains(d.EmployeeId) && d.Date >= from && d.Date <= to).Select(d => new { d.EmployeeId, d.Date, d.Symbol, d.WorkMinutes }).ToDictionaryAsync(d => (d.EmployeeId, d.Date));
+        var rows = done.Select(x => (x.Key, x.Value, Was: days.GetValueOrDefault((x.Key.EmployeeId, x.Key.Date)), Is: after.GetValueOrDefault((x.Key.EmployeeId, x.Key.Date)))).Select(x => new BulkResultRow(x.Key.EmployeeId, history.NameOf(x.Key.EmployeeId), history.EmpNoOf(x.Key.EmployeeId), x.Key.Date, x.Value.Added,
+            x.Was?.Symbol, x.Is?.Symbol, x.Was?.WorkMinutes, x.Is?.WorkMinutes, x.Value.Problem)).OrderBy(r => r.Problem != null).ThenBy(r => r.Name).ThenBy(r => r.Date).ToList();
         var changed = rows.Count(r => r.Added.Count > 0);
         if (input.Preview || changed == 0) await Undo(transaction);
         else
@@ -115,21 +117,33 @@ public sealed class Corrector(Db db, DayKeeper keeper, Clock clock, Me me, Live 
     private List<DateTime> Missing(Day? day, DateOnly date, BulkCorrectionInput input)
     {
         DateTime At(int minutes) => date.ToDateTime(TimeOnly.MinValue).AddMinutes(minutes);
-        if (input.Mode == FillMode.Times) return [.. new[] { input.InAt, input.OutAt }.OfType<int>().Select(At)];
         if (day is null) throw new Problem("Nothing was worked out for this day.");
         if (day.Punches > 1 && day.Punches % 2 == 0) throw new Problem("No punch is missing.");
         if (day.Punches == 0 && (day.IsRest || day.IsHoliday)) throw new Problem("It was a day off.");
         if (day.Punches == 0 && day.LeaveDays > 0) throw new Problem("The person was on leave.");
-        if ((day.Shift ?? day.PlannedShift) is not { EarlyBefore: not null } shift) throw new Problem("There is no shift with fixed times. Enter the times instead.");
-        var (start, end) = (At(shift.StartsAt), At(shift.EndsAt + (Scope.Night(shift.StartsAt, shift.EndsAt) ? 1440 : 0)));
-        if (day.Punches == 0) return end > clock.Now ? [start] : [start, end];
-        // one punch close to the end of the shift is the way out, so the way in is what is missing
-        if (day.Punches == 1 && (day.FirstIn!.Value - end).Duration() < (day.FirstIn.Value - start).Duration()) return [start];
-        return end > clock.Now ? throw new Problem("The shift is not over yet.") : [end];
+        var given = input.Mode == FillMode.Times;
+        var shift = (day.Shift ?? day.PlannedShift) is { EarlyBefore: not null } s ? s : null;
+        if (!given && shift is null) throw new Problem("There is no shift with fixed times. Enter the times instead.");
+        // a time that was not entered is only used to tell which punch is missing
+        var start = given && input.InAt is { } i ? At(i) : shift is null ? (DateTime?)null : At(shift.StartsAt);
+        var end = given && input.OutAt is { } o ? At(o) : shift is null ? (DateTime?)null : At(shift.EndsAt + (Scope.Night(shift.StartsAt, shift.EndsAt) ? 1440 : 0));
+        var (mayIn, mayOut) = (!given || input.InAt is not null, !given || input.OutAt is not null);
+        if (day.Punches == 0)
+        {
+            if (!mayIn) throw new Problem("There is no punch at all. Enter the time in as well.");
+            return mayOut && end <= clock.Now ? [start!.Value, end.Value] : [start!.Value];
+        }
+        // one punch close to the end is the way out, so the way in is what is missing
+        var (first, last) = (day.FirstIn!.Value, day.LastPunch!.Value);
+        if (day.Punches == 1 && (start is null ? first >= end : end is null ? first > start : (first - end.Value).Duration() < (first - start.Value).Duration()))
+        {
+            if (!mayIn) throw new Problem("The time in is missing, not the time out.");
+            return start is { } at && at < first ? [at] : throw new Problem($"The only punch is at {first:HH:mm}, before the time in.");
+        }
+        if (!mayOut) throw new Problem("The time out is missing, not the time in.");
+        if (!given && end > clock.Now) throw new Problem("The shift is not over yet.");
+        return end is { } leave && leave > last ? [leave] : throw new Problem($"The last punch is at {last:HH:mm}, after the time out.");
     }
-
-    /// <summary>One transaction for work on several exceptions.</summary>
-    internal Task<IDbContextTransaction> Start(int[] people) => Begin(people);
 
     /// <summary>Counts a punch from the exceptions, with its terminal and picture. Also for people who were blocked or had left: someone has decided.</summary>
     internal async Task<long> Accept(int employee, DateTime at, PunchIssue issue, string reason, UnitHistory history)

@@ -29,7 +29,7 @@ internal static class PeoplePages
 
         api.MapPost("/{id:int}/people/keep", async (int id, PeopleInput input, Db db, Views views, Facts facts, Clock clock, Bell bell) =>
         {
-            await views.OwnHanvon(id);
+            await views.OwnDevice(id);
             var allowed = await Reach.Allowed(db.Employees.AsNoTracking(), clock.Today).Where(e => input.Employees.Contains(e.Id)).Select(e => e.Id).ToListAsync();
             if (allowed.Count == 0) throw new Problem("Somebody who has left or is blocked cannot be kept on a terminal.");
             await PutOn(db, facts, clock, id, allowed);
@@ -39,7 +39,7 @@ internal static class PeoplePages
 
         api.MapPost("/{id:int}/people/enrol", async (int id, PeopleInput input, Db db, Me me, Views views, JobQueue queue, Clock clock) =>
         {
-            await views.OwnHanvon(id);
+            await views.OwnDevice(id);
             var people = await Reach.Allowed(db.Employees.AsNoTracking(), clock.Today).Where(e => input.Employees.Contains(e.Id)).Select(e => e.Id).ToListAsync();
             if (people.Count != 1 || input.Employees.Length != 1) throw new Problem("Choose one person who works here and has a number for terminals.");
             // the terminal waits in front of this person, so an earlier one that nobody came for must not be in the way
@@ -49,7 +49,7 @@ internal static class PeoplePages
         // the confirmation asked for when many people would be taken off at once, or the terminal is new
         api.MapPost("/{id:int}/removals", async (int id, Db db, Me me, Views views, Facts facts, Clock clock, JobQueue queue, Alerts alerts) =>
         {
-            await views.OwnHanvon(id);
+            await views.OwnDevice(id);
             var d = await Care.Compare(db, facts, clock, await Reach.Load(db, clock.Today, [id]), id);
             var n = await queue.ForPeople(id, JobKind.RemovePerson, d.Remove, me.UserId);
             await alerts.Resolve($"terminal-remove:{id}");

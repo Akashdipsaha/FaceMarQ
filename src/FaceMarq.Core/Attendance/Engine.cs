@@ -120,7 +120,7 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
         if (p.Count == 0)
         {
             day.Code = plan.OnDuty ? DayCode.OnDuty : DayCode.Absent;
-            day.Pay = rest || plan.OnDuty ? 1 : plan.LeavePaid ? Math.Min(1, plan.LeaveDays) : 0;
+            day.Pay = rest || plan.OnDuty ? 1 : Math.Min(1, plan.PaidLeave);
             return;
         }
 
@@ -130,8 +130,9 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
         (day.In, day.Out, day.LastPunch) = (first, leave, final);
         var shift = Find(day.ShiftId) is { Timed: true } timed ? timed : null;
 
-        // late: decided on whole clock minutes, counted from where the shift says counting starts
-        if (shift is not null && rules.LateApplies && Clock(first) > shift.LateAfter) day.LateMinutes = Clock(first) - (shift.LateFrom ?? shift.Start);
+        // late: decided on whole clock minutes, counted from where the shift says counting starts. After midnight the clock goes on from 24:00
+        var arrived = Clock(first) + (DateOnly.FromDateTime(first) > day.Date ? 1440 : 0);
+        if (shift is not null && rules.LateApplies && arrived > shift.LateAfter) day.LateMinutes = arrived - (shift.LateFrom ?? shift.Start);
 
         if (leave is { } left)
         {
@@ -143,13 +144,13 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
             }
 
             var start = first;
-            if (shift is not null && !rules.EarlyArrivalCounts && At(DateOnly.FromDateTime(first), shift.Start) is var opening && opening > first) start = opening;
+            if (shift is not null && !rules.EarlyArrivalCounts && At(day.Date, shift.Start) is var opening && opening > first) start = opening;
             var work = Hours(rules.Hours, p, first, start, left, final);
             day.WorkMinutes = _policy.AllowNegativeHours ? work : Math.Max(0, work);
 
             if (shift is not null)
             {
-                var opens = At(DateOnly.FromDateTime(first), shift.Start);
+                var opens = At(day.Date, shift.Start);
                 if (first < opens) day.MinutesBefore = Round(opens - first);
                 day.MinutesAfter = After(rules.Hours, p, reference, day.Date, shift, work);
             }
@@ -180,7 +181,7 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
             DayCode.OnePunch => rest && _policy.OnePunchKeepsPaidRest ? 1 : _policy.OnePunchPay,
             _ => 0,
         };
-        day.Pay = Math.Min(1, worked + (plan.LeavePaid ? plan.LeaveDays : 0));
+        day.Pay = Math.Min(1, worked + plan.PaidLeave);
     }
 
     private static int Hours(HoursMode mode, List<DateTime> p, DateTime first, DateTime start, DateTime left, DateTime final)

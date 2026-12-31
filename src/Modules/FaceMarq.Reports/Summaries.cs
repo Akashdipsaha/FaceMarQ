@@ -39,7 +39,7 @@ internal sealed class SummaryReport : Report<SummaryReport.Row>
         var people = await desk.People(await days.Select(d => d.EmployeeId).Distinct().ToListAsync());
         Dictionary<object, (Person? P, IComparable? Order, string Title, int Unit, HashSet<int> People, Tally T)> parts = [];
         // read as a stream: a year of a large company is never in memory at once
-        await foreach (var f in Desk.Facts(days.OrderBy(d => d.Date)).AsAsyncEnumerable())
+        await foreach (var f in desk.Facts(days.OrderBy(d => d.Date)))
         {
             var p = people[f.Person];
             var (key, order, title) = KeyOf(p, f, c.Per, desk);
@@ -119,7 +119,7 @@ internal sealed class HeadcountReport : Report<HeadcountReport.Row>
         var people = await desk.People(await days.Select(d => d.EmployeeId).Distinct().ToListAsync());
         Dictionary<(string Part, int? Shift), Heads> parts = [];
         Dictionary<DateOnly, (int Came, int Absent)> perDay = [];
-        await foreach (var f in Desk.Facts(days).AsAsyncEnumerable())
+        await foreach (var f in desk.Facts(days))
         {
             var p = people[f.Person];
             var part = c.Per switch { "department" => p.Department, "designation" => p.Designation, "category" => p.Category, "grade" => p.Grade, "batch" => p.Batch, _ => desk.UnitName(f.Unit) } ?? "Not set";

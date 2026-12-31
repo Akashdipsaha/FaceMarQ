@@ -226,8 +226,22 @@
     z-index: -1;
     backdrop-filter: blur(16px) saturate(1.4);
     background: linear-gradient(color-mix(in srgb, var(--page) 72%, transparent), color-mix(in srgb, var(--page) 30%, transparent));
-    mask-image: linear-gradient(#000 62%, transparent);
+    mask-image: linear-gradient(#000 62%, transparent), linear-gradient(to right, transparent, #000 28px);
+    mask-composite: intersect;
     pointer-events: none;
+  }
+  /* nothing to frost while the page is at its top, and no edge against the menu */
+  @supports (animation-timeline: scroll()) {
+    .topbar::before {
+      animation: frost-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60px;
+    }
+    @keyframes frost-in {
+      from {
+        opacity: 0;
+      }
+    }
   }
   .page {
     width: 100%;

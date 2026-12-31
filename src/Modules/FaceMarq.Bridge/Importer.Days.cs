@@ -9,7 +9,7 @@ internal sealed partial class Importer
     private const int DayPageSize = 10000;
 
     /// <summary>
-    /// Copies the days of closed months exactly as SmartFace had worked them out, because wages were paid on them, and closes
+    /// Copies the days of closed months exactly as the old system had worked them out, because wages were paid on them, and closes
     /// these months. Months that were copied before and opened again in FaceMarq since are left alone.
     /// </summary>
     /// <param name="before">Months copied by earlier imports.</param>
@@ -89,7 +89,7 @@ internal sealed partial class Importer
             var known = Convert.ToInt32(await One("select count(*) from smf_day s join days d on d.employee_id = s.employee_id and d.date = s.date"));
             const string Values = "unit_id, planned_shift_id, shift_id, is_rest, is_holiday, leave_type_id, leave_days, first_in, last_out, last_punch, punches, late_minutes, early_minutes, excused, before_minutes, after_minutes, work_minutes, overtime_minutes, code, pay, symbol, corrected";
             var columns = Values.Split(", ");
-            // the number of punches is not stored in SmartFace; without punches here it is at least the times that are known
+            // the number of punches is not stored in the old system; without punches here it is at least the times that are known
             var changed = await Count($"""
                 insert into days (employee_id, date, {Values})
                 select s.employee_id, s.date, s.unit_id, s.planned, s.shift, s.rest, s.holiday, null, 0, s.first_in, s.last_out, s.last_punch,
@@ -134,7 +134,7 @@ internal sealed partial class Importer
         }
     }
 
-    /// <summary>Counted the way SmartFace's reports do: one punch is present, and a day off is not an absence.</summary>
+    /// <summary>Counted the way the old system's reports do: one punch is present, and a day off is not an absence.</summary>
     private static void Add(Dictionary<DateOnly, long[]> sums, DateOnly month, OldDay d, DayStatus s)
     {
         if (!sums.TryGetValue(month, out var m)) sums[month] = m = new long[8];
@@ -164,7 +164,7 @@ internal sealed partial class Importer
     }
 
     /// <summary>
-    /// Works out days of closed months again from the punches and compares them with what SmartFace had stored.
+    /// Works out days of closed months again from the punches and compares them with what the old system had stored.
     /// Everything happens inside a transaction that is undone.
     /// </summary>
     public async Task<Agreement?> Compare(DateOnly lastMonth, int sample)

@@ -20,8 +20,8 @@ internal sealed class RequestDesk(Db db, Me me, Clock clock, LeaveBalances balan
         if (last > first.AddDays(most - 1)) throw new Problem($"Ask for at most {most} days at once.", "lastDay");
         if (last > clock.Today.AddYears(1)) throw new Problem("This is more than a year ahead.", "firstDay");
         var plan = (await PersonPlan.Load(db, [r.EmployeeId], first, last))[r.EmployeeId];
-        if (!plan.Employed(first)) throw new Problem(plan.Person.LeftOn < first ? "The person has left before this day." : "This is before the first day of work.", "firstDay");
-        if (!plan.Employed(last)) throw new Problem($"The last day of work is {plan.Person.LeftOn:d MMM yyyy}.", "lastDay");
+        if (!plan.Employed(first)) throw new Problem(plan.Person.LeftOn < first ? "The person has left before this day." : first < plan.Person.JoinDate ? "This is before the first day of work." : "The person did not work here on this day.", "firstDay");
+        if (!plan.Employed(last)) throw new Problem(plan.Person.LeftOn is { } left ? $"The last day of work is {left:d MMM yyyy}." : "The person did not work here on this day.", "lastDay");
         plan.RefuseClosed(PersonPlan.Days(first, last), "firstDay");
 
         (r.Kind, r.FirstDay, r.LastDay, r.HalfDay, r.LeaveTypeId, r.InAt, r.OutAt, r.ShiftId) = (x.Kind, first, last, x.Kind == RequestKind.Leave && x.HalfDay, null, null, null, null);

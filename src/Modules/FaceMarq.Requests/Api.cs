@@ -67,7 +67,8 @@ public sealed record BalanceImport(IReadOnlyList<BalanceImportRow> Rows, int Goo
 /* ---------------------------------------------------------------- setup */
 
 public sealed record LeaveTypeRow(int Id, string Code, string Name, bool Paid, decimal? DaysPerYear, bool Archived, int Requests);
-public sealed record LeaveTypeInput(string? Code, string? Name, bool Paid, decimal? DaysPerYear, bool Archived);
+/// <param name="PaidFrom">Needed when <paramref name="Paid"/> changes for a kind that was taken before: open months are worked out again from here.</param>
+public sealed record LeaveTypeInput(string? Code, string? Name, bool Paid, decimal? DaysPerYear, bool Archived, DateOnly? PaidFrom);
 /// <summary>House rules for leave.</summary>
 /// <param name="CountDaysOff">Weekly offs and holidays inside a leave use up leave days too.</param>
 /// <param name="Overdraw">A leave may be longer than the balance.</param>
@@ -100,7 +101,7 @@ public sealed record MyLeave(int TypeId, string Code, string Name, bool Paid, de
 public sealed record MyRequestsPage(IReadOnlyList<MyRequest> Rows, int Total, IReadOnlyList<MyLeave> Leave, string YearName, int ToDecide);
 public sealed record MyNote(string? Note);
 
-public sealed record MyPunchState(bool May, bool Consent, string? Blocked, string Unit, bool HasArea, int? Radius, DateTime Now, IReadOnlyList<MyPunchMark> Today);
+public sealed record MyPunchState(bool May, bool Consent, string? Blocked, string Unit, bool HasArea, int? Radius, DateTime Now, DateOnly Day, IReadOnlyList<MyPunchMark> Punches);
 public sealed record MyPunchDone(bool Counted, DateTime At, string? Why);
 
 public sealed record MyDetails(string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, string? Designation, string? Grade, string? Category, DateOnly? JoinDate, DateOnly? BirthDate, string? Phone, string? Email,

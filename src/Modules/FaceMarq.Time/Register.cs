@@ -7,21 +7,22 @@ internal static class Register
 {
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("/register", async (DateOnly date, [AsParameters] PeopleFilter f, int[]? shift, RegisterState? state, string? sort, bool? desc, int? skip, int? take, Db db, Clock clock, Settings settings) =>
+        api.MapGet("/register", async (DateOnly date, [AsParameters] PeopleFilter f, int[]? shift, RegisterState? state, string? sort, bool? desc, int? skip, int? take, Db db, Board board, Clock clock, Settings settings) =>
         {
             var moment = Moment.Of(clock, settings);
             var all = await Choose(db, date, f, shift);
+            var chosen = await States.On(date, all, board, moment);
             List<StateCount> counts = [];
-            foreach (var s in Enum.GetValues<RegisterState>()) counts.Add(new(s, await moment.In(all, s).CountAsync()));
-            var rows = await Read(db, Order(moment.In(all, state ?? RegisterState.All), sort, desc == true).Skip(skip ?? 0).Take(Math.Clamp(take ?? 100, 1, 500)), moment);
+            foreach (var s in Enum.GetValues<RegisterState>()) counts.Add(new(s, await chosen(s).CountAsync()));
+            var rows = await Read(db, Order(chosen(state ?? RegisterState.All), sort, desc == true).Skip(skip ?? 0).Take(Math.Clamp(take ?? 100, 1, 500)), moment);
             var closed = await db.MonthLocks.Where(l => l.Month == Scope.FirstOf(date)).Select(l => l.Unit!.Name).OrderBy(n => n).ToListAsync();
             return new RegisterPage(rows, counts.Single(c => c.State == (state ?? RegisterState.All)).Count, counts, closed, await Hours(db, all, date));
         }).Needs(Permissions.TimeView);
 
-        api.MapGet("/register/export", async (DateOnly date, [AsParameters] PeopleFilter f, int[]? shift, RegisterState? state, string? sort, bool? desc, string? format, Db db, Clock clock, Settings settings) =>
+        api.MapGet("/register/export", async (DateOnly date, [AsParameters] PeopleFilter f, int[]? shift, RegisterState? state, string? sort, bool? desc, string? format, Db db, Board board, Clock clock, Settings settings) =>
         {
             var moment = Moment.Of(clock, settings);
-            var rows = await Read(db, Order(moment.In(await Choose(db, date, f, shift), state ?? RegisterState.All), sort, desc == true), moment);
+            var rows = await Read(db, Order((await States.On(date, await Choose(db, date, f, shift), board, moment))(state ?? RegisterState.All), sort, desc == true), moment);
             db.Audit("Exported", "Register", $"Daily register of {date:d MMM yyyy}, {rows.Count} people");
             await db.SaveChangesAsync();
             return Sheets.Download($"Daily register {date:yyyy-MM-dd}", rows,

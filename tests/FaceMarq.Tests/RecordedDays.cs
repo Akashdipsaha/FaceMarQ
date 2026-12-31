@@ -65,10 +65,13 @@ public class RecordedDays
             Check("in", Text(want, "InTime"), day.In?.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             Check("out", Text(want, "OutTime"), day.Out?.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             Check("last punch", Text(want, "LastPunch"), day.LastPunch?.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
-            Check("late", Number(want, "LateIn") ?? 0, day.LateMinutes);
+            // who came after midnight was never late in the old system and got overtime from the next evening. Here that is
+            // different on purpose, and EngineTests has the figures
+            var nextDay = day.In is { } first && DateOnly.FromDateTime(first) > date;
+            if (!nextDay) Check("late", Number(want, "LateIn") ?? 0, day.LateMinutes);
             Check("early", Number(want, "EarlyOut") ?? 0, day.EarlyMinutes);
             Check("work", Number(want, "WorkingTime"), day.WorkMinutes);
-            Check("overtime", Number(want, "OverTime") ?? 0, day.OvertimeMinutes);
+            if (!nextDay) Check("overtime", Number(want, "OverTime") ?? 0, day.OvertimeMinutes);
             Check("pay", want.GetProperty("ApplicablePayFactor").GetDecimal(), day.Pay);
             var status = Text(want, "AttendanceStatus")!.PadRight(12);
             Check("code", status[..2].Trim() switch { "P" => DayCode.Present, "PX" => DayCode.OnePunch, _ => DayCode.Absent }, day.Code);
@@ -76,7 +79,7 @@ public class RecordedDays
             Check("weekly off", status[4..6] == "WO", day.Plan.IsRest);
             if (Text(want, "ShiftReported") is { } worked && worked is not ("--" or "WO")) Check("shift", byCode[worked].Id, day.ShiftId);
             if (rules.Hours == HoursMode.EveryPair) Check("after", Number(want, "EndExtraTime") ?? 0, day.MinutesAfter);
-            else Check("before", Number(want, "EntryExtraTime") ?? 0, day.MinutesBefore);
+            else if (!nextDay) Check("before", Number(want, "EntryExtraTime") ?? 0, day.MinutesBefore);
         }
         Assert.True(wrong.Count == 0, $"{wrong.Count} differences in {count} days:\n" + string.Join('\n', wrong));
         Assert.True(count > 100);

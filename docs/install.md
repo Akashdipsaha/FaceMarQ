@@ -1,12 +1,15 @@
 # Installing FaceMarq
 
+> **New to this?** The [step-by-step guide](guide.md) leads you through everything with pictures, from copying the folder to the first closed month.
+> This page is the short technical reference.
+
 FaceMarq has two parts: the **server**, installed once for the whole company, and the **terminals** at the gates.
 People need nothing but a browser.
 
 | Where | What to install |
 | --- | --- |
 | One PC or server that is always on | The FaceMarq server (this page) |
-| Hanvon face terminals at the gates | Nothing. They keep their software and get a new server address: [switch-over guide](switch-over.md) |
+| Face terminals at the gates | Nothing. They keep their software and get a new server address: [switch-over guide](switch-over.md) |
 | Tablets, phones or PCs used as terminals | Nothing. Open the address `/kiosk` in the browser: [below](#a-tablet-as-a-terminal) |
 | Office PCs and phones | Nothing. Open the address in the browser |
 
@@ -18,12 +21,18 @@ address in the network.
 ## Try it first
 
 1. Copy the `FaceMarq` folder to the computer, for example to `D:\FaceMarq`.
-2. Double-click **Start FaceMarq**. The browser opens `http://localhost:5080`.
-3. Create the administrator account. You choose the user name and the password.
+2. Double-click **1 Check this computer**. It only looks, and says what to do if something is missing.
+3. Double-click **2 Try FaceMarq**. The browser opens `http://localhost:5080`.
+4. Create the administrator account. You choose the user name and the password.
 
-This works on this computer only and needs no administrator rights. **Stop FaceMarq** ends it. The data stays in the `data` folder.
+This works on this computer only and needs no administrator rights. **Stop trying FaceMarq** ends it. The data stays in the `data` folder.
 
 ## Install on a Windows server
+
+Copy the `FaceMarq` folder to the server and double-click **3 Install FaceMarq**. It uses the name and addresses of the computer, takes other ports if
+443, 8000 or 8001 are in use, and shows the addresses at the end. What was entered while trying comes along.
+
+With a name or ports of your own:
 
 1. Copy the `FaceMarq` folder to the server.
 2. Right-click the Start button, choose **Terminal (Admin)** or **PowerShell (Admin)**, and go to the folder.
@@ -43,7 +52,7 @@ This works on this computer only and needs no administrator rights. **Stop FaceM
 
 FaceMarq now starts with the computer. It is installed in `C:\FaceMarq`; add `-Folder D:\FaceMarq` for another place.
 
-**Another program uses a port?** While the old software still runs on the same computer it usually holds ports 8000 and 8001. Give FaceMarq others:
+**Another program uses a port?** The installer then takes 5443, 8100 and 8101 by itself. To choose them yourself:
 
 ```powershell
 .\facemarq.ps1 install -Name attendance.example.com -Port 5443 -TerminalPort 8100 -HeartbeatPort 8101
@@ -52,14 +61,16 @@ FaceMarq now starts with the computer. It is installed in `C:\FaceMarq`; add `-F
 | Port | For | Open it in |
 | --- | --- | --- |
 | 443 TCP | Browsers and tablets | The company network |
-| 8000 TCP | Hanvon terminals: punches and jobs | The networks the terminals are in |
-| 8001 UDP | Hanvon terminals: sign of life | The networks the terminals are in |
+| 8000 TCP | Face terminals: punches and jobs | The networks the terminals are in |
+| 8001 UDP | Face terminals: sign of life | The networks the terminals are in |
 
 The database is only reachable from the server itself. Terminals speak without strong encryption, so connect branches through a VPN
-instead of opening ports 8000 and 8001 to the internet.
+instead of opening ports 8000 and 8001 to the internet. They prove who they are by their serial number only, so let the firewall accept
+these two ports from the addresses of the terminals and from nowhere else.
 
 **Update:** run the same `install` command from the new folder. The data stays.
-**Back up:** `.\facemarq.ps1 backup -To E:\Backups`. Do this daily with the Windows Task Scheduler, to another disk.
+**Back up:** `.\facemarq.ps1 backup -To E:\Backups -Daily` copies everything every night at 02:30 and keeps the last 14 copies. Use another disk. Without `-Daily` it makes one copy now.
+**Go back:** `.\facemarq.ps1 restore -From E:\Backups\facemarq-2026-12-31-0230`.
 **Remove:** `.\facemarq.ps1 uninstall`. The data stays until you delete it yourself.
 
 > The file `data\facemarq.key` unlocks faces, photos and identity numbers. Keep a copy somewhere safe and apart from the backups.
@@ -91,4 +102,4 @@ punches later.
 
 ## Forgot the administrator password?
 
-On the server: `server\FaceMarq.Server.exe reset-password admin`
+On the server, in an administrator window: `C:\FaceMarq\server\FaceMarq.Server.exe reset-password admin`

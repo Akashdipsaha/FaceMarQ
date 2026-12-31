@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { SmartFaceChoices, SmartFaceConnect, SmartFaceFound, SmartFaceState } from '@/api/bridge'
+import type { CopyChoices, CopyConnect, CopyFound, CopyState } from '@/api/bridge'
 import { call, fieldError, refresh, useApi, useSend } from '@/app/api'
 import { addMonths, firstOf, lastOf, monthOf, showDay, showMonth } from '@/lib/dates'
 import { Button, Checkbox, confirm, count, DateField, Empty, Field, Icon, type IconName, Meter, MonthStepper, Note, Page, Panel, Pill, SelectField, Skeleton, Spinner, Stat, Steps, Switch, TextField } from '@/ui'
@@ -9,9 +9,9 @@ import './bridge.css'
 
 const steps = ['Connect', 'Choose', 'Import', 'Follow until the switch-over']
 
-export default function SmartFace() {
+export default function ImportPage() {
   const [busy, setBusy] = useState(false)
-  const { data: s, isError, error, refetch } = useApi<SmartFaceState>('bridge/state', {}, { every: busy ? 1000 : 20_000 })
+  const { data: s, isError, error, refetch } = useApi<CopyState>('bridge/state', {}, { every: busy ? 1000 : 20_000 })
   const running = s?.run != null
   useEffect(() => {
     setBusy(running)
@@ -22,7 +22,7 @@ export default function SmartFace() {
   const at = !s?.login ? 0 : running ? 2 : s.result?.state === 'Done' ? 3 : 1
 
   return (
-    <Page title="SmartFace import" lead="Copies units, people, terminals, punches and history from SmartFace. SmartFace is only read: nothing in it is changed.">
+    <Page title="Import old records" lead="Copies units, people, terminals, punches and history from the old system. The old system is only read: nothing in it is changed.">
       {isError && !s ? (
         <Empty icon="warning-circle" title="This page cannot be loaded" action={<Button onClick={() => refetch()}>Try again</Button>}>
           {error.message}
@@ -50,10 +50,10 @@ export default function SmartFace() {
 
 /* ---------------------------------------------------------------- connection */
 
-function Connect({ s, onDone, onCancel }: { s: SmartFaceState; onDone: () => void; onCancel?: () => void }) {
-  const [form, setForm] = useState<SmartFaceConnect>({ server: s.login?.server ?? '', database: s.login?.database ?? 'OLD_EMP', user: s.login?.user ?? '', password: '', checkCertificate: s.login?.checkCertificate ?? false })
-  const set = (x: Partial<SmartFaceConnect>) => setForm((f) => ({ ...f, ...x }))
-  const test = useSend(() => call<SmartFaceFound>('POST', 'bridge/connection', form), { areas: ['bridge'], done: (f) => `Connected: ${count(f.people)} people found`, after: onDone })
+function Connect({ s, onDone, onCancel }: { s: CopyState; onDone: () => void; onCancel?: () => void }) {
+  const [form, setForm] = useState<CopyConnect>({ server: s.login?.server ?? '', database: s.login?.database ?? '', user: s.login?.user ?? '', password: '', checkCertificate: s.login?.checkCertificate ?? false })
+  const set = (x: Partial<CopyConnect>) => setForm((f) => ({ ...f, ...x }))
+  const test = useSend(() => call<CopyFound>('POST', 'bridge/connection', form), { areas: ['bridge'], done: (f) => `Connected: ${count(f.people)} people found`, after: onDone })
   const known = s.login && s.login.server === form.server?.trim() && s.login.user === form.user?.trim()
   return (
     <form
@@ -63,8 +63,8 @@ function Connect({ s, onDone, onCancel }: { s: SmartFaceState; onDone: () => voi
       }}
     >
       <Panel
-        title="Connect to SmartFace's database"
-        sub="SmartFace keeps its data in Microsoft SQL Server. Ask whoever looks after that server for these details."
+        title="Connect to the old system's database"
+        sub="The old system keeps its data in Microsoft SQL Server. Ask whoever looks after that server for these details."
         foot={
           <div className="row end wrap grow">
             {onCancel && (
@@ -99,9 +99,9 @@ function Connect({ s, onDone, onCancel }: { s: SmartFaceState; onDone: () => voi
   )
 }
 
-function Connected({ s, onChange }: { s: SmartFaceState; onChange: () => void }) {
+function Connected({ s, onChange }: { s: CopyState; onChange: () => void }) {
   const { login, found } = s
-  const again = useSend(() => call<SmartFaceFound>('POST', 'bridge/connection', { server: login?.server ?? null, database: login?.database ?? null, user: login?.user ?? null, password: '', checkCertificate: login?.checkCertificate ?? false } satisfies SmartFaceConnect), { areas: ['bridge'], done: 'SmartFace answers' })
+  const again = useSend(() => call<CopyFound>('POST', 'bridge/connection', { server: login?.server ?? null, database: login?.database ?? null, user: login?.user ?? null, password: '', checkCertificate: login?.checkCertificate ?? false } satisfies CopyConnect), { areas: ['bridge'], done: 'The old system answers' })
   const forget = useSend(() => call('DELETE', 'bridge/connection'), { areas: ['bridge'], done: 'The login was deleted' })
   if (!login) return null
   return (
@@ -123,7 +123,7 @@ function Connected({ s, onChange }: { s: SmartFaceState; onChange: () => void })
               icon="link-break"
               busy={forget.isPending}
               onClick={async () => {
-                if (await confirm({ title: 'Delete the login to SmartFace?', body: 'FaceMarq stops following SmartFace. Everything that was imported stays. You can connect again at any time.', action: 'Delete the login', danger: true })) forget.mutate()
+                if (await confirm({ title: 'Delete the login to the old system?', body: 'FaceMarq stops following the old system. Everything that was imported stays. You can connect again at any time.', action: 'Delete the login', danger: true })) forget.mutate()
               }}
             >
               Disconnect
@@ -151,19 +151,19 @@ function Connected({ s, onChange }: { s: SmartFaceState; onChange: () => void })
 
 type Flag = 'faces' | 'punches' | 'fixClock' | 'days' | 'users' | 'photos'
 
-function Choose({ s }: { s: SmartFaceState }) {
-  const [x, setX] = useState<SmartFaceChoices>(s.choices)
+function Choose({ s }: { s: CopyState }) {
+  const [x, setX] = useState<CopyChoices>(s.choices)
   const [all, setAll] = useState(s.choices.from == null)
-  const set = (v: Partial<SmartFaceChoices>) => setX((o) => ({ ...o, ...v }))
+  const set = (v: Partial<CopyChoices>) => setX((o) => ({ ...o, ...v }))
   const start = useSend(() => call('POST', 'bridge/import', { ...x, from: all ? null : x.from }), { areas: ['bridge'] })
   const flag = (key: Flag, label: string, hint: string, disabled = false) => <Switch checked={x[key] && !disabled} disabled={disabled} onChange={(on) => set({ [key]: on })} label={label} hint={hint} />
   const again = s.result != null
   const month = monthOf(x.keepUntil)
   const plan: [IconName, string][] = [
-    ['eye', 'SmartFace is only read, without locking anything, so people can go on working with it.'],
-    ['users', `Units, lists, shifts, holidays, terminals and people are copied. ${again ? 'Records that are here already are only updated if they changed in SmartFace since the last import.' : 'Records with the same number or code that are here already are joined, not doubled.'}`],
+    ['eye', 'The old system is only read, without locking anything, so people can go on working with it.'],
+    ['users', `Units, lists, shifts, holidays, terminals and people are copied. ${again ? 'Records that are here already are only updated if they changed in the old system since the last import.' : 'Records with the same number or code that are here already are joined, not doubled.'}`],
     ...(x.punches ? ([['clock', `Punches ${all ? 'from the very first one' : `from ${showDay(x.from)}`} are copied.${x.fixClock ? ' Those from times when the server or a terminal had a wrong clock get their real time and a note.' : ''}`]] as [IconName, string][]) : []),
-    ...(x.days ? ([['lock', `The days until ${showDay(lastOf(month))} are copied exactly as SmartFace worked them out, because wages were paid on them. These months are closed.`]] as [IconName, string][]) : []),
+    ...(x.days ? ([['lock', `The days until ${showDay(lastOf(month))} are copied exactly as the old system worked them out, because wages were paid on them. These months are closed.`]] as [IconName, string][]) : []),
     ['arrows-clockwise', x.days ? `From ${showDay(firstOf(addMonths(month, 1)))} on, FaceMarq works the days out from the punches.` : 'FaceMarq works all days out from the punches, which can differ from what was paid.'],
     ...(x.users ? ([['lock-key', 'Accounts come without passwords and stay switched off until you set one.']] as [IconName, string][]) : []),
   ]
@@ -179,7 +179,7 @@ function Choose({ s }: { s: SmartFaceState }) {
             icon="download-simple"
             busy={start.isPending}
             onClick={async () => {
-              if (s.before > 0 && !(await confirm({ title: `Import into a FaceMarq that has ${count(s.before)} people?`, body: 'People with the same employee number are joined with those from SmartFace, and SmartFace wins. It is best to start with an empty FaceMarq.', action: 'Import anyway' }))) return
+              if (s.before > 0 && !(await confirm({ title: `Import into a FaceMarq that has ${count(s.before)} people?`, body: 'People with the same employee number are joined with those from the old system, and the old system wins. It is best to start with an empty FaceMarq.', action: 'Import anyway' }))) return
               start.mutate()
             }}
           >
@@ -191,7 +191,7 @@ function Choose({ s }: { s: SmartFaceState }) {
       <div className="stack" style={{ '--gap': 'var(--s-5)' } as React.CSSProperties}>
         <div className="bridge-options">
           {flag('faces', 'Faces', 'Only of people who still work here. New terminals then know them without a new photo.')}
-          {flag('punches', 'Punches', 'With the corrections made in SmartFace and their reasons.')}
+          {flag('punches', 'Punches', 'With the corrections made in the old system and their reasons.')}
           {flag('fixClock', 'Correct wrong clocks', 'Finds periods that were stored hours too early after the server was moved.', !x.punches)}
           {flag('days', 'Days of closed months', 'Late, early, hours and overtime as they were paid.')}
           {flag('users', 'Accounts', 'Names and units, never passwords.')}
@@ -239,7 +239,7 @@ function Choose({ s }: { s: SmartFaceState }) {
 
 /* ------------------------------------------------------------------ progress */
 
-function Working({ s }: { s: SmartFaceState }) {
+function Working({ s }: { s: CopyState }) {
   const stop = useSend(() => call('POST', 'bridge/import/stop'), { areas: ['bridge'] })
   const run = s.run
   if (!run) return null
@@ -280,15 +280,15 @@ function Working({ s }: { s: SmartFaceState }) {
 
 const every = [2, 5, 10, 15, 30, 60].map((n) => ({ value: n, label: `Every ${n} minutes` }))
 
-function Follow({ s }: { s: SmartFaceState }) {
+function Follow({ s }: { s: CopyState }) {
   const f = s.follow
-  const save = useSend((x: { on: boolean; minutes: number }) => call('PUT', 'bridge/follow', x), { areas: ['bridge'], done: (_, x) => (x.on ? 'FaceMarq follows SmartFace' : 'FaceMarq no longer follows SmartFace') })
-  const now = useSend(() => call<SmartFaceState['follow']>('POST', 'bridge/follow/now'), { areas: ['bridge', 'time', 'today', 'people'], done: (r) => (r.problem ? 'SmartFace did not answer' : 'Up to date with SmartFace') })
+  const save = useSend((x: { on: boolean; minutes: number }) => call('PUT', 'bridge/follow', x), { areas: ['bridge'], done: (_, x) => (x.on ? 'FaceMarq follows the old system' : 'FaceMarq no longer follows the old system') })
+  const now = useSend(() => call<CopyState['follow']>('POST', 'bridge/follow/now'), { areas: ['bridge', 'time', 'today', 'people'], done: (r) => (r.problem ? 'The old system did not answer' : 'Up to date with the old system') })
   return (
     <Panel
-      title="Follow SmartFace"
-      sub="Until the switch-over, terminals keep talking to SmartFace. FaceMarq fetches new punches, people and changes every few minutes, so both show the same."
-      actions={f.on && <Pill tone={f.problem ? 'late' : 'ok'} live={!f.problem} icon="warning">{f.problem ? 'SmartFace is away' : 'Following'}</Pill>}
+      title="Follow the old system"
+      sub="Until the switch-over, terminals keep talking to the old system. FaceMarq fetches new punches, people and changes every few minutes, so both show the same."
+      actions={f.on && <Pill tone={f.problem ? 'late' : 'ok'} live={!f.problem} icon="warning">{f.problem ? 'The old system is away' : 'Following'}</Pill>}
     >
       <div className="stack">
         <div className="row between wrap top">
@@ -296,11 +296,11 @@ function Follow({ s }: { s: SmartFaceState }) {
             checked={f.on}
             disabled={save.isPending}
             onChange={async (on) => {
-              if (!on && !(await confirm({ title: 'Stop following SmartFace?', body: 'Do this on the day of the switch-over, when the terminals talk to FaceMarq. Everything fetched so far stays.', action: 'Stop following' }))) return
+              if (!on && !(await confirm({ title: 'Stop following the old system?', body: 'Do this on the day of the switch-over, when the terminals talk to FaceMarq. Everything fetched so far stays.', action: 'Stop following' }))) return
               save.mutate({ on, minutes: f.minutes })
             }}
-            label="Follow SmartFace"
-            hint={f.on ? 'Switch this off when the terminals talk to FaceMarq.' : 'Nothing new arrives from SmartFace while this is off.'}
+            label="Follow the old system"
+            hint={f.on ? 'Switch this off when the terminals talk to FaceMarq.' : 'Nothing new arrives from the old system while this is off.'}
           />
           <div className="row wrap">
             <SelectField size="sm" aria-label="How often" value={f.minutes} options={every} onChange={(minutes) => save.mutate({ on: f.on, minutes })} />

@@ -5,7 +5,7 @@ import type { TaskInfo } from '@/api/platform'
 import type { Counted, DayRow, DayTotals, RecalculateInput, TaskStarted } from '@/api/time'
 import { type ApiError, call, fieldError, url, useApi, useChoices, useSend } from '@/app/api'
 import { type Day, addDays, daysBetween, getZone, nowMinutes, showDay, showRange, today as dayNow } from '@/lib/dates'
-import { Button, Checkbox, Combobox, DateField, DayStrip, Dialog, hhmm, Meter, Note, Popover, Search, type Span, type Tick, TimeField, type Tone, count } from '@/ui'
+import { Button, Checkbox, Combobox, DateField, DayStrip, Dialog, hhmm, Meter, Note, Popover, Search, type Span, type Tick, TimeField, type Tone, count, told } from '@/ui'
 import './time.css'
 
 /* ------------------------------------------------------------- times and words */
@@ -323,7 +323,7 @@ export function ReasonField({ value, onChange, error, options = REASONS, label =
       )}
       <div className="row wrap" style={{ gap: 6 }}>
         {options.map((r) => (
-          <button key={r} type="button" className="time-suggest" aria-pressed={value === r} onClick={() => onChange(r)}>
+          <button key={r} type="button" className="time-suggest" aria-pressed={value === r} onClick={(e) => (onChange(r), told(e.currentTarget))}>
             {r}
           </button>
         ))}

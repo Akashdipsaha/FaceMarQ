@@ -77,7 +77,7 @@ export function FirstAccount({ state }: { state: SignInState }) {
         <TextField label="User name" value={f.name} onChange={set('name')} error={err('name')} autoComplete="username" autoCapitalize="none" required />
         <TextField label="Password" hint="At least 10 characters. A short sentence works well." type="password" value={f.password} onChange={set('password')} error={err('password')} autoComplete="new-password" required />
         <TextField label="Password again" type="password" value={f.again} onChange={set('again')} error={differs ? 'The two passwords are different.' : undefined} autoComplete="new-password" required />
-        {state.needsCode && <TextField label="Setup code" hint="Six digits, written in the server's log" value={f.code} onChange={set('code')} error={err('code')} inputMode="numeric" required />}
+        {state.needsCode && <TextField label="Setup code" hint="Written in the server's log" value={f.code} onChange={set('code')} error={err('code')} autoCapitalize="characters" autoComplete="off" required />}
         <Button kind="primary" size="lg" submit busy={send.isPending} style={{ marginTop: 6 }}>
           Create account
         </Button>

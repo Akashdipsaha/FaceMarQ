@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Field } from './fields.tsx'
+import { Field, told } from './fields.tsx'
 import { useFloating } from './floating.ts'
 import { Icon, type IconName, Spinner } from './Icon.tsx'
 
@@ -95,6 +95,7 @@ export function Combobox<T extends string | number>(p: One<T> | Many<T>) {
       p.onChange(o.value)
       close()
     }
+    told(box.current)
   }
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -143,6 +144,8 @@ export function Combobox<T extends string | number>(p: One<T> | Many<T>) {
             disabled={disabled}
             placeholder={(open && summary) || summary || placeholder}
             value={open ? text : summary}
+            // looking for something changes nothing yet
+            onInput={(e) => e.stopPropagation()}
             onChange={(e) => {
               setText(e.target.value)
               onSearch?.(e.target.value)
@@ -153,7 +156,7 @@ export function Combobox<T extends string | number>(p: One<T> | Many<T>) {
           {loading ? (
             <Spinner size={16} />
           ) : clear && !disabled ? (
-            <button type="button" aria-label="Clear" className="faint" onClick={() => (p.multiple ? p.onChange([]) : p.onChange(null))}>
+            <button type="button" aria-label="Clear" className="faint" onClick={() => (p.multiple ? p.onChange([]) : p.onChange(null), told(box.current))}>
               <Icon name="x" size={15} />
             </button>
           ) : (

@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 
 namespace FaceMarq.Bridge;
 
-/// <summary>How to reach SmartFace's SQL Server. Kept encrypted with the settings, never written to a log.</summary>
+/// <summary>How to reach the old system's SQL Server. Kept encrypted with the settings, never written to a log.</summary>
 internal sealed record OldLogin(string Server, string Database, string User, string Password, bool CheckCertificate)
 {
     public sealed override string ToString() => $"{Server}/{Database}";
@@ -18,7 +18,7 @@ internal readonly struct OldRow(DbDataReader r)
     public string? Text(string name) { var i = r.GetOrdinal(name); return r.IsDBNull(i) ? null : r.GetString(i).Trim() is { Length: > 0 } s ? s : null; }
     /// <summary>With its blanks, for codes in which the position means something.</summary>
     public string? Raw(string name) { var i = r.GetOrdinal(name); return r.IsDBNull(i) ? null : r.GetString(i); }
-    // SmartFace keeps numbers in columns of every size
+    // The old system keeps numbers in columns of every size
     public long? Long(string name) { var reader = r; return Get(name, i => Convert.ToInt64(reader.GetValue(i))); }
     public int? Int(string name) => (int?)Long(name);
     public bool Yes(string name) => Long(name) is not (null or 0);
@@ -50,7 +50,7 @@ internal static class OldSources
 }
 
 /// <summary>
-/// The only way to SmartFace's database, and it can only look. It takes nothing but the queries listed in <see cref="OldQuery"/>,
+/// The only way to the old system's database, and it can only look. It takes nothing but the queries listed in <see cref="OldQuery"/>,
 /// uses one connection, asks for a read-only one, and takes no locks.
 /// </summary>
 internal sealed class OldDatabase(OldLogin login) : IOldSource
@@ -125,8 +125,8 @@ internal sealed class OldDatabase(OldLogin login) : IOldSource
     {
         18456 or 18452 or 18470 or 18486 or 18487 or 18488 => new("SQL Server does not accept this user and password.", "password"),
         4060 => new("This user cannot open a database with this name.", "database"),
-        208 or 207 => new("This database does not look like SmartFace. Check the name of the database.", "database"),
-        229 => new("This user may not read SmartFace's tables. Ask for a login with the role db_datareader.", "user"),
+        208 or 207 => new("This database does not look like the old system. Check the name of the database.", "database"),
+        229 => new("This user may not read the old system's tables. Ask for a login with the role db_datareader.", "user"),
         -2 => new("SQL Server took too long to answer. Try again when it is less busy.", "server"),
         -2146893019 => new("The certificate of the server is not trusted by this computer. Untick the certificate check, or install the certificate.", "checkCertificate"),
         _ => new($"SQL Server cannot be reached. Check the address, the port and the firewall. (Code {e.Number})", "server"),

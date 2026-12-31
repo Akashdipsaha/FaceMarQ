@@ -5,7 +5,7 @@ import type { Duplicate, NumberSuggestion, PersonInput, PrivateInput, RuleInput 
 import { type ApiError, call, fieldError, useApi, useChoices, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
 import { showDay, today } from '@/lib/dates'
-import { Avatar, Button, Checkbox, Combobox, Icon, Note, Page, Panel, Steps, Switch } from '@/ui'
+import { Avatar, Button, Checkbox, Combobox, Icon, Note, Page, Panel, Steps, Switch, useUnsaved } from '@/ui'
 import './people.css'
 import { BasicFields, JobFields, newPerson, newPrivate, NumberFields, PrivateFields } from './PersonForm'
 import { PhotoDialog } from './Photo'
@@ -31,6 +31,8 @@ export default function AddPerson() {
   const [done, setDone] = useState<{ id: number; name: string } | null>(null)
   const [photo, setPhoto] = useState(false)
   const top = useRef<HTMLDivElement>(null)
+  const [typed, setTyped] = useState(false)
+  useUnsaved(typed && !done)
 
   // whoever sees one unit only does not have to choose it
   useEffect(() => {
@@ -95,6 +97,7 @@ export default function AddPerson() {
     suggested.current = null
     add.reset()
     setDone(null)
+    setTyped(false)
     setStep(0)
   }
 
@@ -104,6 +107,7 @@ export default function AddPerson() {
         <Steps steps={steps} at={step} />
         {step < 3 ? (
           <form
+            onInput={() => setTyped(true)}
             onSubmit={(e) => {
               e.preventDefault()
               forward()

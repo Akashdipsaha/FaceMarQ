@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MyConsent, MyProfile, MyPunchDone, MyPunchState } from '@/api/requests'
 import { call, useApi, useSend } from '@/app/api'
-import { showDay } from '@/lib/dates'
+import { showDay, today } from '@/lib/dates'
 import { Button, Empty, Icon, Note, Page, Panel, Skeleton, Spinner } from '@/ui'
 import { gap } from '../requests/parts'
 import { span, time } from '../requests/words'
@@ -211,14 +211,14 @@ function Camera({ state }: { state: MyPunchState }) {
 }
 
 function Marks({ state: s }: { state: MyPunchState }) {
-  const counted = s.today.filter((p) => !p.waiting)
+  const counted = s.punches.filter((p) => !p.waiting)
   const first = counted[0]
   const last = counted.at(-1)
   return (
-    <Panel title="Today" sub={first && last && last !== first ? `${span(Math.round((Date.parse(last.at) - Date.parse(first.at)) / 60_000))} from the first to the last punch` : undefined}>
-      {s.today.length ? (
+    <Panel title={s.day === today() ? 'Today' : 'Since yesterday'} sub={first && last && last !== first ? `${span(Math.round((Date.parse(last.at) - Date.parse(first.at)) / 60_000))} from the first to the last punch` : undefined}>
+      {s.punches.length ? (
         <ul className="rq-lines">
-          {s.today.map((p) => (
+          {s.punches.map((p) => (
             <li key={p.at}>
               <Icon name={p.waiting ? 'hourglass-medium' : 'check-circle'} size={19} fill className="faint" />
               <b className="num">{time(p.at)}</b>

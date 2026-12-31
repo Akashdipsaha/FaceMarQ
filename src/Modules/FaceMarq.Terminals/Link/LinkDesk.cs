@@ -13,11 +13,14 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     private static readonly TimeSpan Remember = TimeSpan.FromSeconds(10), Touch = TimeSpan.FromSeconds(20), InfoEvery = TimeSpan.FromHours(20);
     private static readonly string[] TimeFormats = ["yyyy-M-d H:m:s", "yyyy/M/d H:m:s", "yyyy-M-d'T'H:m:s", "yyyy-M-d H:m", "yyyyMMddHHmmss"];
 
-    private sealed class Known(Caller who, string name, int unitId, DateTimeOffset readAt)
+    /// <summary>When and from where a terminal called last.</summary>
+    private readonly record struct Place(DateTimeOffset At, string? Address);
+    private sealed class Known(Caller who, string name, int unitId, Place last, DateTimeOffset readAt)
     {
         public Caller Who => who;
         public string Name => name;
         public int UnitId => unitId;
+        public Place Last => last;
         public DateTimeOffset ReadAt => readAt;
     }
     private sealed class Run(JobKind kind, IEnumerable<Step> steps)
@@ -37,14 +40,18 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     }
 
     private readonly ConcurrentDictionary<string, Known> _known = [];
-    private readonly ConcurrentDictionary<int, DateTimeOffset> _touched = [];
+    private readonly ConcurrentDictionary<int, Place> _touched = [];
     private readonly ConcurrentDictionary<int, SemaphoreSlim> _gates = [];
     private readonly ConcurrentDictionary<long, Run> _runs = [];
     /// <summary>Leaves database connections free for the pages when many terminals catch up at once.</summary>
     private readonly SemaphoreSlim _few = new(5);
 
     /// <summary>After a terminal was installed, changed or retired.</summary>
-    public void Forget() => _known.Clear();
+    public void Forget()
+    {
+        _known.Clear();
+        _touched.Clear();
+    }
 
     /// <summary>Jobs that were under way when the server stopped begin again.</summary>
     public Task Begin() => With(async (db, _) =>
@@ -73,15 +80,23 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
                     t.Family = speaks;
                     await db.SaveChangesAsync();
                 }
-                return new Known(new Caller(t.Id, t.Serial, t.Family), t.Name, t.UnitId, clock.Utc);
+                return new Known(new Caller(t.Id, t.Serial, t.Family), t.Name, t.UnitId, new Place(t.LastSeen ?? default, t.Address), clock.Utc);
             });
             if (k is null) { _known.TryRemove(serial, out _); return null; }
             _known[serial] = k;
         }
-        var last = _touched.GetValueOrDefault(k.Who.Id);
-        if (last + Touch < clock.Utc && (last == default ? _touched.TryAdd(k.Who.Id, clock.Utc) : _touched.TryUpdate(k.Who.Id, clock.Utc, last))) await Seen(k, address);
+        var last = _touched.GetOrAdd(k.Who.Id, k.Last);
+        // the protocol knows no secret, only the serial. While the terminal calls in from one address, another one claiming to be it is refused
+        if (last.Address is not null && last.Address != address && last.At + OnlineFor > clock.Utc) { await Double(k, last.Address, address); return null; }
+        if (last.At + Touch < clock.Utc && _touched.TryUpdate(k.Who.Id, new Place(clock.Utc, address), last)) await Seen(k, address);
         return k.Who;
     }
+
+    private Task Double(Known k, string here, string there) => With(async (_, services) =>
+    {
+        await services.GetRequiredService<Alerts>().Raise($"terminal-double:{k.Who.Id}", Severity.Serious, $"A second device says it is {k.Name}", $"{there} was refused, because the terminal is at {here}. If the terminal just got a new address, it is accepted after five minutes. If not, find out what is at {there}.", $"/terminals/{k.Who.Id}", k.UnitId);
+        return 0;
+    });
 
     private async Task Unknown(Db db, IServiceProvider services, string serial, TerminalFamily? family, string address)
     {
@@ -91,8 +106,8 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         await db.Database.ExecuteSqlAsync($"insert into unknown_terminals (serial, family, address, first_seen, last_seen) values ({serial}, {kind}, {address}, {now}, {now}) on conflict (serial) do update set last_seen = excluded.last_seen, address = excluded.address");
         if (family is { } sure) await db.UnknownTerminals.Where(u => u.Serial == serial && u.Family != sure).ExecuteUpdateAsync(s => s.SetProperty(u => u.Family, sure));
         if (!isNew) return;
-        await services.GetRequiredService<Alerts>().Raise($"terminal-unknown:{serial}", Severity.Info, "A new terminal is calling in", $"Serial number {serial}. It gets no data until it is installed.", "/terminals");
-        live.Send(new LiveEvent("terminal", null, new { serial }));
+        await services.GetRequiredService<Alerts>().Raise($"terminal-unknown:{serial}", Severity.Info, "A new terminal is calling in", "It gets no data until it is installed. Its serial number is on the terminals page.", "/terminals");
+        live.Send(new LiveEvent("terminal", null, new { }));
     }
 
     private Task Seen(Known k, string address) => With(async (db, services) =>
@@ -112,6 +127,8 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         // its clock, its memory and who is on it are read about once a day, and always when it comes back: a short power cut may have reset the clock
         if (isBack || known.ReadAt is null || clock.Utc - known.ReadAt > InfoEvery)
         {
+            // raised again if the second device still calls
+            await services.GetRequiredService<Alerts>().Resolve($"terminal-double:{id}");
             var lately = isBack && before is { } silentSince ? silentSince : clock.Utc - InfoEvery;
             // what an earlier device at this place was asked does not count
             if (linked > lately) lately = linked;

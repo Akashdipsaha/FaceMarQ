@@ -6,7 +6,7 @@ import { useLive } from '@/app/live'
 import { screens } from '@/app/screens'
 import { useSession } from '@/app/session'
 import { type Day, addDays, today } from '@/lib/dates'
-import { Avatar, BulkBar, Button, Combobox, DayStepper, DefList, Dialog, Empty, IconButton, Menu, Meter, Note, Page, Panel, Person, Pill, type Range, RangeField, Search, SelectField, Skeleton, Stat, Table, Tabs, TextField, confirm, count } from '@/ui'
+import { Avatar, BulkBar, Button, Combobox, DayStepper, DefList, Dialog, Empty, IconButton, Menu, Meter, Note, Page, Panel, Person, Pill, type Range, RangeField, Search, SelectField, Skeleton, Stat, Table, Tabs, TextField, confirm, count, useUnsaved } from '@/ui'
 import { JobTable } from './JobTable'
 import { type Draft, LinkOff, Newer, Pager, PlaceFields, Retry, State, emptyDraft, useAddress, useFresh, useHeld, usePeopleOn, useSlow } from './parts'
 import { clockWords, clockWrong, families, local, modes, moment, people, places, plural, sentWords, since } from './words'
@@ -39,12 +39,12 @@ export default function Terminal() {
       </Page>
     )
   const t = d.terminal
-  const hanvon = t.family !== 'Kiosk'
+  const device = t.family !== 'Kiosk'
   const tab = (at.text('tab') || 'overview') as Tab
   const go = (v: Tab) => at.set({ tab: v === 'overview' ? null : v, place: null, q: null, state: null })
   return (
-    <Page title={t.name} back={back} lead={<span className="row wrap" style={{ gap: 10 }}><State t={t} /> {since(t)}</span>} actions={t.own && t.state !== 'Retired' && hanvon && can('terminals.send') && <Actions d={d} />}>
-      {hanvon && <LinkOff link={list.data?.link} />}
+    <Page title={t.name} back={back} lead={<span className="row wrap" style={{ gap: 10 }}><State t={t} /> {since(t)}</span>} actions={t.own && t.state !== 'Retired' && device && can('terminals.send') && <Actions d={d} />}>
+      {device && <LinkOff link={list.data?.link} />}
       <Tabs<Tab>
         label="About this terminal"
         value={tab}
@@ -52,7 +52,7 @@ export default function Terminal() {
         tabs={[
           { value: 'overview', label: 'Overview', icon: 'device-tablet' },
           { value: 'people', label: 'People', icon: 'users-three', count: t.people },
-          { value: 'jobs', label: 'Jobs', icon: 'list-checks', count: t.openJobs || undefined, hidden: !hanvon },
+          { value: 'jobs', label: 'Jobs', icon: 'list-checks', count: t.openJobs || undefined, hidden: !device },
           { value: 'punches', label: 'Punches', icon: 'clock' },
           { value: 'settings', label: 'Settings', icon: 'gear', hidden: !t.own || !can('terminals.manage') },
         ]}
@@ -60,7 +60,7 @@ export default function Terminal() {
       {(tab === 'overview' || tab === 'people') && <Attention d={d} removalsOnly={tab === 'people'} />}
       {tab === 'overview' && <Overview d={d} />}
       {tab === 'people' && <People d={d} />}
-      {tab === 'jobs' && hanvon && <TerminalJobs id={id} />}
+      {tab === 'jobs' && device && <TerminalJobs id={id} />}
       {tab === 'punches' && <Punches d={d} />}
       {tab === 'settings' && t.own && can('terminals.manage') && <Settings key={`${id} ${t.state === 'Retired'}`} d={d} />}
     </Page>
@@ -207,7 +207,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
 function Overview({ d }: { d: TerminalDetail }) {
   const t = d.terminal
   const m = d.memory
-  const hanvon = t.family !== 'Kiosk'
+  const device = t.family !== 'Kiosk'
   const room = (used: number | null, limit: number | null, label: string) =>
     used == null ? null : (
       <span className="tm-room">
@@ -222,9 +222,9 @@ function Overview({ d }: { d: TerminalDetail }) {
     <>
       <div className="grid" style={{ '--min': '150px' } as CSSProperties}>
         <Panel><Stat label="Punches today" value={t.punchesToday} detail={t.lastPunchAt ? `Last at ${local(t.lastPunchAt)}` : 'None yet'} /></Panel>
-        <Panel><Stat label={hanvon ? 'People on it' : 'People who may punch'} value={t.people} detail={t.noFace ? `${count(t.noFace)} without a face` : 'All with a face'} tone={t.noFace ? 'late' : undefined} /></Panel>
-        {hanvon && <Panel><Stat label="Open jobs" value={t.openJobs} detail={t.failedJobs ? `${count(t.failedJobs)} failed lately` : 'None failed lately'} tone={t.failedJobs ? 'absent' : undefined} /></Panel>}
-        {hanvon && <Panel><Stat label="Clock" value={clockWords(t.clockOffset)} detail={m.readAt ? `Read ${moment(m.readAt)}` : 'Read at the first contact'} tone={clockWrong(t) ? 'late' : undefined} /></Panel>}
+        <Panel><Stat label={device ? 'People on it' : 'People who may punch'} value={t.people} detail={t.noFace ? `${count(t.noFace)} without a face` : 'All with a face'} tone={t.noFace ? 'late' : undefined} /></Panel>
+        {device && <Panel><Stat label="Open jobs" value={t.openJobs} detail={t.failedJobs ? `${count(t.failedJobs)} failed lately` : 'None failed lately'} tone={t.failedJobs ? 'absent' : undefined} /></Panel>}
+        {device && <Panel><Stat label="Clock" value={clockWords(t.clockOffset)} detail={m.readAt ? `Read ${moment(m.readAt)}` : 'Read at the first contact'} tone={clockWrong(t) ? 'late' : undefined} /></Panel>}
       </div>
       <div className="split">
         <Panel title="The terminal">
@@ -241,14 +241,14 @@ function Overview({ d }: { d: TerminalDetail }) {
             ]}
           />
         </Panel>
-        <Panel title={hanvon ? 'What it says about itself' : 'Connection'} sub={hanvon ? (m.readAt ? `Read ${moment(m.readAt)}` : 'Not read yet') : undefined}>
+        <Panel title={device ? 'What it says about itself' : 'Connection'} sub={device ? (m.readAt ? `Read ${moment(m.readAt)}` : 'Not read yet') : undefined}>
           <DefList
             rows={[
-              hanvon && ['Faces', room(m.faces, m.faceLimit, 'Faces')],
-              hanvon && ['Punches in memory', room(m.records, m.recordLimit, 'Punches in memory')],
-              hanvon && ['Managers', m.managers == null ? null : m.managers === 0 ? 'None: anyone can open its menu' : count(m.managers)],
-              hanvon && ['Numbers nobody has', m.strangers == null ? null : m.strangers === 0 ? 'None' : `${count(m.strangers)}, enrolled on the device only`],
-              hanvon && ['Firmware', m.firmware],
+              device && ['Faces', room(m.faces, m.faceLimit, 'Faces')],
+              device && ['Punches in memory', room(m.records, m.recordLimit, 'Punches in memory')],
+              device && ['Managers', m.managers == null ? null : m.managers === 0 ? 'None: anyone can open its menu' : count(m.managers)],
+              device && ['Numbers nobody has', m.strangers == null ? null : m.strangers === 0 ? 'None' : `${count(m.strangers)}, enrolled on the device only`],
+              device && ['Firmware', m.firmware],
               ['Address', d.address && <span className="num">{d.address}</span>],
               ['Last contact', moment(t.lastSeen)],
               ['Installed', moment(d.createdAt)],
@@ -460,6 +460,7 @@ function Settings({ d }: { d: TerminalDetail }) {
   const [draft, setDraft] = useState<Draft>(start)
   const [saved, setSaved] = useState(JSON.stringify(start))
   const dirty = JSON.stringify(draft) !== saved
+  useUnsaved(dirty)
   const [replacing, setReplacing] = useState(false)
   const save = useSend((x: Draft) => call('PUT', `terminals/${t.id}`, x satisfies TerminalInput), { areas: ['terminals', 'choices'], done: 'Saved.', after: (_, x) => setSaved(JSON.stringify(x)) })
   const retire = useSend(() => call('POST', `terminals/${t.id}/retire`), { areas: ['terminals', 'choices'], done: `${t.name} is retired.`, after: () => go('/terminals') })

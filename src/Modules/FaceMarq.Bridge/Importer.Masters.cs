@@ -57,7 +57,7 @@ internal sealed partial class Importer
                         codes.Add(l.Code = code);
                     }, here, shared: true);
                 foreach (var same in here.GroupBy(h => h.Value).Where(g => g.Count() > 1))
-                    _report.Note("merged", "Entries with the same name were joined", "SmartFace had them twice. People of both now share one entry.", false, $"{kind}: {same.Key.Name}", $"{same.Count()} entries");
+                    _report.Note("merged", "Entries with the same name were joined", "The old system had them twice. People of both now share one entry.", false, $"{kind}: {same.Key.Name}", $"{same.Count()} entries");
             }
 
             Dictionary<string, Shift> shiftsHere = [];
@@ -74,7 +74,7 @@ internal sealed partial class Importer
             }
             await Sync("autogroup", "Automatic shift groups", auto, g => g.Name, g => g.Name, db.AutoGroups.Include(g => g.Windows).Include(g => g.Shifts).AsSplitQuery(), g => g.Id, (o, g) => Like(o.Name, g.Name), o => new AutoGroup { Name = Cut(o.Name, 100) }, (g, o) =>
             {
-                // the first shift of the list is the one SmartFace shows on days without punches
+                // the first shift of the list is the one the old system shows on days without punches
                 g.DefaultShift = Known(o.Shifts.Count > 0 ? o.Shifts[0].Shift : o.Windows[0].Shift);
                 g.Windows.Clear();
                 g.Windows.AddRange(o.Windows.Select(w => new AutoWindow { FromTime = w.From, ToTime = w.To, ShiftId = Known(w.Shift)!.Id }));
@@ -106,7 +106,7 @@ internal sealed partial class Importer
     public async Task Terminals()
     {
         var rows = await _old.Read(OldQuery.Terminals, r => new OldTerminal(r.Int("ID")!.Value, r.Text("CPUID")!, r.Text("Name")!, r.Int("DeviceMode")!.Value, r.Text("TypeName") ?? "", r.Long("OwnerID"), r.Int("UnitID"), r.Time("CreatedOn")!.Value, r.Time("LastSync")), _cancel);
-        var fallback = await db.Units.OrderBy(u => u.ParentId != null).ThenBy(u => u.Id).Select(u => (int?)u.Id).FirstOrDefaultAsync(_cancel) ?? throw new Problem("SmartFace has no units, so there is nothing to import.");
+        var fallback = await db.Units.OrderBy(u => u.ParentId != null).ThenBy(u => u.Id).Select(u => (int?)u.Id).FirstOrDefaultAsync(_cancel) ?? throw new Problem("The old system has no units, so there is nothing to import.");
         // the time of contact changes all the time and is not a reason to write the terminal again
         Dictionary<int, DateTime?> contact = rows.ToDictionary(r => r.Id, r => r.LastSync);
         rows = [.. rows.Where(r => Mapping.Terminal(r.Type) is not null).Select(r => r with { LastSync = null })];

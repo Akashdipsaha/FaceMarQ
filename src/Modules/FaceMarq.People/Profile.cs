@@ -20,18 +20,17 @@ internal static class Profile
                 me.Can(Permissions.PeoplePrivate) ? filled : null, e.CreatedAt);
         }).Needs(Permissions.PeopleView);
 
-        api.MapGet("/{id:int}/month", async (int id, DateOnly month, Db db, PeopleWork work) =>
+        api.MapGet("/{id:int}/month", async (int id, DateOnly month, Db db, PeopleWork work, Clock clock, Settings settings) =>
         {
             await work.One(id);
             var from = new DateOnly(month.Year, month.Month, 1);
             var to = from.AddMonths(1).AddDays(-1);
-            var days = await db.Days.AsNoTracking().Where(d => d.EmployeeId == id && d.Date >= from && d.Date <= to).OrderBy(d => d.Date)
-                .Select(d => new { Row = new PersonDay(d.Date, d.Symbol, d.Code, d.IsRest, d.IsHoliday, d.LeaveType!.Name, d.LeaveDays, d.Shift!.Code, d.FirstIn, d.LastOut, d.LateMinutes, d.EarlyMinutes, d.Excused, d.WorkMinutes, d.OvertimeMinutes, d.Corrected), d.Pay }).ToListAsync();
-            var rows = days.Select(d => d.Row).ToList();
+            var days = await db.Days.AsNoTracking().Include(d => d.Shift).Include(d => d.PlannedShift).Include(d => d.LeaveType).Where(d => d.EmployeeId == id && d.Date >= from && d.Date <= to).OrderBy(d => d.Date).ToListAsync();
+            var rows = days.ConvertAll(d => new PersonDay(d.Date, d.Symbol, d.Code, d.IsRest, d.IsHoliday, d.LeaveType?.Name, d.LeaveDays, d.Shift?.Code, d.FirstIn, d.LastOut, d.LateMinutes, d.EarlyMinutes, d.Excused, d.WorkMinutes, d.OvertimeMinutes, d.Corrected));
+            var moment = Moment.Of(clock, settings);
             var last = await db.Punches.AsNoTracking().Where(p => p.EmployeeId == id && p.State != PunchState.Removed).OrderByDescending(p => p.At).Take(8)
                 .Select(p => new PersonPunch(p.At, p.Direction, db.Terminals.Where(t => t.Id == p.TerminalId).Select(t => t.Name).FirstOrDefault(), p.Source, p.Verified, p.State)).ToListAsync();
-            return new PersonMonth(rows, days.Sum(d => d.Pay), rows.Count(d => d.Code is DayCode.Present or DayCode.HalfDay or DayCode.OnDuty), rows.Count(d => d.Symbol == "A" && d.Date < work.Today), rows.Count(d => d.LateMinutes > 0 && !d.Excused), rows.Where(d => !d.Excused).Sum(d => d.LateMinutes),
-                rows.Count(d => d.EarlyMinutes > 0 && !d.Excused), rows.Count(d => d.Code == DayCode.OnePunch), rows.Sum(d => d.LeaveDays), rows.Sum(d => d.WorkMinutes ?? 0), rows.Sum(d => d.OvertimeMinutes), last);
+            return new PersonMonth(rows, DayFacts.Sum(days.Select(d => DayFacts.Of(d, moment)), moment.Today), rows.Where(d => !d.Excused).Sum(d => d.LateMinutes), last);
         }).Needs(Permissions.TimeView);
 
         api.MapGet("/new", async (int unitId, Db db, TerminalLinks links) =>
@@ -186,6 +185,7 @@ internal static class Profile
             var rows = await db.EmployeeUnits.Where(u => u.EmployeeId == id).OrderBy(u => u.Since).ToListAsync();
             var row = rows.FirstOrDefault(r => r.Since == since) ?? throw Problem.NotFound("transfer");
             if (row == rows[0]) throw new Problem("This is the person's first unit. Transfer them instead.", status: 409);
+            await work.RefuseClosed(row.UnitId, rows[rows.IndexOf(row) - 1].UnitId, since, rows.FirstOrDefault(r => r.Since > since)?.Since);
             db.EmployeeUnits.Remove(row);
             var names = await finder.UnitNames();
             db.Audit("Cancelled transfer", "Employee", $"{e.EmpNo} · {e.Name}", id, new Dictionary<string, object?[]> { ["Unit"] = [names.GetValueOrDefault(row.UnitId), null], ["From"] = [since.ToString("yyyy-MM-dd"), null] });

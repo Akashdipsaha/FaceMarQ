@@ -42,7 +42,7 @@ internal sealed class PunchReport : Report<PunchReport.Row>
             {
                 var p = i.EmployeeId is { } e ? people.GetValueOrDefault(e) : null;
                 return new Row(p, i.DeviceNo ?? p?.DeviceNo, desk.UnitName(p?.UnitId ?? (i.TerminalId is { } t && terminals.TryGetValue(t, out var x) ? x.UnitId : null)), i.At, null, Direction.None, Terminal(i.TerminalId), "Terminal", "",
-                    i.Kind switch { IssueKind.UnknownNumber => "Unknown number", IssueKind.NotRecognised => "Not recognised", IssueKind.Blocked => "Person is blocked", IssueKind.Left => "Person has left", IssueKind.OutsideArea => "Outside the area", _ => "Wrong clock" } + (i.State == IssueState.Open ? "" : i.State == IssueState.Accepted ? ", accepted" : ", ignored"), i.Note, Delay(i.ReceivedAt, i.At));
+                    i.Kind switch { IssueKind.UnknownNumber => "Unknown number", IssueKind.NotRecognised => "Not recognised", IssueKind.Blocked => "Person is blocked", IssueKind.Left => "Person has left", IssueKind.OutsideArea => "Outside the area", IssueKind.MonthClosed => "Month was closed", _ => "Wrong clock" } + (i.State == IssueState.Open ? "" : i.State == IssueState.Accepted ? ", accepted" : ", ignored"), i.Note, Delay(i.ReceivedAt, i.At));
             });
         }
         else

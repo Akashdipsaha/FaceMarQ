@@ -13,7 +13,7 @@ export function Page({ title, lead, actions, children, back, wide }: { title: Re
       <header className="page-head">
         <div style={{ minWidth: 0 }}>
           {back && (
-            <NavLink to={back.to} className="link sm row" style={{ gap: 5, marginBottom: 4 }}>
+            <NavLink to={back.to} className="link sm row no-print" style={{ gap: 5, marginBottom: 4 }}>
               <Icon name="arrow-left" size={15} />
               {back.label}
             </NavLink>

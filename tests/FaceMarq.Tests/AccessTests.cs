@@ -1,0 +1,209 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using FaceMarq.Data;
+using FaceMarq.Platform;
+using FaceMarq.Terminals.Link;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FaceMarq.Tests;
+
+/// <summary>What must stay hidden from people who are signed in, and from devices that are not.</summary>
+public sealed class AccessTests(TestServer server) : IClassFixture<TestServer>
+{
+    private const string Password = "a long test sentence";
+    private static readonly string Hash = Passwords.Hash(Password);
+
+    private Task<HttpResponseMessage> TrySignIn(HttpClient http, string name, string password) => http.PostAsJsonAsync("/api/auth/sign-in", new { name, password });
+
+    /// <summary>A new user with a role made of these permissions, signed in, for these units.</summary>
+    private async Task<HttpClient> As(string[] permissions, params int[] units)
+    {
+        var name = $"u{Guid.NewGuid():N}";
+        await server.InDb(async (db, _) =>
+        {
+            db.Users.Add(new User { Name = name, DisplayName = name, PasswordHash = Hash, Role = new Role { Name = name, Permissions = permissions }, Units = [.. units.Select(u => new UserUnit { UnitId = u })] });
+            return await db.SaveChangesAsync();
+        });
+        var http = server.CreateClient(new() { HandleCookies = true, AllowAutoRedirect = false });
+        (await TrySignIn(http, name, Password)).EnsureSuccessStatusCode();
+        return http;
+    }
+
+    private Task<Terminal> NewTerminal() => server.InDb(async (db, _) =>
+    {
+        var code = Guid.NewGuid().ToString("N")[..12];
+        var t = new Terminal { Serial = code, Name = $"Gate {code}", Family = TerminalFamily.Fa, Unit = new Unit { Code = code, Name = $"Unit {code}", TypeId = (await db.UnitTypes.FirstAsync()).Id } };
+        db.Terminals.Add(t);
+        await db.SaveChangesAsync();
+        return t;
+    });
+
+    private static async Task<string> Message(HttpResponseMessage r) => (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString()!;
+
+    [Fact]
+    public async Task Many_tries_at_once_get_no_more_than_five_and_nobody_learns_which_accounts_exist()
+    {
+        await server.InDb(async (db, _) =>
+        {
+            db.Users.Add(new User { Name = "hurried", DisplayName = "Hurried", PasswordHash = Hash, Role = new Role { Name = "Hurried", Permissions = [] } });
+            return await db.SaveChangesAsync();
+        });
+        var http = server.CreateClient();
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => TrySignIn(http, "hurried", "wrong")));
+        var locked = await TrySignIn(http, "hurried", Password);
+        var unknown = await TrySignIn(http, "nobody-here", Password);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (locked.StatusCode, unknown.StatusCode));
+        Assert.Equal(await Message(unknown), await Message(locked));
+    }
+
+    [Fact]
+    public async Task A_right_password_forgets_the_wrong_ones()
+    {
+        await server.InDb(async (db, _) =>
+        {
+            db.Users.Add(new User { Name = "forgetful", DisplayName = "Forgetful", PasswordHash = Hash, Role = new Role { Name = "Forgetful", Permissions = [] } });
+            return await db.SaveChangesAsync();
+        });
+        var http = server.CreateClient();
+        for (var round = 0; round < 2; round++)
+        {
+            for (var i = 0; i < 4; i++) Assert.Equal(HttpStatusCode.Unauthorized, (await TrySignIn(http, "forgetful", "wrong")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await TrySignIn(http, "forgetful", Password)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Private_details_in_the_audit_trail_need_their_own_permission()
+    {
+        await server.InDb(async (db, _) =>
+        {
+            var unit = new Unit { Code = "P", Name = "Private", TypeId = (await db.UnitTypes.FirstAsync()).Id };
+            db.Employees.Add(new Employee { EmpNo = "P1", Name = "Pia Test", Unit = unit, Private = new EmployeePrivate { AadhaarLast4 = "9876", BloodGroup = "AB-" } });
+            return await db.SaveChangesAsync();
+        });
+        var units = await server.InDb((db, _) => db.Units.Select(u => u.Id).ToArrayAsync());
+        async Task<string> Read(params string[] permissions) => await (await As(permissions, units)).GetStringAsync("/api/setup/audit?kind=EmployeePrivate");
+        var (without, with) = (await Read("audit.view"), await Read("audit.view", "people.private"));
+        Assert.Contains("9876", with);
+        Assert.Contains("Aadhaar", without);
+        Assert.DoesNotContain("9876", without);
+        Assert.DoesNotContain("AB-", without);
+    }
+
+    [Fact]
+    public async Task A_picture_of_somebody_unknown_is_only_for_the_unit_of_the_terminal()
+    {
+        var (here, elsewhere) = (await NewTerminal(), await NewTerminal());
+        var file = await server.InDb(async (db, s) =>
+        {
+            await s.GetRequiredService<PunchIntake>().Add(new(new DateTime(2026, 3, 2, 9, 0, 0), PunchSource.Terminal) { DeviceNo = 987_654, TerminalId = here.Id, Photo = [0xFF, 0xD8, 0xFF, 0xE0] });
+            return await db.PunchIssues.Where(i => i.TerminalId == here.Id).Select(i => i.PhotoId).SingleAsync();
+        });
+        Assert.Equal(HttpStatusCode.OK, (await (await As(["time.view"], here.UnitId)).GetAsync($"/api/files/{file}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As(["time.view"], elsewhere.UnitId)).GetAsync($"/api/files/{file}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_short_lists_do_not_give_away_serial_numbers()
+    {
+        var t = await NewTerminal();
+        var choices = await (await As([], t.UnitId)).GetFromJsonAsync<JsonElement>("/api/choices");
+        Assert.False(choices.TryGetProperty("terminals", out _));
+    }
+
+    [Fact]
+    public async Task A_second_device_with_the_serial_of_a_working_terminal_is_refused()
+    {
+        var t = await NewTerminal();
+        var desk = server.Services.GetRequiredService<LinkDesk>();
+        Task<Caller?> From(string address) => desk.Meet(t.Serial, TerminalFamily.Fa, address);
+        Task<int> Open() => server.InDb((db, _) => db.Alerts.CountAsync(a => a.Key == $"terminal-double:{t.Id}" && a.ResolvedAt == null));
+
+        Assert.NotNull(await From("192.0.2.20"));
+        Assert.Null(await From("192.0.2.66"));
+        Assert.NotNull(await From("192.0.2.20"));
+        Assert.Equal(1, await Open());
+        // also after a restart, when only the database remembers
+        desk.Forget();
+        Assert.Null(await From("192.0.2.66"));
+
+        // silent for a while, then back with a new address
+        await server.InDb((db, _) => db.Terminals.Where(x => x.Id == t.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastSeen, DateTimeOffset.UtcNow.AddMinutes(-6))));
+        desk.Forget();
+        Assert.NotNull(await From("192.0.2.66"));
+        Assert.Equal(0, await Open());
+    }
+
+    [Fact]
+    public async Task What_everybody_hears_says_nothing()
+    {
+        var live = server.Services.GetRequiredService<Live>();
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var heard = live.Listen(stop.Token).GetAsyncEnumerator(stop.Token);
+        var next = heard.MoveNextAsync();
+        await server.InDb(async (_, s) => { await s.GetRequiredService<Alerts>().Raise("test-secret", Severity.Info, "A secret title"); return 0; });
+        // other tests may send something for their own units meanwhile
+        while (await next && heard.Current is not { Topic: "alert", UnitId: null }) next = heard.MoveNextAsync();
+        Assert.Equal("{}", JsonSerializer.Serialize(heard.Current.Data));
+    }
+
+    [Fact]
+    public async Task The_stored_mail_password_goes_to_no_other_server_and_never_unencrypted()
+    {
+        var http = await As(["setup.system"]);
+        Task<HttpResponseMessage> Save(object values) => http.PutAsJsonAsync("/api/setup/settings", new { values });
+        using var smtp = new TcpListener(IPAddress.Loopback, 0);
+        smtp.Start();
+        var port = ((IPEndPoint)smtp.LocalEndpoint).Port;
+        Assert.Equal(HttpStatusCode.OK, (await Save(new Dictionary<string, object> { ["mail.host"] = "127.0.0.1", ["mail.port"] = port, ["mail.user"] = "sender", ["mail.password"] = "stored secret", ["mail.from"] = "sender@example.com" })).StatusCode);
+
+        var refused = await Save(new Dictionary<string, object> { ["mail.host"] = "mail.example.com" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("mail.password", await refused.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await Save(new Dictionary<string, object> { ["mail.from"] = "other@example.com" })).StatusCode);
+
+        // a server that offers to sign in but no encryption
+        List<string> said = [];
+        var talk = Task.Run(async () =>
+        {
+            using var client = await smtp.AcceptTcpClientAsync();
+            using var reader = new StreamReader(client.GetStream(), Encoding.ASCII);
+            await using var writer = new StreamWriter(client.GetStream(), Encoding.ASCII) { AutoFlush = true, NewLine = "\r\n" };
+            await writer.WriteLineAsync("220 test");
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                said.Add(line);
+                await writer.WriteLineAsync(line.StartsWith("EHLO", StringComparison.Ordinal) ? "250-test\r\n250 AUTH PLAIN LOGIN" : "250 ok");
+            }
+        });
+        var sent = await http.PostAsJsonAsync("/api/setup/settings/test-mail", new { to = "someone@example.com" });
+        Assert.Equal(HttpStatusCode.Conflict, sent.StatusCode);
+        Assert.Contains("no encryption", await Message(sent));
+        try { await talk.WaitAsync(TimeSpan.FromSeconds(10)); } catch (IOException) { }
+        Assert.DoesNotContain(said, l => l.StartsWith("AUTH", StringComparison.Ordinal));
+
+        Assert.Equal(HttpStatusCode.OK, (await Save(new Dictionary<string, object> { ["mail.host"] = "" })).StatusCode);
+    }
+}
+
+/// <summary>A server where nobody has an account yet.</summary>
+public sealed class FirstAccountTests(TestServer server) : IClassFixture<TestServer>
+{
+    [Fact]
+    public async Task Without_the_code_only_this_computer_makes_the_first_account()
+    {
+        var http = server.CreateClient();
+        async Task<bool> NeedsCode(string host) => (await (await http.SendAsync(new(HttpMethod.Get, "/api/auth/state") { Headers = { Host = host } })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("needsCode").GetBoolean();
+        Assert.False(await NeedsCode("localhost:5080"));
+        Assert.False(await NeedsCode("127.0.0.1:5080"));
+        // a proxy on this computer, or a website whose name points to it
+        Assert.True(await NeedsCode("attendance.example.com"));
+        var r = await http.SendAsync(new(HttpMethod.Post, "/api/auth/setup") { Headers = { Host = "attendance.example.com" }, Content = JsonContent.Create(new { company = "Test", displayName = "Someone", name = "someone", password = "a long test sentence", code = "123456" }) });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.False(await server.InDb((db, _) => db.Users.AnyAsync()));
+    }
+}

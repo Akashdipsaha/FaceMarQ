@@ -5,7 +5,7 @@ public sealed class TodayModule : IModule
 {
     public string Name => "Today";
 
-    public void AddServices(IServiceCollection services, IConfiguration config) => services.AddScoped<Board>();
+    public void AddServices(IServiceCollection services, IConfiguration config) { }
 
     public void Map(IEndpointRouteBuilder api)
     {

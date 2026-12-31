@@ -16,10 +16,9 @@ internal static class MyDays
             var plan = (await PersonPlan.Load(db, [id], first < clock.Today ? first : clock.Today.AddDays(-1), last > clock.Today ? last : clock.Today))[id];
             var days = await Read(db, plan, first, last, clock, settings);
             var near = first <= clock.Today.AddDays(-1) && last >= clock.Today ? days.Where(d => d.Date == clock.Today || d.Date == clock.Today.AddDays(-1)).ToList() : await Read(db, plan, clock.Today.AddDays(-1), clock.Today, clock, settings);
-            // after midnight a night shift is still the day it began
-            var now = near.FirstOrDefault(d => d.Date < clock.Today && d.AtWork && near.All(o => o.Date <= d.Date || o.Punches.Count == 0)) ?? near.Last();
-            var stored = await db.Days.IgnoreQueryFilters().AsNoTracking().Where(d => d.EmployeeId == id && d.Date >= first && d.Date <= last).ToListAsync();
-            return new MyMonth(first, plan.Person.Name, plan.Person.MayPunchByPhone, plan.Closed(last < clock.Today ? last : clock.Today) && first <= clock.Today, new MyToday(now, SoFar(now, plan, clock.Now), clock.Now), days, Sum(stored, clock.Today), await reader.Turn());
+            var now = Current(near, clock.Today);
+            var stored = await db.Days.IgnoreQueryFilters().AsNoTracking().Include(d => d.Shift).Include(d => d.PlannedShift).Where(d => d.EmployeeId == id && d.Date >= first && d.Date <= last).ToListAsync();
+            return new MyMonth(first, plan.Person.Name, plan.Person.MayPunchByPhone, plan.Closed(last < clock.Today ? last : clock.Today) && first <= clock.Today, new MyToday(now, SoFar(now, plan, clock.Now), clock.Now), days, Sum(stored, Moment.Of(clock, settings)), await reader.Turn());
         }).OwnData();
 
         // for the request form: what is known about the day somebody asks about
@@ -31,10 +30,14 @@ internal static class MyDays
         }).OwnData();
     }
 
+    /// <summary>The day somebody is in now, out of yesterday and today: after midnight a night shift is still the day it began.</summary>
+    public static MyDay Current(IReadOnlyList<MyDay> near, DateOnly today) => near.FirstOrDefault(d => d.Date < today && d.AtWork && near.All(o => o.Date <= d.Date || o.Punches.Count == 0)) ?? near[^1];
+
     /// <summary>The days as they were worked out, and the plan for those that have not come yet.</summary>
     public static async Task<List<MyDay>> Read(Db db, PersonPlan plan, DateOnly from, DateOnly to, Clock clock, Settings settings)
     {
         var id = plan.Person.Id;
+        var moment = Moment.Of(clock, settings);
         // own data does not depend on the units somebody may see
         var stored = await db.Days.IgnoreQueryFilters().AsNoTracking().Include(d => d.Shift).Include(d => d.PlannedShift).Include(d => d.LeaveType).Where(d => d.EmployeeId == id && d.Date >= from && d.Date <= to).ToDictionaryAsync(d => d.Date);
         var punches = (await db.Punches.IgnoreQueryFilters().AsNoTracking().Where(p => p.EmployeeId == id && p.Day >= from && p.Day <= to && (p.State == PunchState.Counted || p.State == PunchState.Waiting)).OrderBy(p => p.At).ThenBy(p => p.Id).Select(p => new { p.Day, p.At, p.Direction, p.Source, p.State }).ToListAsync())
@@ -54,17 +57,8 @@ internal static class MyDays
             var shift = d.Shift ?? d.PlannedShift;
             // nobody is absent before the day is over
             return new MyDay(date, date == clock.Today && d.Symbol == "A" && d.Punches == 0 ? null : d.Symbol, shift?.Code, shift?.StartsAt, shift?.EndsAt, shift?.EarlyBefore is not null, d.IsRest, holiday, d.LeaveType?.Name, d.Code == DayCode.OnDuty, [.. punches[date]], d.LateMinutes, d.EarlyMinutes, d.Excused, d.WorkMinutes, d.OvertimeMinutes, d.Corrected,
-                AtWork(d, shift, clock, settings.Int("time.nightOut")), true);
+                moment.AtWork(d), true);
         })];
-    }
-
-    /// <summary>An odd number of punches while the shift can still go on.</summary>
-    private static bool AtWork(Day d, Shift? shift, Clock clock, int late)
-    {
-        if (d.Punches % 2 == 0) return false;
-        var now = (int)clock.Now.TimeOfDay.TotalMinutes;
-        var night = shift?.ToTimes().CrossesMidnight == true;
-        return d.Date == clock.Today ? shift?.EarlyBefore is null || night || now <= shift.EndsAt + late : d.Date == clock.Today.AddDays(-1) && night && now <= shift!.EndsAt + late;
     }
 
     /// <summary>Minutes at work until now, counted the way the person's rule counts them once the day is over.</summary>
@@ -81,28 +75,9 @@ internal static class MyDays
         return Math.Max(0, (int)minutes);
     }
 
-    /// <summary>Adds up a month so that every day is counted once: a day off that was worked is a day worked.</summary>
-    public static MyTotals Sum(IEnumerable<Day> days, DateOnly today)
+    private static MyTotals Sum(IEnumerable<Day> days, Moment moment)
     {
-        decimal present = 0, absent = 0, leave = 0, paid = 0;
-        int duty = 0, off = 0, late = 0, single = 0, work = 0, extra = 0;
-        foreach (var d in days)
-        {
-            switch (d.Code)
-            {
-                case DayCode.Present: present++; break;
-                case DayCode.HalfDay: present += 0.5m; absent += Math.Max(0, 0.5m - d.LeaveDays); break;
-                // today is not over: somebody who is inside does not lack a punch, and somebody who is not here yet is not absent
-                case DayCode.OnePunch: if (d.Date < today) single++; else present++; break;
-                case DayCode.OnDuty: duty++; break;
-                default:
-                    if (d.IsRest || d.IsHoliday) off++;
-                    else if (d.LeaveDays > 0 || d.Date < today) absent += Math.Max(0, 1 - d.LeaveDays);
-                    break;
-            }
-            if (d is { LateMinutes: > 0, Excused: false }) late++;
-            (leave, work, extra, paid) = (leave + d.LeaveDays, work + (d.WorkMinutes ?? 0), extra + d.OvertimeMinutes, paid + d.Pay);
-        }
-        return new MyTotals(present, absent, leave, duty, off, late, single, work, extra, paid);
+        var t = DayFacts.Sum(days.Select(d => DayFacts.Of(d, moment)), moment.Today);
+        return new MyTotals(t.Worked, t.Absent, t.Leave, t.Duty, t.WeeklyOff + t.Holiday, t.Late, t.Single, t.WorkMinutes, t.OvertimeMinutes, t.Paid);
     }
 }

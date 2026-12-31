@@ -7,13 +7,14 @@ namespace FaceMarq.Platform;
 /// <summary>Writes the API's records as TypeScript, so the pages and the server cannot drift apart.</summary>
 public static class TypeScript
 {
-    /// <summary>All public records and enums in namespaces that end in ".Api", and the enums they use.</summary>
+    /// <summary>All public records and enums in namespaces that end in ".Api", with the enums and the shared records they use.</summary>
     public static string From(Assembly assembly)
     {
         var records = assembly.GetExportedTypes().Where(t => t.Namespace?.EndsWith(".Api", StringComparison.Ordinal) == true && !t.IsAbstract).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
         HashSet<Type> enums = [.. records.Where(t => t.IsEnum)];
+        HashSet<Type> shared = [];
         var body = new StringBuilder();
-        foreach (var t in records.Where(t => !t.IsEnum))
+        void Write(Type t)
         {
             var name = t.IsGenericType ? $"{t.Name.Split('`')[0]}<{string.Join(", ", t.GetGenericArguments().Select(a => a.Name))}>" : t.Name;
             body.Append($"export interface {name} {{\n");
@@ -21,7 +22,10 @@ public static class TypeScript
             foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is not null && p.GetIndexParameters().Length == 0))
                 body.Append($"  {JsonNamingPolicy.CamelCase.ConvertName(p.Name)}: {Name(p.PropertyType, nulls.Create(p), enums)}\n");
             body.Append("}\n\n");
+            foreach (var p in t.GetProperties().Select(p => p.PropertyType))
+                if (p.Assembly != assembly && p.Namespace?.EndsWith(".Api", StringComparison.Ordinal) == true && !p.IsEnum && shared.Add(p)) Write(p);
         }
+        foreach (var t in records.Where(t => !t.IsEnum)) Write(t);
         var head = new StringBuilder("// Made from the C# records of the server by \"npm run types\". Do not edit.\n\n");
         foreach (var e in enums.OrderBy(e => e.Name, StringComparer.Ordinal)) head.Append($"export type {e.Name} = {string.Join(" | ", Enum.GetNames(e).Select(n => $"'{n}'"))}\n");
         if (enums.Count > 0) head.Append('\n');

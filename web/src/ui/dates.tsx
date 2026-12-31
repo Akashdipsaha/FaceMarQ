@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { type Day, type Month, addDays, addMonths, firstOf, lastOf, monthOf, parseDay, showDay, showMonth, showRange, today, weekday, weekStart } from '../lib/dates.ts'
 import { Button, IconButton } from './Button.tsx'
-import { Field } from './fields.tsx'
+import { Field, told } from './fields.tsx'
 import { Icon } from './Icon.tsx'
 import { Popover } from './overlay.tsx'
 
@@ -125,6 +125,7 @@ type DateProps = {
 export function DateField({ label, hint, error, optional, className, value, onChange, min, max, size, disabled, placeholder = 'dd/mm/yyyy', ...rest }: DateProps) {
   const [text, setText] = useState<string | null>(null)
   const [bad, setBad] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const [month, setMonth] = useState<Month>(monthOf(value ?? today()))
   const commit = () => {
     if (text == null) return
@@ -139,7 +140,7 @@ export function DateField({ label, hint, error, optional, className, value, onCh
   return (
     <Field label={label} hint={hint} error={error ?? (bad ? 'Write the date as day, month, year' : null)} optional={optional} className={className}>
       {(a) => (
-        <div className="input" data-size={size} data-invalid={!!error || bad || undefined}>
+        <div ref={box} className="input" data-size={size} data-invalid={!!error || bad || undefined}>
           <input {...a} aria-label={rest['aria-label']} disabled={disabled} inputMode="numeric" autoComplete="off" placeholder={placeholder} value={text ?? (value ? showDay(value) : '')} onFocus={(e) => e.target.select()} onChange={(e) => (setText(e.target.value), setBad(false))} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />
           <Popover placement="bottom-end" onOpenChange={(o) => o && setMonth(monthOf(value ?? today()))} trigger={<IconButton icon="calendar-blank" size="sm" label="Open the calendar" disabled={disabled} />}>
             {(close) => (
@@ -153,6 +154,7 @@ export function DateField({ label, hint, error, optional, className, value, onCh
                   setText(null)
                   setBad(false)
                   onChange(d)
+                  told(box.current)
                   close()
                 }}
               />

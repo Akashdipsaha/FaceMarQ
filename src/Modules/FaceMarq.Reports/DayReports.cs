@@ -44,28 +44,30 @@ internal sealed class DailyReport : DayReport
     {
         var today = desk.Clock.Today;
         var all = await desk.Read(await desk.Days(c));
+        // today only those are absent who should be here by now, as on the start page
+        var missing = c.From <= today && c.To >= today ? (await new Board(desk.Db, desk.Clock, desk.Settings).Stand(today))["Absent"].ToHashSet() : [];
+        bool Absent(Fact f) => f.Date == today ? missing.Contains(f.Person) : f.Absent;
         // the figures describe everybody, the list only those who were asked for
-        var rows = all.Where(x => Fits(x.F, c.Show, today) && (!c.Only || NeedsLook(x.F, today))).Select(x => x.F.Date == today ? x with { F = x.F with { Symbol = SymbolSets.Print(x.F, SymbolSets.Full, today) ?? "" } } : x).ToList();
+        var rows = all.Where(x => (Fits(x.F, c.Show, today) || c.Show == "absent" && Absent(x.F)) && (!c.Only || NeedsLook(x.F, today))).Select(x => x.F.Date == today ? x with { F = x.F with { Symbol = SymbolSets.Print(x.F, SymbolSets.Full, today) ?? "" } } : x).ToList();
         var sum = new Tally();
         foreach (var x in all) sum.Add(x.F, desk.PaidLeave(x.F.LeaveType), today);
         return new Found<PersonDay>(rows)
         {
             Figures =
             [
-                new("Came", sum.Present + sum.Single, ReportCell.Days, "ok", c.DaysLong > 1 ? "days worked" : $"of {all.Count} people"), new("Absent", sum.Absent, ReportCell.Days, "absent", null), new("Late", sum.LateDays, ReportCell.Number, "late", null),
-                // somebody with one punch today is at work, and nothing has to be corrected yet
-                new("One punch", all.Count(x => x.F.Code == DayCode.OnePunch && x.F.Date < today), ReportCell.Days, "miss", null), new("Leave and duty", sum.Leave + sum.Duty, ReportCell.Days, "leave", null), new("Day off", sum.Rest + sum.Holiday, ReportCell.Days, "away", null),
+                new("Came", sum.Present + sum.Single, ReportCell.Days, "ok", c.DaysLong > 1 ? "days worked" : $"of {all.Count} people"), new("Absent", sum.Absent + all.Count(x => x.F.Date == today && Absent(x.F)), ReportCell.Days, "absent", null), new("Late", sum.LateDays, ReportCell.Number, "late", null),
+                new("One punch", sum.Single, ReportCell.Days, "miss", null), new("Leave and duty", sum.Leave + sum.Duty, ReportCell.Days, "leave", null), new("Day off", sum.Rest + sum.Holiday, ReportCell.Days, "away", null),
             ],
             Chart = Charts.ByDay("People who came and people who were absent, by day", c, false, [new("Came", "ok"), new("Absent", "absent")],
-                all.SelectMany(x => new[] { (x.F.Date, 0, x.F.Here ? 1m : 0m), (x.F.Date, 1, x.F.Absent && x.F.Date < today ? 1m : 0m) })),
+                all.SelectMany(x => new[] { (x.F.Date, 0, x.F.Here ? 1m : 0m), (x.F.Date, 1, Absent(x.F) ? 1m : 0m) })),
             Legend = Legend(),
         };
     }
 
-    public static bool NeedsLook(Fact f, DateOnly today) => f.LateCounted > 0 || f.EarlyCounted > 0 || f.Date < today && (f.Absent || f.Code == DayCode.OnePunch);
+    public static bool NeedsLook(Fact f, DateOnly today) => f.LateCounted > 0 || f.EarlyCounted > 0 || f.Date < today && f.Absent || f.Code == DayCode.OnePunch && !f.AtWork;
     public static bool Fits(Fact f, string show, DateOnly today) => show switch
     {
-        "present" => f.Here, "absent" => f.Absent && f.Date < today, "late" => f.LateCounted > 0, "early" => f.EarlyCounted > 0, "single" => f.Code == DayCode.OnePunch && f.Date < today,
+        "present" => f.Here, "absent" => f.Absent && f.Date < today, "late" => f.LateCounted > 0, "early" => f.EarlyCounted > 0, "single" => f.Code == DayCode.OnePunch && !f.AtWork,
         "dayoff" => f.DayOff && f.Here, "leave" => f.LeaveDays > 0 || f.Code == DayCode.OnDuty, "corrected" => f.Corrected, _ => true,
     };
 }
@@ -213,7 +215,7 @@ internal sealed class AbsenceReport : Report<AbsenceReport.Row>
         var until = desk.Clock.Today;
         var days = desk.Db.Days.IgnoreQueryFilters().AsNoTracking().Where(d => (see == null || see.Contains(d.UnitId)) && d.Date >= begin && d.Date <= until && absent.Any(a => a.EmployeeId == d.EmployeeId));
         var end = c.To.AddDays(LookBack);
-        var facts = (await Desk.Facts(days.Where(d => d.Date <= end)).ToListAsync()).GroupBy(f => f.Person).ToDictionary(g => g.Key, g => g.OrderBy(f => f.Date).ToList());
+        var facts = (await desk.Facts(days.Where(d => d.Date <= end)).ToListAsync()).GroupBy(f => f.Person).ToDictionary(g => g.Key, g => g.OrderBy(f => f.Date).ToList());
         var people = await desk.People(facts.Keys);
         List<Row> rows = [];
         foreach (var (person, list) in facts)

@@ -5,7 +5,7 @@ import { setZone } from '@/lib/dates'
 import { Button, Empty, Page, Skeleton, Spinner } from '@/ui'
 import { useApi } from './api'
 import { FirstAccount, NewPassword, SignIn } from './Gate'
-import { type Area, areas, menuOf, type Screen, screens } from './screens'
+import { type Area, areas, menuOf, type Screen, screens, screensFor } from './screens'
 import { SessionProvider, useSession } from './session'
 import { Shell } from './Shell'
 
@@ -72,7 +72,7 @@ function Signed() {
 
 function Pages() {
   const me = useSession()
-  const mine = screens.filter((s) => !s.bare && me.can(...(s.needs ?? [])))
+  const mine = screensFor(me).filter((s) => !s.bare)
   // fetch the code of the other pages while nothing else happens, one after the other
   useEffect(() => {
     let stopped = false

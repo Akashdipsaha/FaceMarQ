@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import type { DeciderRule, DeciderRuleInput, DeciderTest, DeciderUser, LeaveRules, LeaveTypeInput, LeaveTypeRow } from '@/api/requests'
 import { call, fieldError, useApi, useChoices, useSend } from '@/app/api'
-import { Button, type Choice, Combobox, confirm, Dialog, Drawer, Empty, Icon, IconButton, Note, NumberField, Page, Panel, Pill, Segmented, SelectField, Skeleton, Switch, Table, Tabs, Tag, TextField } from '@/ui'
+import { firstOf, monthOf, today } from '@/lib/dates'
+import { Button, type Choice, Combobox, confirm, DateField, Dialog, Drawer, Empty, Icon, IconButton, Note, NumberField, Page, Panel, Pill, Segmented, SelectField, Skeleton, Switch, Table, Tabs, Tag, TextField } from '@/ui'
 import { gap, Loading, PeoplePicker, useAddress } from './parts'
 import { days, names, num, peopleWord, unitTree } from './words'
 
@@ -83,9 +84,10 @@ function Kinds({ onOpen }: { onOpen: (t: LeaveTypeRow) => void }) {
 }
 
 function TypeDialog({ type, onClose }: { type: LeaveTypeRow | null; onClose: () => void }) {
-  const [x, set] = useState<LeaveTypeInput>(type ? { code: type.code, name: type.name, paid: type.paid, daysPerYear: type.daysPerYear, archived: type.archived } : { code: '', name: '', paid: true, daysPerYear: null, archived: false })
+  const [x, set] = useState<LeaveTypeInput>(type ? { code: type.code, name: type.name, paid: type.paid, daysPerYear: type.daysPerYear, archived: type.archived, paidFrom: null } : { code: '', name: '', paid: true, daysPerYear: null, archived: false, paidFrom: null })
+  const turned = !!type && type.requests > 0 && x.paid !== type.paid
   const [kept, setKept] = useState(type ? type.daysPerYear != null : true)
-  const send = useSend(() => call(type ? 'PUT' : 'POST', `requests/setup/types${type ? `/${type.id}` : ''}`, { ...x, daysPerYear: kept ? (x.daysPerYear ?? 0) : null }), { areas: ['requests', 'me', 'choices'], done: 'Saved', after: onClose })
+  const send = useSend(() => call(type ? 'PUT' : 'POST', `requests/setup/types${type ? `/${type.id}` : ''}`, { ...x, daysPerYear: kept ? (x.daysPerYear ?? 0) : null, paidFrom: turned ? x.paidFrom : null }), { areas: ['requests', 'me', 'choices', 'tasks'], done: 'Saved', after: onClose })
   const change = (part: Partial<LeaveTypeInput>) => (set({ ...x, ...part }), send.reset())
   return (
     <Dialog
@@ -111,7 +113,8 @@ function TypeDialog({ type, onClose }: { type: LeaveTypeRow | null; onClose: () 
           <TextField label="Code" value={x.code ?? ''} onChange={(code) => change({ code: code.toUpperCase() })} error={fieldError(send.error, 'code')} maxLength={6} />
         </div>
         <p className="faint sm">The code is printed in registers, so keep it short.</p>
-        <Switch checked={x.paid} onChange={(paid) => change({ paid })} label="Paid" hint="These days count as paid days" />
+        <Switch checked={x.paid} onChange={(paid) => change({ paid, paidFrom: x.paidFrom ?? firstOf(monthOf(today())) })} label="Paid" hint="These days count as paid days" />
+        {turned && <DateField label="Counts from" hint="Days from here on are worked out again. Closed months do not change." value={x.paidFrom} onChange={(paidFrom) => change({ paidFrom })} max={today()} error={fieldError(send.error, 'paidFrom')} />}
         <Switch checked={kept} onChange={(on) => (setKept(on), send.reset())} label="Keep a balance" hint="People see what is left, and cannot ask for more" />
         <NumberField label="Days every year" value={kept ? x.daysPerYear : null} onChange={(daysPerYear) => change({ daysPerYear })} min={0} max={366} step={0.5} disabled={!kept} hint="With 0, people only have what you give them" error={fieldError(send.error, 'daysPerYear')} />
         {type && <Switch checked={!x.archived} onChange={(on) => change({ archived: !on })} label="In use" hint="Switched off, nobody can ask for it. What was taken stays." />}

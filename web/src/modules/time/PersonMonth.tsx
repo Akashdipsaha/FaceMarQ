@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router'
 import type { PersonMonth as Data } from '@/api/time'
 import { file, url, useApi } from '@/app/api'
 import { screens } from '@/app/screens'
+import { useSession } from '@/app/session'
 import { type Day, addDays, daysBetween, firstOf, lastOf, monthOf, showDay, showMonth, today, weekday } from '@/lib/dates'
 import { Avatar, Button, Empty, Icon, MonthStepper, Note, Page, Panel, Pill, Segmented, Skeleton, Table } from '@/ui'
 import { CorrectionList, DayDrawer } from './DayDrawer.tsx'
+import { Paper } from './Muster.tsx'
 import { Clock, DayLine, Hours, hours, LineScale, rangeOf, span, stateOf, totalsOf, useAddress } from './parts.tsx'
 
 export default function PersonMonth() {
@@ -15,6 +17,8 @@ export default function PersonMonth() {
   const view = a.get('view') === 'table' ? 'table' : 'calendar'
   const { data, error, isPlaceholderData, refetch } = useApi<Data>(`time/people/${id}/month`, { month })
   const [open, setOpen] = useState<Day | null>(null)
+  const [printing, setPrinting] = useState(false)
+  const { company } = useSession()
   const p = data?.person
   const link = (n: { id: number }) => `/time/person/${n.id}?month=${month}${view === 'table' ? '&view=table' : ''}`
   const range = rangeOf(data?.days ?? [])
@@ -41,7 +45,7 @@ export default function PersonMonth() {
       actions={
         <>
           <MonthStepper value={month} onChange={(m) => a.set({ month: m })} />
-          <Button icon="printer" onClick={() => window.print()}>
+          <Button icon="printer" disabled={!data || isPlaceholderData} onClick={() => setPrinting(true)}>
             Print
           </Button>
           <Button icon="file-xls" href={url(`time/people/${id}/month/export`, { month })}>
@@ -139,6 +143,53 @@ export default function PersonMonth() {
             {!!data.corrections.length && <CorrectionList rows={data.corrections} withDay onDay={setOpen} />}
           </Panel>
         </div>
+      )}
+      {printing && data && p && (
+        <Paper upright title={`${p.name}, ${showMonth(month)}`} onDone={() => setPrinting(false)}>
+          <p>{[company, `No. ${p.empNo}`, p.unit, p.department, p.designation].filter(Boolean).join(' · ')}</p>
+          <table>
+            <thead>
+              <tr>
+                {['Day', 'Result', 'Shift', 'In', 'Out', 'Worked', 'Late', 'Early', 'Overtime'].map((h) => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.days.map((d) => (
+                <tr key={d.date}>
+                  <td className="nowrap">
+                    {showDay(d.date, 'weekday')} {Number(d.date.slice(8))}
+                  </td>
+                  <td>
+                    {stateOf(d).text}
+                    {d.corrected && ' *'}
+                  </td>
+                  <td>{d.punches.length || !d.isRest ? d.shift : ''}</td>
+                  <td>{d.firstIn?.slice(11, 16)}</td>
+                  <td>{d.punches.length > 1 && d.lastPunch?.slice(11, 16)}</td>
+                  <td>{d.workMinutes != null && hours(d.workMinutes)}</td>
+                  <td>{!!d.lateMinutes && span(d.lateMinutes)}</td>
+                  <td>{!!d.earlyMinutes && span(d.earlyMinutes)}</td>
+                  <td>{!!d.overtimeMinutes && hours(d.overtimeMinutes)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            {totalsOf(data.totals).map((t, i) => (
+              <span key={t.key}>
+                {i ? ' · ' : ''}
+                {t.label} <b>{t.value}</b>
+              </span>
+            ))}
+          </p>
+          {data.days.some((d) => d.corrected) && <p>* Corrected by hand</p>}
+          <div className="time-paper-sign">
+            <span>Employee</span>
+            <span>Checked by</span>
+          </div>
+        </Paper>
       )}
       {open && <DayDrawer id={id} date={open} onDate={setOpen} onClose={() => setOpen(null)} />}
       <p className="sr">

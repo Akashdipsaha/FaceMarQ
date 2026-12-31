@@ -245,6 +245,7 @@ export interface LeaveTypeInput {
   paid: boolean
   daysPerYear: number | null
   archived: boolean
+  paidFrom: string | null
 }
 
 export interface LeaveTypeRow {
@@ -384,7 +385,8 @@ export interface MyPunchState {
   hasArea: boolean
   radius: number | null
   now: string
-  today: MyPunchMark[]
+  day: string
+  punches: MyPunchMark[]
 }
 
 export interface MyRequest {

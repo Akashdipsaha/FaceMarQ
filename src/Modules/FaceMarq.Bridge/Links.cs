@@ -4,7 +4,7 @@ namespace FaceMarq.Bridge;
 
 /// <summary>
 /// Remembers which record here came from which one there, and what that one looked like. A record is written again only when it
-/// changed in SmartFace, so work done in FaceMarq is not undone by the next import.
+/// changed in the old system, so work done in FaceMarq is not undone by the next import.
 /// </summary>
 internal sealed class Links(Db db)
 {

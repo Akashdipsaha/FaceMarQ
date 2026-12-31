@@ -1,3 +1,5 @@
+using FaceMarq.Platform.Api;
+
 namespace FaceMarq.People.Api;
 
 public sealed record PersonRow(int Id, string EmpNo, long? DeviceNo, string? CardNo, string Name, Guid? PhotoId, int UnitId, string Unit, string? Department, string? Designation, string? Grade, string? Batch, string? Category,
@@ -25,7 +27,7 @@ public sealed record Duplicate(string Field, string Message, bool Stops, int? Pe
 
 public sealed record PersonDay(DateOnly Date, string Symbol, DayCode Code, bool IsRest, bool IsHoliday, string? Leave, decimal LeaveDays, string? Shift, DateTime? FirstIn, DateTime? LastOut, int LateMinutes, int EarlyMinutes, bool Excused, int? WorkMinutes, int OvertimeMinutes, bool Corrected);
 public sealed record PersonPunch(DateTime At, Direction Direction, string? Terminal, PunchSource Source, VerifiedBy Verified, PunchState State);
-public sealed record PersonMonth(IReadOnlyList<PersonDay> Days, decimal Paid, int Present, int Absent, int Late, int LateMinutes, int Early, int OnePunch, decimal Leave, int WorkMinutes, int OvertimeMinutes, IReadOnlyList<PersonPunch> LastPunches);
+public sealed record PersonMonth(IReadOnlyList<PersonDay> Days, DayTotals Totals, int LateMinutes, IReadOnlyList<PersonPunch> LastPunches);
 
 public sealed record PersonUnitRow(DateOnly Since, int UnitId, string Unit, string? Note, DateTimeOffset CreatedAt, string? By);
 public sealed record LeavingRow(DateOnly LeftOn, LeavingReason Reason, string? Note, DateOnly? ReturnedOn);

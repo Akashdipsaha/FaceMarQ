@@ -36,6 +36,7 @@ web/src/modules/*        the pages of each area
 
 - Pages are listed in `web/src/modules/<area>/index.tsx` as `Screen`s and found by themselves. `words` holds what people may search for.
 - Read with `useApi`, change with `useSend`, show or hide by `useSession().can(...)`. Reload with the first part of the path: `refresh('people')`.
+- Nobody loses what they typed: a dialog with `onSubmit` asks by itself before it closes, a page with a form of its own calls `useUnsaved(changed)`.
 - Build from `@/ui`. A new part goes into the module's folder; new icons into `tools/icons.txt`, then `npm run icons`.
 - Styles: tokens only, no hex values. Module styles go into `web/src/modules/<area>/<area>.css` inside `@layer pages`, imported by the page.
 - Quiet and professional: neutral surfaces, one accent, colour only for states, and never colour alone. No emojis, gradients or exclamation marks.

@@ -7,21 +7,23 @@ internal static class Muster
 {
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("/muster", async (string month, MusterView? view, [AsParameters] PeopleFilter f, int? skip, int? take, Db db, Clock clock) =>
+        api.MapGet("/muster", async (string month, MusterView? view, [AsParameters] PeopleFilter f, int? skip, int? take, Db db, Board board, Clock clock, Settings settings) =>
         {
             var first = Scope.Month(month);
             var days = await Month(db, first, f);
-            var (rows, total) = await Read(db, days, first, view ?? MusterView.Symbol, skip ?? 0, Math.Clamp(take ?? 100, 1, 200), clock);
+            var (rows, total) = await Read(db, days, first, view ?? MusterView.Symbol, skip ?? 0, Math.Clamp(take ?? 100, 1, 200), Moment.Of(clock, settings));
             var perDay = skip is null or 0 ? await days.GroupBy(d => d.Date).Select(g => new DayTotal(g.Key, g.Count(d => d.Code == DayCode.Present || d.Code == DayCode.HalfDay || d.Code == DayCode.OnePunch),
                 g.Count(d => d.Code == DayCode.Absent && !d.IsRest && !d.IsHoliday && d.LeaveDays == 0), g.Count())).ToListAsync() : [];
+            // today only those are absent who should be here by now, as on the start page
+            if (perDay.FindIndex(d => d.Date == clock.Today) is >= 0 and var i) perDay[i] = perDay[i] with { Absent = await (await States.On(clock.Today, days.Where(d => d.Date == clock.Today), board, Moment.Of(clock, settings)))(RegisterState.Absent).CountAsync() };
             var closed = await db.MonthLocks.Where(l => l.Month == first).Select(l => l.Unit!.Name).OrderBy(n => n).ToListAsync();
             return new MusterPage(rows, total, [.. perDay.OrderBy(d => d.Date)], closed);
         }).Needs(Permissions.TimeView);
 
-        api.MapGet("/muster/export", async (string month, MusterView? view, [AsParameters] PeopleFilter f, string? format, Db db, Clock clock) =>
+        api.MapGet("/muster/export", async (string month, MusterView? view, [AsParameters] PeopleFilter f, string? format, Db db, Clock clock, Settings settings) =>
         {
             var first = Scope.Month(month);
-            var (rows, _) = await Read(db, await Month(db, first, f), first, view ?? MusterView.Symbol, 0, 20_000, clock);
+            var (rows, _) = await Read(db, await Month(db, first, f), first, view ?? MusterView.Symbol, 0, 20_000, Moment.Of(clock, settings));
             db.Audit("Exported", "Muster", $"Muster of {first:MMMM yyyy}, {rows.Count} people");
             await db.SaveChangesAsync();
             var cells = Enumerable.Range(0, DateTime.DaysInMonth(first.Year, first.Month)).Select(i => new Column<MusterRow>($"{i + 1} {first.AddDays(i):ddd}",
@@ -41,7 +43,7 @@ internal static class Muster
         return Scope.Days(db).Where(d => d.Date >= first && d.Date <= last).Of(f, db);
     }
 
-    private static async Task<(List<MusterRow> Rows, int Total)> Read(Db db, IQueryable<Day> days, DateOnly first, MusterView view, int skip, int take, Clock clock)
+    private static async Task<(List<MusterRow> Rows, int Total)> Read(Db db, IQueryable<Day> days, DateOnly first, MusterView view, int skip, int take, Moment moment)
     {
         // people come from their days, which were already limited to the units of this user
         var people = db.Employees.IgnoreQueryFilters().AsNoTracking().Where(e => days.Any(d => d.EmployeeId == e.Id));
@@ -50,9 +52,12 @@ internal static class Muster
         var ids = page.Select(p => p.Id).ToArray();
         var all = (await days.Where(d => ids.Contains(d.EmployeeId)).Select(d => new
         {
-            Facts = new Rows.DayFacts(d.EmployeeId, d.Date, d.Code, d.IsRest, d.IsHoliday, d.LeaveDays, d.Excused ? 0 : d.LateMinutes, d.Excused ? 0 : d.EarlyMinutes, d.WorkMinutes, d.OvertimeMinutes, d.Pay),
-            d.Symbol, d.Corrected, Shift = (d.Shift ?? d.PlannedShift)!.Code, d.FirstIn, Out = d.Punches > 1 ? d.LastPunch : null, Unit = d.Unit!.Name,
-        }).ToListAsync()).ToLookup(d => d.Facts.EmployeeId);
+            Day = d, d.Shift, d.PlannedShift, Unit = d.Unit!.Name,
+        }).ToListAsync()).ConvertAll(d =>
+        {
+            (d.Day.Shift, d.Day.PlannedShift) = (d.Shift, d.PlannedShift);
+            return new { Facts = DayFacts.Of(d.Day, moment), d.Day.Symbol, d.Day.Corrected, Shift = (d.Shift ?? d.PlannedShift)?.Code, d.Day.FirstIn, Out = d.Day.Punches > 1 ? d.Day.LastPunch : null, d.Unit };
+        }).ToLookup(d => d.Facts.EmployeeId);
         var length = DateTime.DaysInMonth(first.Year, first.Month);
         return ([.. page.Select(p =>
         {
@@ -62,7 +67,7 @@ internal static class Muster
             foreach (var d in all[p.Id])
             {
                 var i = d.Facts.Date.Day - 1;
-                symbols[i] = d.Facts.Date == clock.Today && d.Symbol is "A" or "PX" ? d.Symbol == "A" ? null : "P" : d.Symbol;
+                symbols[i] = d.Facts.Date == moment.Today && d.Symbol == "A" ? null : d.Facts.AtWork && d.Symbol == "PX" ? "P" : d.Symbol;
                 if (d.Corrected) corrected.Add(i);
                 if (values is not null) values[i] = view switch
                 {
@@ -73,7 +78,7 @@ internal static class Muster
                     _ => d.Facts.Late + d.Facts.Early > 0 ? $"{d.Facts.Late + d.Facts.Early}" : null,
                 };
             }
-            return new MusterRow(p.Id, p.Name, p.EmpNo, p.PhotoId, all[p.Id].MaxBy(d => d.Facts.Date)?.Unit ?? p.Unit, p.Department, symbols, values, corrected, Rows.Sum(all[p.Id].Select(d => d.Facts), clock.Today));
+            return new MusterRow(p.Id, p.Name, p.EmpNo, p.PhotoId, all[p.Id].MaxBy(d => d.Facts.Date)?.Unit ?? p.Unit, p.Department, symbols, values, corrected, DayFacts.Sum(all[p.Id].Select(d => d.Facts), moment.Today));
         })], total);
     }
 }

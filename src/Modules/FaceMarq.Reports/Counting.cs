@@ -2,7 +2,7 @@ namespace FaceMarq.Reports;
 
 /// <summary>
 /// Adds up days so that every day stands in exactly one group: Present, Single, Duty, Absent, Rest, Holiday, Leave or Open.
-/// A worked weekly off is present, not also a weekly off. The muster counts the same way.
+/// A worked weekly off is present, not also a weekly off, and so is a shift that is still going on. The muster counts the same way.
 /// </summary>
 public sealed class Tally
 {
@@ -55,7 +55,7 @@ public sealed class Tally
                 HalfDays++;
                 Absent += Math.Max(0, 0.5m - f.LeaveDays);
                 break;
-            case DayCode.OnePunch: Single++; break;
+            case DayCode.OnePunch: if (f.AtWork) Present++; else Single++; break;
             case DayCode.OnDuty: Duty++; break;
             default:
                 if (f.Holiday) Holiday++;
@@ -67,8 +67,10 @@ public sealed class Tally
         if (f.LeaveDays > 0)
         {
             Leave += f.LeaveDays;
-            if (paidLeave) PaidLeave += f.LeaveDays;
-            if (f.LeaveType is { } type) LeaveByType[type] = LeaveByType.GetValueOrDefault(type) + f.LeaveDays;
+            // read from what the day was worth, because a kind of leave may be paid differently by now. Only on a day worked in full it cannot be seen
+            PaidLeave += f.Code switch { DayCode.Absent => Math.Min(f.LeaveDays, f.Pay), DayCode.HalfDay => Math.Clamp(f.Pay - 0.5m, 0, f.LeaveDays), _ => paidLeave ? f.LeaveDays : 0 };
+            int?[] kinds = f.SecondLeave is null ? [f.LeaveType] : [f.LeaveType, f.SecondLeave];
+            foreach (var type in kinds.OfType<int>()) LeaveByType[type] = LeaveByType.GetValueOrDefault(type) + f.LeaveDays / kinds.Length;
         }
         if (f.LateCounted > 0) { LateDays++; LateMinutes += f.LateCounted; }
         if (f.EarlyCounted > 0) { EarlyDays++; EarlyMinutes += f.EarlyCounted; }
@@ -143,10 +145,10 @@ public static class SymbolSets
 
     public static string? Print(Fact f, string set, DateOnly today)
     {
-        // today is not over: nobody is absent yet, and somebody with one punch is at work
+        // today is not over: nobody is absent yet, and somebody with one punch may still be at work
         if (f.Date == today && f.Symbol == "A") return null;
-        if (set == Paid) return f.Date == today && f.Code == DayCode.OnePunch ? null : f.Pay switch { 0 => "0", 1 => "1", var p => p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) };
-        var symbol = f.Date == today && f.Symbol == "PX" ? "P" : f.Symbol;
+        if (set == Paid) return f.AtWork && f.Code == DayCode.OnePunch ? null : f.Pay switch { 0 => "0", 1 => "1", var p => p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) };
+        var symbol = f.AtWork && f.Symbol == "PX" ? "P" : f.Symbol;
         if (set != Plain) return symbol;
         var (main, rest) = symbol.Split('-', 2) is [var a, var b] ? (a, "-" + b) : (symbol, "");
         return (main is "Lt" or "EE" or "LE" or "WOP" or "HOP" ? "P" : main) + rest;

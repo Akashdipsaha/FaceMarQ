@@ -73,7 +73,7 @@ internal static class PersonDays
         var near = db.Employees.AsNoTracking().Where(e => e.UnitId == unit && e.Id != id && (e.State == EmployeeState.Active || e.LeftOn >= first));
         var before = await near.Where(e => e.Name.CompareTo(person.Name) < 0 || e.Name == person.Name && e.Id < id).OrderByDescending(e => e.Name).ThenByDescending(e => e.Id).Select(e => new Neighbour(e.Id, e.Name)).FirstOrDefaultAsync();
         var after = await near.Where(e => e.Name.CompareTo(person.Name) > 0 || e.Name == person.Name && e.Id > id).OrderBy(e => e.Name).ThenBy(e => e.Id).Select(e => new Neighbour(e.Id, e.Name)).FirstOrDefaultAsync();
-        return new PersonMonth(person, days, Rows.Sum(days.Select(Rows.DayFacts.Of), clock.Today), [.. corrections.Where(c => shown.Contains(c.Date))], before, after, history.Closed(id, first));
+        return new PersonMonth(person, days, DayFacts.Sum(days.Select(Rows.Facts), clock.Today), [.. corrections.Where(c => shown.Contains(c.Date))], before, after, history.Closed(id, first));
     }
 
     private static async Task<PersonHead> Person(Db db, int id, string unit) =>

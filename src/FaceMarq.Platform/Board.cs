@@ -1,10 +1,12 @@
+using FaceMarq.Data;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace FaceMarq.Today;
+namespace FaceMarq.Platform;
 
 /// <summary>
-/// Puts every active person of a day in exactly one group. All figures, lists and charts of the start page read from here,
-/// so a number and the list behind it cannot disagree.
+/// Puts every active person of a day in exactly one group. The start page, the register, the muster and the reports of
+/// today read from here, so two pages, or a number and the list behind it, cannot disagree.
 /// </summary>
 /// <remarks>
 /// The first match wins: present, on leave or duty, not tracked, holiday, weekly off, no data, not due yet, absent. Somebody without a
@@ -59,12 +61,16 @@ public sealed class Board(Db db, Clock clock, Settings settings)
         """;
 
     /// <summary>Asks the people of these days. <paramref name="sql"/> goes on after the tables above and reads from "people".</summary>
-    /// <remarks>The text comes from this module only. Whatever a user sends goes in as a parameter.</remarks>
+    /// <remarks>The text comes from the program only. Whatever a user sends goes in as a parameter.</remarks>
 #pragma warning disable EF1003
-    internal Task<List<T>> Ask<T>(DateOnly from, DateOnly to, Area area, string sql) => db.Database.SqlQueryRaw<T>(People + sql, [
+    public Task<List<T>> Ask<T>(DateOnly from, DateOnly to, Area area, string sql) => db.Database.SqlQueryRaw<T>(People + sql, [
         new NpgsqlParameter("from", from), new NpgsqlParameter("to", to), new NpgsqlParameter("today", clock.Today), new NpgsqlParameter("now", (int)clock.Now.TimeOfDay.TotalMinutes),
         new NpgsqlParameter("zone", clock.Zone.Id), new NpgsqlParameter("quiet", clock.Now - Quiet), new NpgsqlParameter("nightout", settings.Int("time.nightOut")), new NpgsqlParameter("tracked", TrackedDays), .. Of(area)]).ToListAsync();
 #pragma warning restore EF1003
+
+    /// <summary>Everybody the user may see on one day, by where they stand: "Absent", "Due", "NoData" and so on.</summary>
+    public async Task<ILookup<string, int>> Stand(DateOnly date) => (await Ask<Place>(date, date, new(db.VisibleUnits, null), "select employee_id, standing from people")).ToLookup(p => p.Standing, p => p.EmployeeId);
+    private sealed record Place(int EmployeeId, string Standing);
 
     public static NpgsqlParameter[] Of(Area area) => [new("all", area.Units is null), new("units", area.Units ?? [])];
 

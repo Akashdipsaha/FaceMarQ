@@ -3,7 +3,7 @@ import type { BulkCorrectionInput, BulkCorrectionResult, BulkDay } from '@/api/t
 import { call, fieldError, useSend } from '@/app/api'
 import { showDay } from '@/lib/dates'
 import { Button, Dialog, Note, Segmented, Skeleton } from '@/ui'
-import { PunchTime, ReasonField, peopleWord, symbolInfo, usePreview } from './parts.tsx'
+import { hours, PunchTime, ReasonField, peopleWord, symbolInfo, usePreview } from './parts.tsx'
 
 /** Adds missing punches to many days at once, for example after a terminal was out of order. */
 export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: () => void; onDone: () => void }) {
@@ -25,7 +25,7 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
       open
       onClose={onClose}
       width={680}
-      dirty={!!reason}
+      dirty={!!reason || undefined}
       title="Add missing punches"
       sub={oneDay ? `${peopleWord(people)}, ${showDay(days[0]!.date, 'full')}` : `${days.length} days of ${peopleWord(people)}`}
       onSubmit={() => changed && save.mutate()}
@@ -50,9 +50,8 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
             { value: 'Times', label: 'The same time for all' },
           ]}
         />
-        {mode === 'FromShift' ? (
-          <p className="muted">Adds only what is missing: the end of the shift where someone did not punch out, start and end where there is no punch at all. Days off and leave stay as they are.</p>
-        ) : (
+        <p className="muted">Adds only what is missing: the way out where someone did not punch out, both where there is no punch at all. Complete days, days off and leave stay as they are.</p>
+        {mode === 'Times' && (
           <div className="row wrap" style={{ gap: 24, alignItems: 'flex-start' }}>
             <PunchTime label="In at" value={inAt} onChange={setIn} error={fieldError(preview.error, 'inAt')} />
             <PunchTime label="Out at" value={outAt} onChange={setOut} error={fieldError(preview.error, 'outAt')} />
@@ -71,6 +70,7 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
                     {!oneDay && <th>Day</th>}
                     <th>Added</th>
                     <th>Result</th>
+                    <th>Hours</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -82,6 +82,7 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
                       {!oneDay && <td className="nowrap">{showDay(r.date, 'short')}</td>}
                       <td className="num nowrap">{r.added.map((a) => a.slice(11, 16)).join(', ') || '–'}</td>
                       <td>{r.problem ? <span className="muted">{r.problem}</span> : `${symbolInfo(r.before ?? 'A').name} becomes ${symbolInfo(r.after ?? 'A').name.toLowerCase()}`}</td>
+                      <td className="num nowrap">{r.problem ? '' : `${hours(r.workBefore)} to ${hours(r.workAfter)}`}</td>
                     </tr>
                   ))}
                 </tbody>

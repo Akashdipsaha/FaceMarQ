@@ -96,7 +96,7 @@ internal sealed class KioskDesk(Db db, KioskDoor door, FaceIndex index, Attempts
         return added.Outcome switch
         {
             PunchOutcome.Counted => Say(KioskAnswer.Counted, shown, at, Way(way)),
-            PunchOutcome.Waiting => Say(KioskAnswer.Waiting, shown, at),
+            PunchOutcome.Waiting or PunchOutcome.Closed => Say(KioskAnswer.Waiting, shown, at),
             PunchOutcome.Repeat => Say(KioskAnswer.Repeat, shown, at, Way(way)),
             _ => Say(KioskAnswer.SeeOffice, shown, at),
         };

@@ -1,5 +1,6 @@
 import { QueryClient, useMutation, type UseMutationOptions, useQuery } from '@tanstack/react-query'
 import type { Choices } from '@/api/platform'
+import { useEffect } from 'react'
 import { toast } from '@/ui'
 
 /** An answer from the server that says what is wrong. `field` names the input it belongs to. */
@@ -72,7 +73,7 @@ export const refresh = (...areas: string[]) => Promise.all(areas.length ? areas.
  */
 export function useSend<In = void, Out = void>(send: (input: In) => Promise<Out>, o: { areas?: string[]; done?: string | ((out: Out, input: In) => string); after?: (out: Out, input: In) => void } & Omit<UseMutationOptions<Out, ApiError, In>, 'mutationFn' | 'onSuccess' | 'onError'> = {}) {
   const { areas, done, after, ...rest } = o
-  return useMutation<Out, ApiError, In>({
+  const sent = useMutation<Out, ApiError, In>({
     ...rest,
     mutationFn: send,
     onSuccess: (out, input) => {
@@ -84,6 +85,16 @@ export function useSend<In = void, Out = void>(send: (input: In) => Promise<Out>
       if (!e.field) toast.error(e.message)
     },
   })
+  // the message under a field goes as soon as that field is changed
+  const { reset } = sent
+  const wrong = !!sent.error?.field
+  useEffect(() => {
+    if (!wrong) return
+    const changed = (e: Event) => (e.target as Element).closest?.('.field')?.querySelector('[data-invalid]') && reset()
+    document.addEventListener('input', changed, true)
+    return () => document.removeEventListener('input', changed, true)
+  }, [wrong, reset])
+  return sent
 }
 
 /** The message for one input after a failed `useSend`. */

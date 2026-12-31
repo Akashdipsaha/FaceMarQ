@@ -4,7 +4,7 @@ import type { AcceptInput, AwayRow, Counted, ExceptionCounts, IssueKind, IssueRo
 import type { PersonChoice } from '@/api/platform'
 import { call, fieldError, file, url, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
-import { addDays, monthOf, showDay, today } from '@/lib/dates'
+import { addDays, monthOf, showDay, showRange, today } from '@/lib/dates'
 import { BulkBar, Button, Checkbox, Combobox, DateField, Dialog, Empty, type IconName, Icon, Note, NumberField, Page, Panel, Person, Pill, RangeField, SelectField, Table, Tabs, type Tone, count } from '@/ui'
 import { BulkFix } from './BulkFix.tsx'
 import { DayDrawer } from './DayDrawer.tsx'
@@ -19,6 +19,7 @@ const KINDS: Record<IssueKind, { label: string; tone: Tone; icon: IconName; help
   Left: { label: 'Has left', tone: 'away', icon: 'sign-out', help: 'This person left the company before' },
   OutsideArea: { label: 'Outside the area', tone: 'holiday', icon: 'map-pin', help: 'The phone was too far from the work place' },
   WrongClock: { label: 'Wrong clock', tone: 'half', icon: 'clock-countdown', help: 'The time cannot be right' },
+  MonthClosed: { label: 'Month closed', tone: 'brand', icon: 'lock', help: 'The month was already closed. Reopen it to count this punch' },
 }
 const stamp = (at: string) => (
   <span className="nowrap">
@@ -46,6 +47,17 @@ export default function Exceptions() {
       {tab === 'issues' ? <Issues /> : tab === 'waiting' ? <Waiting /> : tab === 'single' ? <Single /> : <Away />}
     </Page>
   )
+}
+
+/** A period that came with the address, such as the month being closed. */
+function PeriodChip() {
+  const a = useAddress()
+  const [from, to] = [a.get('from'), a.get('to')]
+  return from && to ? (
+    <Button size="sm" kind="tint" iconEnd="x" onClick={() => a.set({ from: null, to: null })}>
+      {showRange(from, to)}
+    </Button>
+  ) : null
 }
 
 /** The picture taken at the punch, large when pressed. */
@@ -79,7 +91,7 @@ function Issues() {
   const may = me.can('time.correct')
   const state = (['Accepted', 'Ignored'] as const).find((s) => s === a.get('state')) ?? 'Open'
   const kind = a.get('kind') as IssueKind | null
-  const list = usePages<Paged<IssueRow>>('time/issues', { state, kind, unit: a.ids('unit'), number: a.get('number') }, 100, 60_000)
+  const list = usePages<Paged<IssueRow>>('time/issues', { state, kind, unit: a.ids('unit'), number: a.get('number'), from: a.get('from'), to: a.get('to') }, 100, 60_000)
   const rows = list.rows as IssueRow[] | undefined
   const [picked, setPicked] = useState<Set<string | number>>(new Set())
   const [accept, setAccept] = useState<IssueRow[] | null>(null)
@@ -107,6 +119,7 @@ function Issues() {
         />
         <SelectField size="sm" aria-label="Kind" value={kind ?? 'all'} onChange={(k) => a.set({ kind: k === 'all' ? null : k })} options={[{ value: 'all', label: 'All kinds' }, ...Object.entries(KINDS).map(([value, k]) => ({ value, label: k.label }))]} />
         <UnitFilter />
+        <PeriodChip />
         {a.get('number') && (
           <Button size="sm" kind="tint" iconEnd="x" onClick={() => a.set({ number: null })}>
             Number {a.get('number')}
@@ -229,7 +242,7 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: ()
       open
       onClose={onClose}
       width={520}
-      dirty={!!reason}
+      dirty={!!reason || undefined}
       title={one ? 'Accept this punch' : `Accept ${rows.length} punches`}
       sub={one ? `${KINDS[one.kind].label}. ${KINDS[one.kind].help}.` : undefined}
       onSubmit={() => send.mutate({ ids: rows.map((r) => r.id), employeeId: known ? null : person, at: moved ? momentOf(day, at!) : null, sameNumber: same && !moved, reason })}
@@ -320,7 +333,7 @@ function Waiting() {
   const me = useSession()
   const may = me.can('time.correct')
   const a = useAddress()
-  const list = usePages<Paged<WaitingRow>>('time/waiting', { unit: a.ids('unit') }, 100, 60_000)
+  const list = usePages<Paged<WaitingRow>>('time/waiting', { unit: a.ids('unit'), from: a.get('from'), to: a.get('to') }, 100, 60_000)
   const rows = list.rows as WaitingRow[] | undefined
   const [picked, setPicked] = useState<Set<string | number>>(new Set())
   const [refuse, setRefuse] = useState<number[] | null>(null)
@@ -336,7 +349,10 @@ function Waiting() {
   })
   return (
     <>
-      <UnitFilter />
+      <div className="filters time-filters">
+        <UnitFilter />
+        <PeriodChip />
+      </div>
       {list.error && !rows ? (
         <Note tone="absent">{list.error.message}</Note>
       ) : (

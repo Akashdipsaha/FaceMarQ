@@ -5,14 +5,14 @@ export type DayCode = 'Absent' | 'Present' | 'OnePunch' | 'HalfDay' | 'OnDuty'
 export type Direction = 'None' | 'In' | 'Out'
 export type FillMode = 'Times' | 'FromShift'
 export type HoursMode = 'FirstInToLastOut' | 'EveryPair' | 'FirstToLastPunch'
-export type IssueKind = 'UnknownNumber' | 'NotRecognised' | 'Blocked' | 'Left' | 'OutsideArea' | 'WrongClock'
+export type IssueKind = 'UnknownNumber' | 'NotRecognised' | 'Blocked' | 'Left' | 'OutsideArea' | 'WrongClock' | 'MonthClosed'
 export type IssueState = 'Open' | 'Accepted' | 'Ignored'
 export type MusterView = 'Symbol' | 'Shift' | 'InOut' | 'Hours' | 'Overtime' | 'LateEarly'
 export type OvertimeBasis = 'ByHoursMode' | 'AfterShift' | 'BeforeAndAfter'
 export type PunchChangeKind = 'Add' | 'Move' | 'Remove' | 'PutBack'
 export type PunchSource = 'Terminal' | 'Kiosk' | 'Phone' | 'Manual' | 'Import'
 export type PunchState = 'Counted' | 'Waiting' | 'Refused' | 'Removed'
-export type RegisterState = 'All' | 'Present' | 'AtWork' | 'Absent' | 'Late' | 'LeftEarly' | 'SinglePunch' | 'Overtime' | 'DayOff' | 'OnLeave' | 'Corrected'
+export type RegisterState = 'All' | 'Present' | 'AtWork' | 'Absent' | 'Due' | 'NoData' | 'Untracked' | 'Late' | 'LeftEarly' | 'SinglePunch' | 'Overtime' | 'DayOff' | 'OnLeave' | 'Corrected'
 export type RequestKind = 'Leave' | 'MissedPunch' | 'LateOrEarly' | 'Duty' | 'ShiftChange'
 export type ShiftMode = 'Fixed' | 'Flexible' | 'Auto'
 export type VerifiedBy = 'Unknown' | 'Face' | 'Card' | 'Finger' | 'Pin'
@@ -105,6 +105,8 @@ export interface BulkResultRow {
   added: string[]
   before: string | null
   after: string | null
+  workBefore: number | null
+  workAfter: number | null
   problem: string | null
 }
 
@@ -260,21 +262,6 @@ export interface DayTotal {
   people: number
 }
 
-export interface DayTotals {
-  worked: number
-  single: number
-  absent: number
-  weeklyOff: number
-  holiday: number
-  leave: number
-  duty: number
-  late: number
-  early: number
-  workMinutes: number
-  overtimeMinutes: number
-  paid: number
-}
-
 export interface DecideInput {
   ids: number[]
   accept: boolean
@@ -363,6 +350,21 @@ export interface MusterRow {
   values: (string | null)[] | null
   corrected: number[]
   totals: DayTotals
+}
+
+export interface DayTotals {
+  worked: number
+  single: number
+  absent: number
+  weeklyOff: number
+  holiday: number
+  leave: number
+  duty: number
+  late: number
+  early: number
+  workMinutes: number
+  overtimeMinutes: number
+  paid: number
 }
 
 export interface Neighbour {

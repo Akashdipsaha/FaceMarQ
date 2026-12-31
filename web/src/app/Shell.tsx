@@ -69,6 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
         { label: 'Dark', icon: 'moon', onSelect: () => setTheme('dark') },
         { label: 'Same as this device', icon: 'monitor', onSelect: () => setTheme('auto') },
         { separator: true },
+        { label: 'Guide', icon: 'lifebuoy', onSelect: () => window.open('/guide.html', '_blank', 'noopener') },
         { label: 'Sign out', icon: 'sign-out', onSelect: () => signOut.mutate() },
       ]}
     />

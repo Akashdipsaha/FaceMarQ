@@ -11,12 +11,13 @@ public sealed class Alerts(Db db, Live live)
         if (await db.Alerts.IgnoreQueryFilters().AnyAsync(a => a.Key == key && a.ResolvedAt == null)) return;
         db.Alerts.Add(new Alert { Key = key, Severity = severity, Title = title, Text = text, Link = link, UnitId = unitId, RaisedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
-        live.Send(new LiveEvent("alert", unitId, new { severity = severity.ToString(), title, link }));
+        // no words here: the pages read what they may see by themselves
+        live.Send(new LiveEvent("alert", unitId, new { }));
     }
 
     public async Task Resolve(string key)
     {
         if (await db.Alerts.IgnoreQueryFilters().Where(a => a.Key == key && a.ResolvedAt == null).ExecuteUpdateAsync(s => s.SetProperty(a => a.ResolvedAt, DateTimeOffset.UtcNow)) > 0)
-            live.Send(new LiveEvent("alert", null, new { resolved = key }));
+            live.Send(new LiveEvent("alert", null, new { }));
     }
 }

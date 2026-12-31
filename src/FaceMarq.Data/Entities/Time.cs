@@ -122,7 +122,7 @@ public sealed class Punch
     public int? CreatedById { get; set; }
 }
 
-public enum IssueKind { UnknownNumber, NotRecognised, Blocked, Left, OutsideArea, WrongClock }
+public enum IssueKind { UnknownNumber, NotRecognised, Blocked, Left, OutsideArea, WrongClock, MonthClosed }
 public enum IssueState { Open, Accepted, Ignored }
 
 /// <summary>A punch that could not be counted and waits for a decision ("Exceptional punches", "Access denied").</summary>

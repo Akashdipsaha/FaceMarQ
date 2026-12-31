@@ -11,6 +11,9 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+// one server at a time: its settings come from the environment, and its key is one for the whole process
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+
 namespace FaceMarq.Tests;
 
 /// <summary>A real server on a real, empty database that is dropped afterwards. Needs PostgreSQL on 127.0.0.1:5433.</summary>

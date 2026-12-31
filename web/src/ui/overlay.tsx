@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactElement, type ReactNode, cloneElement, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { useBlocker } from 'react-router'
 import { Button, IconButton } from './Button.tsx'
 import { TextField } from './fields.tsx'
 import { type Placement, useFloating } from './floating.ts'
@@ -132,7 +133,7 @@ type SheetProps = {
   /** Buttons. Put the main one last. */
   footer?: ReactNode
   width?: number
-  /** Ask before closing when there are unsaved changes. */
+  /** Ask before closing when there are unsaved changes. Without it, a form asks once something was entered. */
   dirty?: boolean
   /** Submit the form with Enter. */
   onSubmit?: () => void
@@ -142,12 +143,14 @@ function Sheet({ kind, open, onClose, title, sub, lead, children, footer, width,
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   const asking = useRef(false)
+  const touched = useRef(false)
+  useEffect(() => void (touched.current = false), [open])
 
   const leave = async () => {
     if (asking.current) return
-    if (dirty) {
+    if (dirty ?? touched.current) {
       asking.current = true
-      const go = await confirm({ title: 'Leave without saving?', body: 'What you changed here will be lost.', action: 'Discard changes', danger: true })
+      const go = await confirm(leaving)
       asking.current = false
       if (!go) return
     }
@@ -185,6 +188,7 @@ function Sheet({ kind, open, onClose, title, sub, lead, children, footer, width,
             {onSubmit ? (
               <form
                 style={{ display: 'contents' }}
+                onInput={() => void (touched.current = true)}
                 onSubmit={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
@@ -210,7 +214,8 @@ function SheetDialog({ dialogRef, onLeave, labelledBy, children }: { dialogRef: 
     const d = dialogRef.current
     if (!d) return
     if (!d.open) d.showModal()
-    d.querySelector<HTMLElement>('[autofocus], [data-autofocus]')?.focus()
+    // without a marked field the first one of a form, so that nobody types into the Close button
+    ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d.querySelector<HTMLElement>('form :is(input:not([type=file]), select, textarea):not(:disabled)'))?.focus()
     const root = document.documentElement
     const before = root.style.overflow
     root.style.overflow = 'hidden'
@@ -269,6 +274,24 @@ export function confirm(ask: Ask): Promise<boolean> {
   })
 }
 
+const leaving: Ask = { title: 'Leave without saving?', body: 'What you changed here will be lost.', action: 'Discard changes', danger: true }
+
+/** For pages with a form of their own: asks before somebody goes elsewhere, reloads or closes the window with unsaved input. */
+export function useUnsaved(unsaved: boolean) {
+  // filters in the address leave the form where it is, another tab of the page does not
+  const place = (l: { pathname: string; search: string }) => `${l.pathname} ${new URLSearchParams(l.search).get('tab') ?? ''}`
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => unsaved && place(currentLocation) !== place(nextLocation))
+  useEffect(() => {
+    if (blocker.state === 'blocked') void confirm(leaving).then((go) => (go ? blocker.proceed() : blocker.reset()))
+  }, [blocker.state])
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+}
+
 export function ConfirmHost() {
   const now = useSyncExternalStore(subscribe, () => pending)
   const [typed, setTyped] = useState('')
@@ -288,6 +311,7 @@ export function ConfirmHost() {
       onClose={() => finish(false)}
       title={ask?.title ?? ''}
       width={460}
+      dirty={false}
       onSubmit={() => !blocked && finish(true)}
       footer={
         <>

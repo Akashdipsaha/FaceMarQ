@@ -13,12 +13,12 @@ internal static class MyPunch
 
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("/punch", async (Db db, Me me, Clock clock) =>
+        api.MapGet("/punch", async (Db db, Me me, Clock clock, Settings settings) =>
         {
             var e = await Person(db, me);
-            var today = (await db.Punches.IgnoreQueryFilters().AsNoTracking().Where(p => p.EmployeeId == e.Id && p.At >= clock.Now.Date && (p.State == PunchState.Counted || p.State == PunchState.Waiting)).OrderBy(p => p.At).ToListAsync())
-                .Select(p => new MyPunchMark(p.At, p.State == PunchState.Waiting ? Direction.None : p.Direction, p.Source, p.State == PunchState.Waiting)).ToList();
-            return new MyPunchState(e.MayPunchByPhone, await Consents.Given(db, e.Id), Refused(e, clock.Today), e.Unit!.Name, Area.Of(e.Unit) is not null, e.Unit.RadiusMetres, clock.Now, today);
+            var plan = (await PersonPlan.Load(db, [e.Id], clock.Today.AddDays(-1), clock.Today))[e.Id];
+            var day = MyDays.Current(await MyDays.Read(db, plan, clock.Today.AddDays(-1), clock.Today, clock, settings), clock.Today);
+            return new MyPunchState(e.MayPunchByPhone, await Consents.Given(db, e.Id), Refused(e, clock.Today), e.Unit!.Name, Area.Of(e.Unit) is not null, e.Unit.RadiusMetres, clock.Now, day.Date, day.Punches);
         }).OwnData();
 
         api.MapPost("/punch", async (HttpRequest request, Db db, Me me, Clock clock, PunchIntake intake) =>
@@ -47,6 +47,7 @@ internal static class MyPunch
                 throw new Problem($"You punched at {before:HH:mm} already. Wait two minutes before the next punch.", status: 409);
             var added = await intake.Add(new NewPunch(now, PunchSource.Phone) { EmployeeId = e.Id, Photo = photo, Latitude = place?.Latitude, Longitude = place?.Longitude, Note = doubt, NeedsApproval = doubt is not null, CreatedById = me.UserId });
             await t.CommitAsync();
+            if (added.Outcome == PunchOutcome.Closed) return new MyPunchDone(false, now, "The month is already closed");
             return added.Outcome is PunchOutcome.Counted or PunchOutcome.Waiting ? new MyPunchDone(added.Outcome == PunchOutcome.Counted, now, doubt) : throw new Problem("This punch could not be taken. Ask your HR office.", status: 409);
         }).OwnData();
     }

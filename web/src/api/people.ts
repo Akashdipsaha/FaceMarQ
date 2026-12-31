@@ -293,17 +293,24 @@ export interface PersonInput {
 
 export interface PersonMonth {
   days: PersonDay[]
-  paid: number
-  present: number
-  absent: number
-  late: number
+  totals: DayTotals
   lateMinutes: number
-  early: number
-  onePunch: number
+  lastPunches: PersonPunch[]
+}
+
+export interface DayTotals {
+  worked: number
+  single: number
+  absent: number
+  weeklyOff: number
+  holiday: number
   leave: number
+  duty: number
+  late: number
+  early: number
   workMinutes: number
   overtimeMinutes: number
-  lastPunches: PersonPunch[]
+  paid: number
 }
 
 export interface PersonPunch {

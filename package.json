@@ -12,6 +12,7 @@
     "build": "vite build web",
     "check": "tsc -p web/tsconfig.json --noEmit",
     "icons": "node tools/icons.ts",
+    "guide": "node tools/guide.ts",
     "logo": "node tools/logo.mjs",
     "types": "dotnet run --project src/FaceMarq.Server -- types web/src/api"
   },
@@ -34,6 +35,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "marked": "^18.4.5",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

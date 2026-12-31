@@ -89,9 +89,9 @@ export default function Closing() {
                 cell: (u) =>
                   open(u) ? (
                     <span className="time-checks-line">
-                      {check(u.requests, ['request open', 'requests open'], requests && `/${requests.path}?unit=${u.unitId}`)}
-                      {check(u.issues, ['punch not counted', 'punches not counted'], `/time/exceptions?unit=${u.unitId}`)}
-                      {check(u.waiting, ['punch to approve', 'punches to approve'], `/time/exceptions?tab=waiting&unit=${u.unitId}`)}
+                      {check(u.requests, ['request open', 'requests open'], requests && `/${requests.path}?view=open&unit=${u.unitId}`)}
+                      {check(u.issues, ['punch not counted', 'punches not counted'], `/time/exceptions?${range}&unit=${u.unitId}`)}
+                      {check(u.waiting, ['punch to approve', 'punches to approve'], `/time/exceptions?tab=waiting&${range}&unit=${u.unitId}`)}
                       {check(u.single, ['day with one punch', 'days with one punch'], `/time/exceptions?tab=single&${range}&unit=${u.unitId}`)}
                       {!!u.silent.length && (
                         <span className="time-todo-item" title={u.silent.map((t) => `${t.name}: ${t.lastSeen ? `last heard ${when(t.lastSeen)}` : 'never heard'}`).join('\n')}>

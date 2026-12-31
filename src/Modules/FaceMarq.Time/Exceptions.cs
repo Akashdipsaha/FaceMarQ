@@ -14,11 +14,13 @@ internal static class Exceptions
 
         /* ------------------------------------------------------------ punches that did not count */
 
-        api.MapGet("/issues", async (IssueState? state, IssueKind? kind, int[]? unit, long? number, int? skip, int? take, Db db) =>
+        api.MapGet("/issues", async (IssueState? state, IssueKind? kind, int[]? unit, long? number, DateOnly? from, DateOnly? to, int? skip, int? take, Db db) =>
         {
             var q = db.PunchIssues.AsNoTracking().Where(i => i.State == (state ?? IssueState.Open));
             if (kind is not null) q = q.Where(i => i.Kind == kind);
             if (number is not null) q = q.Where(i => i.DeviceNo == number);
+            if (from is not null) q = q.Where(i => i.At >= from.Value.ToDateTime(TimeOnly.MinValue));
+            if (to is not null) q = q.Where(i => i.At < to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue));
             if (unit is { Length: > 0 }) { var units = await UnitTree.Below(db, unit); q = q.Where(i => i.EmployeeId != null ? units.Contains(i.Employee!.UnitId) : units.Contains(i.Terminal!.UnitId)); }
             var rows = await q.OrderByDescending(i => i.At).ThenByDescending(i => i.Id).Skip(skip ?? 0).Take(Math.Clamp(take ?? 100, 1, 500)).Select(i => new IssueRow(i.Id, i.At, i.Kind, i.State, i.DeviceNo, i.Name, i.Terminal!.Name, i.Terminal.Unit!.Name,
                 i.EmployeeId, i.Employee!.Name, i.Employee.EmpNo, i.PhotoId, i.Note,
@@ -32,13 +34,14 @@ internal static class Exceptions
         api.MapPost("/issues/accept", async (AcceptInput input, Db db, Corrector corrector, Clock clock, Me me, Settings settings) =>
         {
             var reason = Corrector.Reason(input.Reason);
+            await using var transaction = await db.Database.BeginTransactionAsync();
             var issues = await Open(db, input.Ids, input.SameNumber);
             if (input.EmployeeId is { } chosen && !await db.Employees.AnyAsync(e => e.Id == chosen)) throw new Problem("Choose a person.", "employeeId");
             if (input.At is not null && issues.Count > 1) throw new Problem("Correct the time of one punch at a time.", "at");
             // the person chosen is for punches nobody is known for; a blocked person's punch stays with that person
             if (input.At is null && issues.Any(i => i.Kind == IssueKind.WrongClock)) throw new Problem(issues.Count == 1 ? "The terminal's clock was wrong. Enter the right day and time." : "Punches with a wrong clock need their right time. Accept them one at a time.", issues.Count == 1 ? "at" : null);
             var people = issues.Select(i => i.EmployeeId ?? input.EmployeeId ?? throw new Problem("Choose whose punch this is.", "employeeId")).Distinct().ToArray();
-            await using var transaction = await corrector.Start(people);
+            await DayKeeper.Lock(db, people);
             var history = await UnitHistory.Load(db, people);
             foreach (var issue in issues)
             {
@@ -58,10 +61,12 @@ internal static class Exceptions
 
         api.MapPost("/issues/ignore", async (IgnoreInput input, Db db, Clock clock, Me me) =>
         {
+            await using var transaction = await db.Database.BeginTransactionAsync();
             var issues = await Open(db, input.Ids, input.SameNumber);
             foreach (var i in issues) (i.State, i.HandledById, i.HandledAt, i.Note) = (IssueState.Ignored, me.UserId, clock.Utc, string.IsNullOrWhiteSpace(input.Reason) ? i.Note : Corrector.Reason(input.Reason));
             db.Audit("Ignored", "PunchIssue", $"{issues.Count} punches", null, new { input.Reason, ids = issues.Select(i => i.Id) });
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return new Counted(issues.Count);
         }).Needs(Permissions.TimeCorrect);
 
@@ -77,9 +82,11 @@ internal static class Exceptions
 
         /* ------------------------------------------------------------------ waiting for approval */
 
-        api.MapGet("/waiting", async (int[]? unit, int? skip, int? take, Db db) =>
+        api.MapGet("/waiting", async (int[]? unit, DateOnly? from, DateOnly? to, int? skip, int? take, Db db) =>
         {
             var q = db.Punches.AsNoTracking().Where(p => p.State == PunchState.Waiting);
+            if (from is not null) q = q.Where(p => p.At >= from.Value.ToDateTime(TimeOnly.MinValue));
+            if (to is not null) q = q.Where(p => p.At < to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue));
             if (unit is { Length: > 0 }) { var units = await UnitTree.Below(db, unit); q = q.Where(p => units.Contains(p.Employee!.UnitId)); }
             var rows = await q.OrderByDescending(p => p.At).Skip(skip ?? 0).Take(Math.Clamp(take ?? 100, 1, 500)).Select(p => new
             {
@@ -90,13 +97,15 @@ internal static class Exceptions
 
         api.MapPost("/waiting/decide", async (DecideInput input, Db db, DayKeeper keeper) =>
         {
-            var punches = await db.Punches.Include(p => p.Employee).Where(p => input.Ids.Contains(p.Id) && p.State == PunchState.Waiting).ToListAsync();
-            if (punches.Count == 0) throw Problem.NotFound("punch");
-            if (punches.Count > 500) throw new Problem("Decide on at most 500 punches at once.");
+            if (input.Ids.Length > 500) throw new Problem("Decide on at most 500 punches at once.");
             var note = input.Accept ? input.Note?.Trim() : Corrector.Reason(input.Note);
-            var people = punches.Select(p => p.EmployeeId).Distinct().ToArray();
+            var people = await db.Punches.Where(p => input.Ids.Contains(p.Id)).Select(p => p.EmployeeId).Distinct().ToArrayAsync();
+            if (people.Length == 0) throw Problem.NotFound("punch");
             await using var transaction = await db.Database.BeginTransactionAsync();
             await DayKeeper.Lock(db, people);
+            // read behind the lock, because somebody else may have decided a moment ago
+            var punches = await db.Punches.Include(p => p.Employee).Where(p => input.Ids.Contains(p.Id) && p.State == PunchState.Waiting).ToListAsync();
+            if (punches.Count == 0) throw Decided();
             var history = await UnitHistory.Load(db, people);
             foreach (var p in punches)
             {
@@ -162,14 +171,18 @@ internal static class Exceptions
         return (rows, await q.CountAsync());
     }
 
+    /// <summary>The issues that are still open. Call inside a transaction: until it ends nobody else can decide on them.</summary>
     private static async Task<List<PunchIssue>> Open(Db db, long[] ids, bool sameNumber)
     {
-        var list = await db.PunchIssues.Where(i => ids.Contains(i.Id) && i.State == IssueState.Open).ToListAsync();
-        if (list.Count == 0) throw new Problem("This was already decided. The list has been refreshed.", status: 409);
-        if (sameNumber && list.Select(i => i.DeviceNo).Distinct().ToList() is [{ } number])
-            list = await db.PunchIssues.Where(i => i.DeviceNo == number && i.State == IssueState.Open && i.Kind != IssueKind.WrongClock).OrderBy(i => i.At).ToListAsync();
-        return list.Count > 500 ? throw new Problem("Decide on at most 500 punches at once.") : list;
+        if (sameNumber && await db.PunchIssues.Where(i => ids.Contains(i.Id)).Select(i => i.DeviceNo).Distinct().ToListAsync() is [{ } number])
+            ids = await db.PunchIssues.Where(i => i.DeviceNo == number && i.State == IssueState.Open && i.Kind != IssueKind.WrongClock).Select(i => i.Id).ToArrayAsync();
+        if (ids.Length > 500) throw new Problem("Decide on at most 500 punches at once.");
+        await db.Database.ExecuteSqlAsync($"select 1 from punch_issues where id = any({ids}) order by id for update");
+        var list = await db.PunchIssues.Where(i => ids.Contains(i.Id) && i.State == IssueState.Open).OrderBy(i => i.At).ToListAsync();
+        return list.Count == 0 ? throw Decided() : list;
     }
+
+    private static Problem Decided() => new("This was already decided. The list has been refreshed.", status: 409);
 
     private static int? Metres(double? lat, double? lng, double? toLat, double? toLng)
     {

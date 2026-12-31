@@ -23,8 +23,9 @@ Do it in this order. Nothing is lost at any step, and each step can be taken bac
 
 ## 2. Bring your data over
 
-In FaceMarq: **Setup, SmartFace import**. Enter the address and login of the SmartFace database, press **Test connection**, then **Import**.
-FaceMarq only reads there. It never writes, changes or deletes anything in SmartFace.
+In FaceMarq: **Setup, Import old records**. Enter the address and login of the SmartFace database, press **Test connection**, then **Import**.
+FaceMarq only reads there. It never writes, changes or deletes anything in SmartFace, and it does not need SmartFace afterwards.
+When you are done, press **Disconnect**: the login is deleted.
 
 Units, people, shifts, holidays, terminals, stored faces, punches and past months come over. Compare the numbers on the result page with SmartFace.
 Then turn on **Keep following**, so new punches keep arriving while both systems run.

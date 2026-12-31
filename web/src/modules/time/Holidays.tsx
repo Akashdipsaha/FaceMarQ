@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CalendarRow, HolidayInput, HolidayRow, HolidaySuggestion, HolidayYear, SetupSaved } from '@/api/time'
 import { call, fieldError, useApi, useSend } from '@/app/api'
 import { type Day, daysBetween, eachDay, monthOf, showDay, showMonth, today } from '@/lib/dates'
-import { Button, Checkbox, Combobox, DateField, Dialog, Empty, IconButton, Menu, Note, Page, Panel, SelectField, Skeleton, Table, Tabs, Tag, TextField, confirm, count } from '@/ui'
+import { Button, Checkbox, Combobox, DateField, Dialog, Empty, IconButton, Menu, Note, Page, Panel, SelectField, Skeleton, Table, Tabs, Tag, TextField, confirm, count, useUnsaved } from '@/ui'
 import { days, peopleWord, RecalcDialog, type RecalcFor, useAddress } from './parts.tsx'
 
 export default function Holidays() {
@@ -162,7 +162,6 @@ function HolidayForm({ holiday, year, calendars, preset, onClose, onChanged }: {
       open
       title={holiday ? holiday.name : 'New holiday'}
       onClose={onClose}
-      dirty={name !== (holiday?.name ?? '') || date !== (holiday?.date ?? null)}
       onSubmit={() => save.mutate()}
       footer={
         <>
@@ -249,14 +248,18 @@ function Many({ how, year, data, calendars, onClose, onChanged }: { how: 'copy' 
       dirty={!!edited}
       onSubmit={() => save.mutate()}
       footer={
+        lines && !lines.length ? (
+          <Button onClick={onClose}>Close</Button>
+        ) : (
         <>
           <Button kind="quiet" onClick={onClose}>
             Cancel
           </Button>
           <Button kind="primary" submit busy={save.isPending} disabled={!chosen.length || chosen.some((l) => !l.date || !l.name.trim())}>
-            {chosen.length === 1 ? 'Add 1 holiday' : `Add ${chosen.length} holidays`}
+            {!chosen.length ? 'Add holidays' : chosen.length === 1 ? 'Add 1 holiday' : `Add ${chosen.length} holidays`}
           </Button>
         </>
+        )
       }
     >
       <div className="stack">
@@ -345,6 +348,7 @@ function CalendarForm({ calendar, others, data, onClose, onChanged }: { calendar
 function CalendarsAndUnits({ data, onEdit, onChanged }: { data: HolidayYear; onEdit: (c: CalendarRow | 'new') => void; onChanged: (r: RecalcFor) => void }) {
   const [set, setSet] = useState<Record<number, number | null>>({})
   const changes = data.units.filter((u) => u.id in set && set[u.id] !== u.calendarId)
+  useUnsaved(changes.length > 0)
   const active = data.calendars.filter((c) => !c.archived)
   const save = useSend(() => call<SetupSaved>('PUT', 'time/calendars/units', changes.map((u) => ({ unitId: u.id, calendarId: set[u.id] }))), {
     areas: ['time'],

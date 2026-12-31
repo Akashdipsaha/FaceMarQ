@@ -1,6 +1,6 @@
 namespace FaceMarq.Bridge;
 
-// Rows of SmartFace as they were read. Clock values are minutes after midnight. Moments of creation are UTC there.
+// Rows of the old system as they were read. Clock values are minutes after midnight. Moments of creation are UTC there.
 
 internal sealed record OldUnitType(int Id, string Name, int? ParentId);
 internal sealed record OldContact(long Id, string Name, string? Email, string? Phone, string? SecondEmail);

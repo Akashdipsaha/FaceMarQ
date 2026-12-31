@@ -4,7 +4,7 @@ using FaceMarq.Data;
 
 namespace FaceMarq.Tests;
 
-/// <summary>What SmartFace's codes mean, checked with made-up rows.</summary>
+/// <summary>What the old system's codes mean, checked with made-up rows.</summary>
 public class BridgeTests
 {
     [Theory]

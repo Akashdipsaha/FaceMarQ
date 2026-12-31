@@ -110,7 +110,8 @@ public sealed record Policy
 }
 
 /// <summary>What was decided for a date before anybody punched. A shift here comes from the roster and beats the person's own.</summary>
-public sealed record DayPlan(int? ShiftId, bool IsRest, bool IsHoliday, decimal LeaveDays = 0, bool LeavePaid = false, bool OnDuty = false);
+/// <param name="PaidLeave">The part of <paramref name="LeaveDays"/> that is paid.</param>
+public sealed record DayPlan(int? ShiftId, bool IsRest, bool IsHoliday, decimal LeaveDays = 0, decimal PaidLeave = 0, bool OnDuty = false);
 
 /// <summary>One person, one attendance day. A night shift belongs to the day it started.</summary>
 public sealed class DayResult(DateOnly date, DayPlan plan)

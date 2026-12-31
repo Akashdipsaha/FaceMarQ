@@ -23,7 +23,11 @@ public sealed class Mail(Settings settings)
         message.To.AddRange(to.Select(MailboxAddress.Parse));
         using var smtp = new SmtpClient { Timeout = 20_000 };
         await smtp.ConnectAsync(settings.Text("mail.host"), settings.Int("mail.port"), SecureSocketOptions.Auto);
-        if (settings.Text("mail.user") is { Length: > 0 } user) await smtp.AuthenticateAsync(user, settings.Text("mail.password"));
+        if (settings.Text("mail.user") is { Length: > 0 } user)
+        {
+            if (!smtp.IsSecure) throw new Problem("The mail server offers no encryption, so the password was not sent. Check the port: usually 587, or 465.", status: 409);
+            await smtp.AuthenticateAsync(user, settings.Text("mail.password"));
+        }
         await smtp.SendAsync(new SendRequest(message));
         try { await smtp.DisconnectAsync(true); }
         catch (Exception e) when (e is IOException or ProtocolException or CommandException or System.Net.Sockets.SocketException) { } // the mail has already been accepted

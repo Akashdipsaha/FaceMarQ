@@ -12,7 +12,7 @@
 Punches from every gate, working time that explains itself, and reports payroll can trust.
 Runs on your own server. Works with the face terminals you already have.
 
-[Install](docs/install.md) · [Move from SmartFace](docs/switch-over.md) · [Try the demo](docs/demo.md) · [Develop](docs/developing.md)
+[Step-by-step guide](docs/guide.md) · [Install](docs/install.md) · [Move from another system](docs/switch-over.md) · [Try the demo](docs/demo.md) · [Develop](docs/developing.md)
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-003E91?style=flat-square)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-003E91?style=flat-square)
@@ -87,7 +87,8 @@ Leave, missed punches, duty and shift changes from the phone, to the right appro
 
 ## Start in five minutes
 
-**Windows:** copy the `FaceMarq` folder, double-click **Start FaceMarq**, create your account. No administrator rights, no downloads.
+**Windows:** copy the `FaceMarq` folder, double-click **2 Try FaceMarq**, create your account. No administrator rights, no downloads.
+The [step-by-step guide](docs/guide.md) leads you from there to every terminal and every month end.
 
 **Docker:**
 
@@ -107,7 +108,6 @@ flowchart LR
   T[Hanvon terminals] -- TCP 8000, UDP 8001 --> L[Terminal link]
   K[Tablet terminals] -- HTTPS --> A
   B[Browsers and phones] -- HTTPS --> A[API and live updates]
-  S[(SmartFace, read only)] -. import .-> A
   subgraph F [FaceMarq server, .NET 10]
     L --> P[Punch intake]
     A --> P
@@ -143,4 +143,4 @@ Working-time rules were checked against stored results of the system they replac
 simulator only, so begin with a single terminal. Recognition on tablets has not yet been measured with helmets, dust or
 gate lighting.
 
-SmartFace, Hanvon, FaceID and FaceGo are names of their owners. FaceMarq is an independent project and not connected with them.
+FaceMarq is an independent product, written from scratch. Hanvon, FaceID, FaceGo and other names belong to their owners, who are not connected with it.

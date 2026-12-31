@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FaceMarq.Core.Access;
 using FaceMarq.Data;
@@ -21,12 +22,12 @@ namespace FaceMarq.Platform
     {
         public string Name => "Platform";
         /// <summary>Needed for the first account when the browser is not on this computer. Printed in the log.</summary>
-        private static readonly string SetupCode = Random.Shared.Next(100_000, 999_999).ToString();
+        private static readonly string SetupCode = RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 10);
 
         public void AddServices(IServiceCollection services, IConfiguration config)
         {
             services.AddSingleton(TimeProvider.System).AddSingleton<Clock>().AddSingleton<Settings>().AddSingleton<Live>().AddSingleton<Files>().AddSingleton<Tasks>().AddSingleton<Mail>();
-            services.AddScoped<Me>().AddScoped<DayKeeper>().AddScoped<PunchIntake>().AddScoped<Alerts>();
+            services.AddScoped<Me>().AddScoped<DayKeeper>().AddScoped<PunchIntake>().AddScoped<Board>().AddScoped<Alerts>();
             services.AddHostedService<Housekeeping>();
         }
 
@@ -45,7 +46,7 @@ namespace FaceMarq.Platform
                 await using var t = await db.Database.BeginTransactionAsync();
                 await db.Database.ExecuteSqlAsync($"select pg_advisory_xact_lock(7002)");
                 if (await db.Users.AnyAsync()) throw new Problem("FaceMarq is already set up. Please sign in.", status: 409);
-                if (!Local(http) && input.Code != SetupCode) throw new Problem("Enter the six-digit code from the server's log.", "code");
+                if (!Local(http) && !string.Equals(input.Code?.Trim(), SetupCode, StringComparison.OrdinalIgnoreCase)) throw new Problem("Enter the setup code from the server's log.", "code");
                 if (string.IsNullOrWhiteSpace(input.Company)) throw new Problem("Enter the company name.", "company");
                 if (string.IsNullOrWhiteSpace(input.DisplayName)) throw new Problem("Enter your name.", "displayName");
                 CheckPassword(settings, input.Password);
@@ -62,19 +63,22 @@ namespace FaceMarq.Platform
             {
                 var name = (input.Name ?? "").Trim().ToLowerInvariant();
                 var address = http.Connection.RemoteIpAddress?.ToString();
-                var recent = DateTimeOffset.UtcNow.AddMinutes(-15);
+                var now = DateTimeOffset.UtcNow;
+                var recent = now.AddMinutes(-15);
                 if (await db.SignIns.CountAsync(s => s.Address == address && !s.Succeeded && s.At > recent) >= 30) throw new Problem("Too many wrong attempts from this device. Try again in 15 minutes.", status: 429);
+                // every try is counted before its password is checked, so many at once do not get more than five
+                var open = await db.Users.Where(u => u.Name == name && (u.LockedUntil == null || u.LockedUntil <= now)).ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.LockedUntil, u => u.FailedCount >= 4 ? now.AddMinutes(15) : null).SetProperty(u => u.FailedCount, u => u.FailedCount >= 4 ? 0 : u.FailedCount + 1)) == 1;
                 var user = await db.Users.FirstOrDefaultAsync(u => u.Name == name);
-                var locked = user?.LockedUntil > DateTimeOffset.UtcNow;
-                var ok = Passwords.Check(input.Password ?? "", user?.PasswordHash) && !locked && !user!.Disabled && !(user.ValidUntil < clock.Today);
-                db.SignIns.Add(new SignIn { Name = name.Length > 100 ? name[..100] : name, Succeeded = ok, Address = address, At = DateTimeOffset.UtcNow });
+                var ok = Passwords.Check(input.Password ?? "", user?.PasswordHash) && open && !user!.Disabled && !(user.ValidUntil < clock.Today);
+                db.SignIns.Add(new SignIn { Name = name.Length > 100 ? name[..100] : name, Succeeded = ok, Address = address, At = now });
                 if (!ok)
                 {
-                    if (user is not null && !locked && ++user.FailedCount >= 5) (user.FailedCount, user.LockedUntil) = (0, DateTimeOffset.UtcNow.AddMinutes(15));
                     await db.SaveChangesAsync();
-                    throw new Problem(locked ? "This account is locked for 15 minutes after five wrong passwords." : "The user name or password is not right.", "password", 401);
+                    // the same words for every name, so nobody learns which accounts exist
+                    throw new Problem("The user name or password is not right. After five wrong passwords an account is locked for 15 minutes.", "password", 401);
                 }
-                (user!.FailedCount, user.LockedUntil, user.LastSignIn) = (0, null, DateTimeOffset.UtcNow);
+                (user!.FailedCount, user.LockedUntil, user.LastSignIn) = (0, null, now);
                 await db.SaveChangesAsync();
                 await Begin(db, http, user, settings);
                 return Results.NoContent();
@@ -111,8 +115,7 @@ namespace FaceMarq.Platform
                     await db.Shifts.AsNoTracking().Where(s => s.ArchivedAt == null).OrderBy(s => s.StartsAt).ThenBy(s => s.Code).Select(s => new ShiftChoice(s.Id, s.Code, s.Name, s.StartsAt, s.EndsAt, s.EarlyBefore != null)).ToListAsync(),
                     await db.AutoGroups.AsNoTracking().OrderBy(g => g.Name).Select(g => new Choice(g.Id, g.Name, null)).ToListAsync(),
                     await db.HolidayGroups.AsNoTracking().Where(g => g.ArchivedAt == null).OrderBy(g => g.Name).Select(g => new Choice(g.Id, g.Name, null)).ToListAsync(),
-                    await db.LeaveTypes.AsNoTracking().Where(l => l.ArchivedAt == null).OrderBy(l => l.Name).Select(l => new Choice(l.Id, l.Name, l.Code)).ToListAsync(),
-                    await db.Terminals.AsNoTracking().Where(t => t.RetiredAt == null).OrderBy(t => t.Name).Select(t => new Choice(t.Id, t.Name, t.Serial)).ToListAsync());
+                    await db.LeaveTypes.AsNoTracking().Where(l => l.ArchivedAt == null).OrderBy(l => l.Name).Select(l => new Choice(l.Id, l.Name, l.Code)).ToListAsync());
             }).OwnData();
 
             // people as you type, for every picker
@@ -126,7 +129,9 @@ namespace FaceMarq.Platform
             api.MapGet("/files/{id:guid}", async (Guid id, Db db, Me me, Files files, HttpContext http) =>
             {
                 var f = await db.StoredFiles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id) ?? throw Problem.NotFound("file");
-                var allowed = f.EmployeeId is { } owner ? owner == me.EmployeeId || (me.Can(Permissions.PeopleView) || me.Can(Permissions.TodayView)) && await db.Employees.AnyAsync(e => e.Id == owner) : me.Can(Permissions.TimeView) || me.Can(Permissions.TerminalsView);
+                var allowed = f.EmployeeId is { } owner ? owner == me.EmployeeId || (me.Can(Permissions.PeopleView) || me.Can(Permissions.TodayView)) && await db.Employees.AnyAsync(e => e.Id == owner)
+                    // the face of somebody unknown belongs to the unit of the terminal, like the punch it came with
+                    : (me.Can(Permissions.TimeView) || me.Can(Permissions.TerminalsView)) && await db.PunchIssues.AnyAsync(i => i.PhotoId == id);
                 if (!allowed || await files.Read(id) is not { } bytes) throw Problem.NotFound("file");
                 http.Response.Headers.CacheControl = "private, max-age=86400, immutable";
                 http.Response.Headers["Content-Security-Policy"] = "default-src 'none'";
@@ -143,7 +148,7 @@ namespace FaceMarq.Platform
                 await Write("retry: 3000\n\n");
                 var beat = Task.Run(async () => { while (await timer.WaitForNextTickAsync(http.RequestAborted)) await Write(": still here\n\n"); });
                 await foreach (var e in live.Listen(http.RequestAborted))
-                    if (e.UserId is { } only ? only == me.UserId : me.Sees(e.UnitId) && (e.Topic != "punch" || me.Can(Permissions.TodayView)))
+                    if (e.UserId is { } only ? only == me.UserId : me.Sees(e.UnitId) && (e.Topic != "task" || me.IsAdmin) && (e.Topic != "punch" || me.Can(Permissions.TodayView)))
                         await Write($"event: {e.Topic}\ndata: {JsonSerializer.Serialize(e.Data, json.Value.SerializerOptions)}\n\n");
             }).OwnData();
 
@@ -159,7 +164,9 @@ namespace FaceMarq.Platform
                 .Select(t => new TaskInfo(t.Id, t.Kind, t.Title, t.State, t.Done, t.Total, t.Message, t.StartedAt, t.FinishedAt)).ToListAsync()).OwnData();
         }
 
-        private static bool Local(HttpContext http) => http.Connection.RemoteIpAddress is not { } address || IPAddress.IsLoopback(address);
+        /// <summary>Asked from this computer and by its own name. A proxy or another website that points here uses a different name.</summary>
+        private static bool Local(HttpContext http) => (http.Connection.RemoteIpAddress is not { } address || IPAddress.IsLoopback(address))
+            && (http.Request.Host.Host == "localhost" || IPAddress.TryParse(http.Request.Host.Host.Trim('[', ']'), out var named) && IPAddress.IsLoopback(named));
 
         public static string CleanName(string? name)
         {
@@ -241,6 +248,8 @@ namespace FaceMarq.Platform
 
 namespace FaceMarq.Platform.Api
 {
+    /// <summary>A month of one person added up. Every day is in one of the first seven figures.</summary>
+    public sealed record DayTotals(decimal Worked, int Single, decimal Absent, int WeeklyOff, int Holiday, decimal Leave, int Duty, int Late, int Early, int WorkMinutes, int OvertimeMinutes, decimal Paid);
     public sealed record SignInState(string Company, string Zone, bool NeedsSetup, bool NeedsCode, SignedIn? Me);
     public sealed record SignedIn(int UserId, string Name, string DisplayName, string Role, bool IsAdmin, bool MustChangePassword, int? EmployeeId, Guid? PhotoId, IReadOnlyList<string> Permissions, bool HasUnits);
     public sealed record SetupInput(string Company, string DisplayName, string Name, string Password, string? Code);
@@ -251,7 +260,7 @@ namespace FaceMarq.Platform.Api
     public sealed record ShiftChoice(int Id, string Code, string Name, int StartsAt, int EndsAt, bool Timed);
     public sealed record PersonChoice(int Id, string Name, string EmpNo, string Unit, Guid? PhotoId);
     public sealed record Choices(IReadOnlyList<UnitChoice> Units, IReadOnlyList<Choice> Departments, IReadOnlyList<Choice> Designations, IReadOnlyList<Choice> Grades, IReadOnlyList<Choice> Batches, IReadOnlyList<Choice> Categories,
-        IReadOnlyList<ShiftChoice> Shifts, IReadOnlyList<Choice> AutoGroups, IReadOnlyList<Choice> HolidayGroups, IReadOnlyList<Choice> LeaveTypes, IReadOnlyList<Choice> Terminals);
+        IReadOnlyList<ShiftChoice> Shifts, IReadOnlyList<Choice> AutoGroups, IReadOnlyList<Choice> HolidayGroups, IReadOnlyList<Choice> LeaveTypes);
     public sealed record AlertRow(long Id, FaceMarq.Data.Severity Severity, string Title, string? Text, string? Link, DateTimeOffset RaisedAt, DateTimeOffset? ResolvedAt, bool Seen);
     public sealed record TaskInfo(int Id, string Kind, string Title, string State, int Done, int Total, string? Message, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt);
 }

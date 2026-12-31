@@ -42,6 +42,9 @@ export function Field({ label, hint, error, optional, className, children }: Met
   )
 }
 
+/** Choosing from a list or a calendar tells the form that something was changed, as typing does by itself. */
+export const told = (el: Element | null) => void el?.dispatchEvent(new Event('input', { bubbles: true }))
+
 type TextProps = Meta &
   Omit<ComponentProps<'input'>, 'size' | 'onChange' | 'value'> & {
     value: string
@@ -59,7 +62,8 @@ export function TextField({ label, hint, error, optional, className, value, onCh
       {(a) => (
         <div className="input" data-size={size} data-invalid={!!error || undefined}>
           {icon && <Icon name={icon} size={18} />}
-          <input {...a} {...rest} type={secret && shown ? 'text' : type} value={value} onChange={(e) => onChange(e.target.value)} />
+          {/* a dialog can only give the focus once it is open, and looks for this mark then */}
+          <input {...a} data-autofocus={rest.autoFocus || undefined} {...rest} type={secret && shown ? 'text' : type} value={value} onChange={(e) => onChange(e.target.value)} />
           {suffix && <span className="affix">{suffix}</span>}
           {secret && <IconButton icon={shown ? 'eye-slash' : 'eye'} label={shown ? 'Hide password' : 'Show password'} size="sm" onClick={() => setShown(!shown)} />}
         </div>
@@ -109,7 +113,7 @@ export function TextArea({ label, hint, error, optional, className, value, onCha
     <Field label={label} hint={hint} error={error} optional={optional} className={className}>
       {(a) => (
         <div className="input" data-invalid={!!error || undefined}>
-          <textarea {...a} {...rest} value={value} onChange={(e) => onChange(e.target.value)} />
+          <textarea {...a} data-autofocus={rest.autoFocus || undefined} {...rest} value={value} onChange={(e) => onChange(e.target.value)} />
         </div>
       )}
     </Field>

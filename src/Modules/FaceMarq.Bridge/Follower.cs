@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FaceMarq.Bridge;
 
-/// <summary>Fetches what is new in SmartFace every few minutes, until it is switched off. SmartFace may be away at any time.</summary>
+/// <summary>Fetches what is new in the old system every few minutes, until it is switched off. The old system may be away at any time.</summary>
 internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, Clock clock, Gate gate, ILogger<Follower> log) : BackgroundService
 {
     private const int FailuresBeforeAlert = 2, NewsShown = 50;
@@ -20,13 +20,13 @@ internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, C
             while (await timer.WaitForNextTickAsync(stopping))
             {
                 try { if (settings.Private<Following>(Bridge.FollowKey) is { On: true } f && (f.LastTry is not { } last || clock.Utc - last >= TimeSpan.FromMinutes(f.Minutes))) await Round(stopping); }
-                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Following SmartFace failed"); }
+                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Following the old system failed"); }
             }
         }
         catch (OperationCanceledException) { }
     }
 
-    /// <summary>One look at SmartFace. False when somebody else is using the connection.</summary>
+    /// <summary>One look at the old system. False when somebody else is using the connection.</summary>
     /// <param name="patience">How long to wait for the connection.</param>
     public async Task<bool> Round(CancellationToken cancel, TimeSpan patience = default)
     {
@@ -44,10 +44,10 @@ internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, C
         }
         catch (Exception e) when (!cancel.IsCancellationRequested)
         {
-            if (e is not Problem) log.LogError(e, "Fetching from SmartFace failed");
+            if (e is not Problem) log.LogError(e, "Fetching from the old system failed");
             state = state with { LastTry = now, Failures = state.Failures + 1, Problem = e is Problem ? e.Message : "Something went wrong. It has been written to the log of the server." };
             if (state.Failures == FailuresBeforeAlert)
-                await alerts.Raise(Bridge.AwayAlert, Severity.Warning, "SmartFace cannot be reached", $"{state.Problem} New punches are missing here until it answers again; then they are fetched.", Bridge.PageLink);
+                await alerts.Raise(Bridge.AwayAlert, Severity.Warning, "The old system cannot be reached", $"{state.Problem} New punches are missing here until it answers again; then they are fetched.", Bridge.PageLink);
         }
         await using var fresh = scopes.CreateAsyncScope();
         // it may have been switched off while this was working
@@ -57,7 +57,7 @@ internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, C
 
     private async Task<Following> Fetch(IServiceProvider services, Db db, Alerts alerts, Following state, OldLogin login, DateTimeOffset now, CancellationToken cancel)
     {
-        var choices = settings.Private<SmartFaceChoices>(Bridge.ChoicesKey)!;
+        var choices = settings.Private<CopyChoices>(Bridge.ChoicesKey)!;
         var importer = ActivatorUtilities.CreateInstance<Importer>(services);
         var report = new Report();
         await using var old = services.GetRequiredService<OpenOld>()(login);
@@ -92,7 +92,7 @@ internal sealed class Follower(IServiceScopeFactory scopes, Settings settings, C
         {
             _refused.UnionWith(news.Where(p => !importer.Knows(p.PersonId)).Select(p => p.Id));
             stored = await importer.Store(news.ToAsyncEnumerable(), marks => { var fixes = Slow(marks, state.LastGood, now); wrongClock = fixes.Wrong; return choices.FixClock ? fixes.Minutes : []; }, choices.FixClock);
-            if (wrongClock) await alerts.Raise(Bridge.ClockAlert, Severity.Warning, "SmartFace's clock is wrong", "Punches are arriving with a time that is hours too early. Check the clock and time zone of the SmartFace server. FaceMarq corrects the time where it is sure and notes it on the punch.", Bridge.PageLink);
+            if (wrongClock) await alerts.Raise(Bridge.ClockAlert, Severity.Warning, "The old system's clock is wrong", "Punches are arriving with a time that is hours too early. Check the clock and time zone of the the old system server. FaceMarq corrects the time where it is sure and notes it on the punch.", Bridge.PageLink);
             else if (stored.Count > 0) await alerts.Resolve(Bridge.ClockAlert);
         }
 

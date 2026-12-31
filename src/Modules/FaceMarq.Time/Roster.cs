@@ -262,7 +262,7 @@ internal sealed class Planner
     };
 
     public bool Closed(int id, DateOnly d) => _units.Closed(id, d);
-    public bool Employed(int id, DateOnly d) => _units.Of(id) is var e && !(e.JoinDate > d) && !(e.LeftOn < d);
+    public bool Employed(int id, DateOnly d) => _units.Of(id) is var e && !(e.JoinDate > d) && !(e.LeftOn < d) && !_units.Away(id, d);
 
     public RosterRow Row(int id, string name, string empNo, Guid? photo, string unit, string? department)
     {

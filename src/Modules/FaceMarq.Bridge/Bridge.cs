@@ -15,34 +15,34 @@ internal sealed record Following(bool On, int Minutes)
     public int Failures { get; init; }
     public int NewPunches { get; init; }
     public int ChangedRecords { get; init; }
-    /// <summary>Last contact of each terminal as SmartFace reported it, so it can be taken back when following ends.</summary>
+    /// <summary>Last contact of each terminal as the old system reported it, so it can be taken back when following ends.</summary>
     public Dictionary<int, DateTimeOffset> Contact { get; init; } = [];
 }
 
 /// <summary>What the page needs: the login, the choices, the import and its result.</summary>
 internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, Tasks tasks, Alerts alerts, IHostApplicationLifetime app, OpenOld open)
 {
-    public const string LoginKey = "smartface.login", FoundKey = "smartface.found", ChoicesKey = "smartface.choices", ResultKey = "smartface.result", FollowKey = "smartface.follow", MonthsKey = "smartface.months";
-    public const string AwayAlert = "smartface.away", ClockAlert = "smartface.clock", PageLink = "/setup/import";
+    public const string LoginKey = "import.login", FoundKey = "import.found", ChoicesKey = "import.choices", ResultKey = "import.result", FollowKey = "import.follow", MonthsKey = "import.months";
+    public const string AwayAlert = "import.away", ClockAlert = "import.clock", PageLink = "/setup/import";
     private const int Sample = 200;
 
     private DateOnly LastMonth => new DateOnly(clock.Today.Year, clock.Today.Month, 1).AddMonths(-1);
-    private SmartFaceChoices Choices => settings.Private<SmartFaceChoices>(ChoicesKey) ?? new(null, LastMonth, true, true, true, true, true, false);
+    private CopyChoices Choices => settings.Private<CopyChoices>(ChoicesKey) ?? new(null, LastMonth, true, true, true, true, true, false);
 
-    public async Task<SmartFaceState> State()
+    public async Task<CopyState> State()
     {
         var login = settings.Private<OldLogin>(LoginKey);
         var follow = settings.Private<Following>(FollowKey) ?? Following.Off;
-        var result = settings.Private<SmartFaceResult>(ResultKey);
+        var result = settings.Private<CopyResult>(ResultKey);
         var run = gate.Run?.Now;
         // the server was restarted in the middle of it
         if (result is { State: ImportState.Running } && run is null) result = result with { State = ImportState.Stopped, Message = "The server was restarted before the import was finished. Start it again; nothing will be there twice." };
         var before = result is null ? await db.Employees.CountAsync() : 0;
-        return new(login is null ? null : new(login.Server, login.Database, login.User, login.CheckCertificate), settings.Private<SmartFaceFound>(FoundKey), Choices, LastMonth, run, result,
+        return new(login is null ? null : new(login.Server, login.Database, login.User, login.CheckCertificate), settings.Private<CopyFound>(FoundKey), Choices, LastMonth, run, result,
             new(follow.On, follow.Minutes, follow.LastGood, follow.LastTry, follow.Problem, follow.NewPunches, follow.ChangedRecords), before);
     }
 
-    public async Task<SmartFaceFound> Test(SmartFaceConnect x, CancellationToken cancel)
+    public async Task<CopyFound> Test(CopyConnect x, CancellationToken cancel)
     {
         string Need(string? text, string field, string what) => text?.Trim() is { Length: > 0 } t ? t : throw new Problem($"Enter {what}.", field);
         var (server, database, user) = (Need(x.Server, "server", "the address of the SQL Server"), Need(x.Database, "database", "the name of the database"), Need(x.User, "user", "the user name"));
@@ -64,9 +64,9 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         return found;
     }
 
-    private async Task<SmartFaceFound> Look(IOldSource old, CancellationToken cancel) => (await old.Read(OldQuery.Summary, r => new SmartFaceFound(clock.Utc, r.Int("Units") ?? 0, r.Int("People") ?? 0, r.Int("Active") ?? 0, r.Int("Terminals") ?? 0, r.Long("Punches") ?? 0, r.Time("FirstPunch"), r.Time("LastPunch")), cancel))[0];
+    private async Task<CopyFound> Look(IOldSource old, CancellationToken cancel) => (await old.Read(OldQuery.Summary, r => new CopyFound(clock.Utc, r.Int("Units") ?? 0, r.Int("People") ?? 0, r.Int("Active") ?? 0, r.Int("Terminals") ?? 0, r.Long("Punches") ?? 0, r.Time("FirstPunch"), r.Time("LastPunch")), cancel))[0];
 
-    private static Problem Busy() => new("FaceMarq is reading from SmartFace at this moment. Try again when it has finished.", status: 409);
+    private static Problem Busy() => new("FaceMarq is reading from the old system at this moment. Try again when it has finished.", status: 409);
 
     public async Task Forget()
     {
@@ -84,8 +84,8 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         var now = settings.Private<Following>(FollowKey) ?? Following.Off;
         if (on)
         {
-            if (settings.Private<OldLogin>(LoginKey) is null) throw new Problem("Connect to SmartFace first.", status: 409);
-            if (settings.Private<SmartFaceResult>(ResultKey) is not { State: ImportState.Done }) throw new Problem("Finish an import first. Following continues where it ended.", status: 409);
+            if (settings.Private<OldLogin>(LoginKey) is null) throw new Problem("Connect to the old system first.", status: 409);
+            if (settings.Private<CopyResult>(ResultKey) is not { State: ImportState.Done }) throw new Problem("Finish an import first. Following continues where it ended.", status: 409);
             now = now.On ? now with { Minutes = minutes } : new(true, minutes);
         }
         else
@@ -101,9 +101,9 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         await db.SaveChangesAsync();
     }
 
-    public async Task Start(SmartFaceChoices x, int userId)
+    public async Task Start(CopyChoices x, int userId)
     {
-        var login = settings.Private<OldLogin>(LoginKey) ?? throw new Problem("Connect to SmartFace first.", status: 409);
+        var login = settings.Private<OldLogin>(LoginKey) ?? throw new Problem("Connect to the old system first.", status: 409);
         if (x.From > clock.Today) throw new Problem("Choose a day in the past.", "from");
         if (x.KeepUntil.Day != 1 || x.KeepUntil > LastMonth) throw new Problem("Only months that are over can be copied and closed.", "keepUntil");
         if (x.Days && x.From > x.KeepUntil.AddMonths(1).AddDays(-1)) throw new Problem("This month ends before the first day to import.", "keepUntil");
@@ -114,11 +114,11 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
                 .. x.Punches ? ["Punches and corrections"] : Array.Empty<string>(), .. x.Photos && x.Punches ? ["Punch photos"] : Array.Empty<string>(), .. x.Days ? ["Days of closed months"] : Array.Empty<string>(), "Open days", .. x.Days && x.Punches ? ["Comparison"] : Array.Empty<string>()];
             var run = gate.Run = new Run(stages, app.ApplicationStopping);
             await settings.Set(db, ChoicesKey, x);
-            await settings.Set(db, ResultKey, new SmartFaceResult(ImportState.Running, clock.Utc, null, null, [], [], null, []));
+            await settings.Set(db, ResultKey, new CopyResult(ImportState.Running, clock.Utc, null, null, [], [], null, []));
             db.Audit("Started", "Old records", "Import of old records");
             await db.SaveChangesAsync();
             var actor = db.Actor;
-            await tasks.Start("smartface", "Import of old records", userId, async (services, progress, _) =>
+            await tasks.Start("import", "Import of old records", userId, async (services, progress, _) =>
             {
                 try { run.Show(progress); return await Work(services, login, x, run, actor); }
                 finally { gate.Run = null; run.Dispose(); turn.Dispose(); }
@@ -127,7 +127,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         catch { gate.Run = null; turn.Dispose(); throw; }
     }
 
-    private static async Task<string?> Work(IServiceProvider services, OldLogin login, SmartFaceChoices x, Run run, Actor actor)
+    private static async Task<string?> Work(IServiceProvider services, OldLogin login, CopyChoices x, Run run, Actor actor)
     {
         var (db, settings, clock) = (services.GetRequiredService<Db>(), services.GetRequiredService<Settings>(), services.GetRequiredService<Clock>());
         var importer = ActivatorUtilities.CreateInstance<Importer>(services);
@@ -168,13 +168,13 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
             await Finish(ImportState.Done, null);
             db.Audit("Finished", "Old records", "Import of old records", null, report.Counts.ToDictionary(c => c.Name, c => new { c.Added, c.Changed }));
             await db.SaveChangesAsync();
-            return string.Create(CultureInfo.InvariantCulture, $"The import from SmartFace is finished: {count:N0} records are new or changed.");
+            return string.Create(CultureInfo.InvariantCulture, $"The import is finished: {count:N0} records are new or changed.");
         }
         catch (Exception e)
         {
             var stopped = e is OperationCanceledException && run.Cancel.IsCancellationRequested;
             await Finish(stopped ? ImportState.Stopped : ImportState.Failed, stopped ? "The import was stopped. What was copied before stays; start it again to continue." : e is Problem ? e.Message : "Something went wrong. It has been written to the log of the server. What was copied before stays.");
-            if (stopped) return "The import from SmartFace was stopped.";
+            if (stopped) return "The import was stopped.";
             throw;
         }
 
@@ -182,12 +182,12 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         {
             await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
             // a context that failed in the middle of something cannot be trusted with the result
-            await settings.Set(scope.ServiceProvider.GetRequiredService<Db>(), ResultKey, new SmartFaceResult(state, started, clock.Utc, message, report.Counts, months, agreement, report.Notes));
+            await settings.Set(scope.ServiceProvider.GetRequiredService<Db>(), ResultKey, new CopyResult(state, started, clock.Utc, message, report.Counts, months, agreement, report.Notes));
         }
     }
 
     /// <summary>The first day FaceMarq works out by itself.</summary>
-    public static DateOnly OpenFrom(SmartFaceChoices x, DateOnly from) => x.Days && x.KeepUntil.AddMonths(1) is var open && open > from ? open : from;
+    public static DateOnly OpenFrom(CopyChoices x, DateOnly from) => x.Days && x.KeepUntil.AddMonths(1) is var open && open > from ? open : from;
 
     public void Stop() => (gate.Run ?? throw new Problem("No import is running.", status: 409)).Stop();
 }

@@ -20,11 +20,22 @@ internal static class LeaveSetup
             return new Created(type.Id);
         }).Needs(Permissions.LeaveSetup);
 
-        api.MapPut("/types/{id:int}", async (int id, LeaveTypeInput x, Db db) =>
+        api.MapPut("/types/{id:int}", async (int id, LeaveTypeInput x, Db db, Clock clock, Tasks tasks) =>
         {
             var type = await db.LeaveTypes.FirstOrDefaultAsync(t => t.Id == id) ?? throw Problem.NotFound("kind of leave");
+            var paid = type.Paid;
             await Fill(db, type, x);
+            var used = db.DayAllowances.Where(a => a.LeaveTypeId == id && a.LeaveDays > 0 && a.Date <= clock.Today);
+            var changed = paid != type.Paid && await used.AnyAsync();
+            if (changed && x.PaidFrom is null) throw new Problem("Choose the first day this counts for.", "paidFrom");
+            if (changed && x.PaidFrom > clock.Today) throw new Problem("Choose today or an earlier day.", "paidFrom");
             await db.SaveChangesAsync();
+            if (changed && await used.Where(a => a.Date >= x.PaidFrom).Select(a => a.EmployeeId).Distinct().ToArrayAsync() is { Length: > 0 } people)
+                await tasks.Start("days", $"Work out {type.Name} again", db.Actor.UserId, async (services, progress, cancel) =>
+                {
+                    await services.GetRequiredService<DayKeeper>().Rebuild(people, x.PaidFrom!.Value, services.GetRequiredService<Clock>().Today, progress, cancel);
+                    return $"{type.Name} is {(type.Paid ? "paid" : "not paid")} from {x.PaidFrom:d MMM yyyy}. Closed months stayed as they were.";
+                });
             return Results.NoContent();
         }).Needs(Permissions.LeaveSetup);
 

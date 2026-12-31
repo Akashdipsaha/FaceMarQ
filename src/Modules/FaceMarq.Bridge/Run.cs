@@ -6,14 +6,14 @@ namespace FaceMarq.Bridge;
 internal sealed class Run(IEnumerable<string> stages, CancellationToken app) : IDisposable
 {
     private readonly DateTimeOffset _started = DateTimeOffset.UtcNow;
-    private readonly SmartFaceStage[] _stages = [.. stages.Select(s => new SmartFaceStage(s, StageState.Waiting, 0, 0))];
+    private readonly CopyStage[] _stages = [.. stages.Select(s => new CopyStage(s, StageState.Waiting, 0, 0))];
     private readonly CancellationTokenSource _stop = CancellationTokenSource.CreateLinkedTokenSource(app);
     private Progress? _progress;
 
     public CancellationToken Cancel => _stop.Token;
     public void Stop() => _stop.Cancel();
     public void Show(Progress progress) => _progress = progress;
-    public SmartFaceRun Now => new(_started, _stop.IsCancellationRequested, [.. _stages]);
+    public CopyRun Now => new(_started, _stop.IsCancellationRequested, [.. _stages]);
 
     public async Task Begin(string title)
     {
@@ -37,7 +37,7 @@ internal sealed class Run(IEnumerable<string> stages, CancellationToken app) : I
     public void Dispose() => _stop.Dispose();
 }
 
-/// <summary>Import and following never work at the same time, so SmartFace sees one connection at most.</summary>
+/// <summary>Import and following never work at the same time, so the old system sees one connection at most.</summary>
 internal sealed class Gate
 {
     private readonly SemaphoreSlim _one = new(1, 1);

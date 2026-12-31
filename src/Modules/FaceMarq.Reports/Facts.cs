@@ -22,8 +22,10 @@ public sealed class Person
 }
 
 /// <summary>One person on one day, as the day was worked out. Reports only read, add up and print it.</summary>
+/// <param name="SecondLeave">Set when two halves of a day were taken as two kinds of leave.</param>
+/// <param name="AtWork">The shift is still going on, so nothing is missing yet.</param>
 public sealed record Fact(int Person, DateOnly Date, int Unit, int? Shift, int? Planned, bool Rest, bool Holiday, int? LeaveType, decimal LeaveDays, DateTime? In, DateTime? Last, int Punches, int Late, int Early, bool Excused,
-    int Before, int After, int? Work, int Overtime, DayCode Code, decimal Pay, string Symbol, bool Corrected)
+    int Before, int After, int? Work, int Overtime, DayCode Code, decimal Pay, string Symbol, bool Corrected, int? SecondLeave = null, bool AtWork = false)
 {
     public bool DayOff => Rest || Holiday;
     /// <summary>The last punch, when there is more than one. A single punch is never printed twice.</summary>
@@ -82,8 +84,19 @@ internal sealed class Desk(Db db, Clock clock, Settings settings)
         return people;
     }
 
-    public static IQueryable<Fact> Facts(IQueryable<Day> days) => days.Select(d => new Fact(d.EmployeeId, d.Date, d.UnitId, d.ShiftId, d.PlannedShiftId, d.IsRest, d.IsHoliday, d.LeaveTypeId, d.LeaveDays, d.FirstIn, d.LastPunch, d.Punches,
-        d.LateMinutes, d.EarlyMinutes, d.Excused, d.BeforeMinutes, d.AfterMinutes, d.WorkMinutes, d.OvertimeMinutes, d.Code, d.Pay, d.Symbol, d.Corrected));
+    public async IAsyncEnumerable<Fact> Facts(IQueryable<Day> days)
+    {
+        var moment = Moment.Of(clock, settings);
+        await foreach (var f in Select(days).AsAsyncEnumerable())
+        {
+            var s = Shifts.GetValueOrDefault(f.Shift ?? f.Planned ?? 0);
+            yield return moment.AtWork(f.Date, f.Punches, s?.StartsAt, s?.EndsAt, s?.EarlyBefore is not null) ? f with { AtWork = true } : f;
+        }
+    }
+
+    private IQueryable<Fact> Select(IQueryable<Day> days) => days.Select(d => new Fact(d.EmployeeId, d.Date, d.UnitId, d.ShiftId, d.PlannedShiftId, d.IsRest, d.IsHoliday, d.LeaveTypeId, d.LeaveDays, d.FirstIn, d.LastPunch, d.Punches,
+        d.LateMinutes, d.EarlyMinutes, d.Excused, d.BeforeMinutes, d.AfterMinutes, d.WorkMinutes, d.OvertimeMinutes, d.Code, d.Pay, d.Symbol, d.Corrected,
+        d.LeaveDays < 1 ? null : db.DayAllowances.Where(a => a.EmployeeId == d.EmployeeId && a.Date == d.Date && a.LeaveDays > 0 && a.LeaveTypeId != d.LeaveTypeId).Select(a => a.LeaveTypeId).FirstOrDefault(), false));
 
     /// <summary>The people behind days or events that were already limited to the units of this user.</summary>
     public async Task<Dictionary<int, Person>> People(IEnumerable<int> of)

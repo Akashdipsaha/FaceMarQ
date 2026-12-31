@@ -55,7 +55,7 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
         return t;
     }
 
-    public async Task<Terminal> OwnHanvon(int id)
+    public async Task<Terminal> OwnDevice(int id)
     {
         var t = await Own(id);
         return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarq terminals keep themselves up to date. There is nothing to send.") : t;

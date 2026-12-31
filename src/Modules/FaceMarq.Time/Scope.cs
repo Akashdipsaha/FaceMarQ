@@ -62,6 +62,7 @@ internal sealed class UnitHistory
     private ILookup<int, EmployeeUnit> _moves = null!;
     private HashSet<(int Unit, DateOnly Month)> _closed = [];
     private Dictionary<int, string> _names = [];
+    private ILookup<int, Leaving> _leavings = null!;
     private int[]? _visible;
 
     public static async Task<UnitHistory> Load(Db db, IReadOnlyCollection<int> people)
@@ -73,11 +74,14 @@ internal sealed class UnitHistory
             _people = await db.Employees.IgnoreQueryFilters().AsNoTracking().Where(e => people.Contains(e.Id)).ToDictionaryAsync(e => e.Id),
             _moves = (await db.EmployeeUnits.AsNoTracking().Where(u => people.Contains(u.EmployeeId)).OrderByDescending(u => u.Since).ToListAsync()).ToLookup(u => u.EmployeeId),
             _closed = [.. (await db.MonthLocks.IgnoreQueryFilters().AsNoTracking().Select(l => new { l.UnitId, l.Month }).ToListAsync()).Select(l => (l.UnitId, l.Month))],
+            _leavings = (await db.Leavings.IgnoreQueryFilters().AsNoTracking().Where(l => people.Contains(l.EmployeeId) && l.ReturnedOn != null).ToListAsync()).ToLookup(l => l.EmployeeId),
             _names = await db.Units.IgnoreQueryFilters().ToDictionaryAsync(u => u.Id, u => u.Name),
         };
     }
 
     public int UnitOn(int employee, DateOnly date) => (_moves[employee].FirstOrDefault(u => u.Since <= date) ?? _moves[employee].LastOrDefault())?.UnitId ?? _people[employee].UnitId;
+    /// <summary>Had left and was taken back later.</summary>
+    public bool Away(int employee, DateOnly date) => _leavings[employee].Any(l => l.Away(date));
     public Employee Of(int employee) => _people[employee];
     public string NameOf(int employee) => _people[employee].Name;
     public string EmpNoOf(int employee) => _people[employee].EmpNo;

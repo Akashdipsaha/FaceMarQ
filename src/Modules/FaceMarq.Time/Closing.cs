@@ -28,13 +28,14 @@ internal static class Closing
                 [.. silent[u.Id].Select(t => new SilentTerminal(t.Name, t.LastSeen))], locks.GetValueOrDefault(u.Id)?.LockedAt, locks.GetValueOrDefault(u.Id)?.By))]);
         }).Needs(Permissions.TimeLock, Permissions.TimeSetup);
 
-        api.MapPost("/closing", async (CloseInput input, Db db, Clock clock, Me me) =>
+        api.MapPost("/closing", async (CloseInput input, Db db, Clock clock, Settings settings, Me me) =>
         {
             var first = Scope.Month(input.Month);
             if (Scope.LastOf(first) >= clock.Today) throw new Problem($"{first:MMMM yyyy} is not over yet. It can be closed from {first.AddMonths(1):d MMMM} on.", "month");
             var units = await Units(db, input.UnitIds);
             var closed = await db.MonthLocks.Where(l => l.Month == first).Select(l => l.UnitId).ToListAsync();
             var fresh = units.Where(u => !closed.Contains(u.Id)).ToList();
+            if (await NightsOver(db, settings, [.. fresh.Select(u => u.Id)], Scope.LastOf(first)) is { } over && over > clock.Now) throw new Problem($"The last night shift is not over yet. Close from {over:HH:mm}{(over.Date > clock.Now.Date ? $" on {over:d MMMM}" : "")}.", "month", 409);
             foreach (var u in fresh)
             {
                 db.MonthLocks.Add(new MonthLock { UnitId = u.Id, Month = first, LockedAt = clock.Utc, LockedById = me.UserId });
@@ -88,6 +89,24 @@ internal static class Closing
         await services.GetRequiredService<DayKeeper>().Rebuild(people, from, to, progress, cancel);
         return $"{people.Length} people worked out from {from:d MMM yyyy} to {to:d MMM yyyy}. Closed months stayed as they were.";
     });
+
+    /// <summary>
+    /// Until when a punch can still belong to the last day of a month. Which nights are worked is read from the last week, because
+    /// somebody with automatic shifts who comes after midnight has no shift on the last day yet.
+    /// </summary>
+    private static async Task<DateTime?> NightsOver(Db db, Settings settings, int[] units, DateOnly last)
+    {
+        var week = Scope.Days(db).Where(d => units.Contains(d.UnitId) && d.Date > last.AddDays(-7) && d.Date <= last);
+        var shifts = await week.Select(d => d.ShiftId ?? d.PlannedShiftId).Distinct().ToListAsync();
+        var night = settings.Int("time.nightOut");
+        var ends = await db.Shifts.Where(s => shifts.Contains(s.Id) && s.EarlyBefore != null && s.EndsAt <= s.StartsAt && s.StartsAt != 0)
+            .Select(s => new { s.EndsAt, Longest = db.AutoGroups.SelectMany(g => g.Shifts).Where(a => a.ShiftId == s.Id).Max(a => (int?)a.OutLimit) }).ToListAsync();
+        var over = ends.Count == 0 ? (DateTime?)null : last.AddDays(1).ToDateTime(TimeOnly.MinValue).AddMinutes(ends.Max(e => e.EndsAt + Math.Max(night, e.Longest ?? 0)));
+        // with flexible hours the time runs from the first punch
+        var inside = await week.Where(d => d.Date == last && d.Punches % 2 == 1 && db.WorkRules.Where(r => r.EmployeeId == d.EmployeeId && r.Since <= last).OrderByDescending(r => r.Since).Select(r => r.Mode).FirstOrDefault() == ShiftMode.Flexible).MaxAsync(d => d.FirstIn);
+        var home = inside?.AddMinutes(settings.Int("time.flexibleOut"));
+        return over is null || home > over ? home : over;
+    }
 
     private static string Key(int unit, DateOnly month) => $"{unit}:{month:yyyy-MM}";
 

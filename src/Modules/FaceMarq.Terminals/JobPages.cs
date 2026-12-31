@@ -34,7 +34,7 @@ internal static class JobPages
 
         api.MapPost("/{id:int}/jobs", async (int id, JobInput input, Db db, Me me, Views views, JobQueue queue, Clock clock) =>
         {
-            var t = await views.OwnHanvon(id);
+            var t = await views.OwnDevice(id);
             switch (input.Kind)
             {
                 case JobKind.SetClock or JobKind.ReadInfo:

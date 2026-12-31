@@ -2,9 +2,9 @@ namespace FaceMarq.Data;
 
 public enum TerminalFamily
 {
-    /// <summary>Hanvon FaceID and FaceGo models that speak text: FT200W, F710X and relatives.</summary>
+    /// <summary>Older face terminals that speak text: FT200W, F710X and relatives.</summary>
     Fa,
-    /// <summary>Hanvon models that speak JSON: VF100X and relatives.</summary>
+    /// <summary>Newer face terminals that speak JSON: VF100X and relatives.</summary>
     Vf,
     /// <summary>A tablet, phone or PC running the FaceMarq terminal page.</summary>
     Kiosk,

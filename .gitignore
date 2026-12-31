@@ -30,3 +30,6 @@ appsettings.Local.json
 
 # Face models: fetched by tools/get-models.ts
 web/public/models/
+
+# Made from docs/guide.md by tools/guide.ts
+web/public/guide.html

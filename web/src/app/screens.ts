@@ -12,6 +12,8 @@ export type Screen = {
   load: () => Promise<{ default: ComponentType }>
   /** Any one of these permissions. Empty: everybody. */
   needs?: string[]
+  /** Only for accounts that are linked to an employee. */
+  own?: boolean
   /** Place in the side menu. Leave out for pages reached from others. */
   menu?: number
   /** What people may type in the search box, including names common in other systems. */
@@ -32,4 +34,6 @@ export const areas: Record<Area, { title: string; icon: IconName }> = {
 
 const found = import.meta.glob<{ screens: Screen[] }>('../modules/*/index.tsx', { eager: true })
 export const screens: Screen[] = Object.values(found).flatMap((m) => m.screens)
+/** The pages somebody may open. */
+export const screensFor = (me: { employeeId: number | null; can: (...any: string[]) => boolean }) => screens.filter((s) => me.can(...(s.needs ?? [])) && (!s.own || me.employeeId != null))
 export const menuOf = (area: Area) => screens.filter((s) => s.area === area && s.menu != null).sort((a, b) => a.menu! - b.menu!)

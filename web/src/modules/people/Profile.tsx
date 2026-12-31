@@ -288,14 +288,15 @@ function Overview({ detail, onRules }: { detail: PersonDetail; onRules: () => vo
       <div className="stack">
         <Panel title={month === monthOf(today()) ? 'This month so far' : 'Month in figures'}>
           <div className="stats">
-            <Stat label="Paid days" value={data ? count(data.paid) : null} />
-            <Stat label="Present" tone="ok" value={data?.present} />
-            <Stat label="Absent" tone="absent" value={data?.absent} />
-            <Stat label="Late" tone="late" value={data?.late} detail={data?.lateMinutes ? span(data.lateMinutes) : undefined} />
-            <Stat label="Leave" tone="leave" value={data ? count(data.leave) : null} />
-            <Stat label="One punch" tone="miss" value={data?.onePunch} />
-            <Stat label="Hours" value={data ? `${count(Math.floor(data.workMinutes / 60))}` : null} unit="h" />
-            <Stat label="Overtime" value={data ? `${count(Math.floor(data.overtimeMinutes / 60))}` : null} unit="h" />
+            <Stat label="Paid days" value={data ? count(data.totals.paid) : null} />
+            <Stat label="Present" tone="ok" value={data ? count(data.totals.worked) : null} />
+            <Stat label="Absent" tone="absent" value={data ? count(data.totals.absent) : null} />
+            <Stat label="Late" tone="late" value={data?.totals.late} detail={data?.lateMinutes ? span(data.lateMinutes) : undefined} />
+            <Stat label="Leave" tone="leave" value={data ? count(data.totals.leave) : null} />
+            <Stat label="On duty" tone="leave" value={data?.totals.duty} />
+            <Stat label="One punch" tone="miss" value={data?.totals.single} />
+            <Stat label="Hours" value={data ? `${count(Math.floor(data.totals.workMinutes / 60))}` : null} unit="h" />
+            <Stat label="Overtime" value={data ? `${count(Math.floor(data.totals.overtimeMinutes / 60))}` : null} unit="h" />
           </div>
         </Panel>
         <Panel title="Last punches">

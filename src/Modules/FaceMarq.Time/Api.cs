@@ -1,6 +1,8 @@
+using FaceMarq.Platform.Api;
+
 namespace FaceMarq.Time.Api;
 
-public enum RegisterState { All, Present, AtWork, Absent, Late, LeftEarly, SinglePunch, Overtime, DayOff, OnLeave, Corrected }
+public enum RegisterState { All, Present, AtWork, Absent, Due, NoData, Untracked, Late, LeftEarly, SinglePunch, Overtime, DayOff, OnLeave, Corrected }
 public enum MusterView { Symbol, Shift, InOut, Hours, Overtime, LateEarly }
 public enum PunchChangeKind { Add, Move, Remove, PutBack }
 public enum FillMode { Times, FromShift }
@@ -11,7 +13,6 @@ public sealed record Counted(int Count);
 public sealed record PunchMark(DateTime At, Direction Direction, bool Manual);
 public sealed record DayRow(int EmployeeId, DateOnly Date, string? Shift, int? ShiftStart, int? ShiftEnd, bool Timed, DateTime? FirstIn, DateTime? LastOut, DateTime? LastPunch, IReadOnlyList<PunchMark> Punches,
     int LateMinutes, int EarlyMinutes, bool Excused, int? WorkMinutes, int OvertimeMinutes, decimal Pay, string Symbol, DayCode Code, bool IsRest, bool IsHoliday, string? Leave, decimal LeaveDays, bool Corrected, bool AtWork);
-public sealed record DayTotals(decimal Worked, int Single, decimal Absent, int WeeklyOff, int Holiday, decimal Leave, int Duty, int Late, int Early, int WorkMinutes, int OvertimeMinutes, decimal Paid);
 public sealed record RegisterRow(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, DayRow Day);
 public sealed record StateCount(RegisterState State, int Count);
 /// <summary>Minutes after midnight, in whole hours.</summary>
@@ -41,7 +42,7 @@ public sealed record CorrectionResult(IReadOnlyList<DayChange> Days);
 public sealed record BulkDay(int EmployeeId, DateOnly Date);
 /// <summary>Times are minutes after midnight of each day; more than 1440 is the next morning.</summary>
 public sealed record BulkCorrectionInput(IReadOnlyList<BulkDay> Days, FillMode Mode, int? InAt, int? OutAt, string? Reason, bool Preview);
-public sealed record BulkResultRow(int EmployeeId, string Name, string EmpNo, DateOnly Date, IReadOnlyList<DateTime> Added, string? Before, string? After, string? Problem);
+public sealed record BulkResultRow(int EmployeeId, string Name, string EmpNo, DateOnly Date, IReadOnlyList<DateTime> Added, string? Before, string? After, int? WorkBefore, int? WorkAfter, string? Problem);
 public sealed record BulkCorrectionResult(IReadOnlyList<BulkResultRow> Rows, int Changed);
 
 /* exceptions */

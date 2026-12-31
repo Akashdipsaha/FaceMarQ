@@ -18,6 +18,78 @@ export interface AgreementLine {
   example: string | null
 }
 
+export interface CopyChoices {
+  from: string | null
+  keepUntil: string
+  faces: boolean
+  punches: boolean
+  fixClock: boolean
+  days: boolean
+  users: boolean
+  photos: boolean
+}
+
+export interface CopyConnect {
+  server: string | null
+  database: string | null
+  user: string | null
+  password: string | null
+  checkCertificate: boolean
+}
+
+export interface CopyFound {
+  at: string
+  units: number
+  people: number
+  active: number
+  terminals: number
+  punches: number
+  firstPunch: string | null
+  lastPunch: string | null
+}
+
+export interface CopyLogin {
+  server: string
+  database: string
+  user: string
+  checkCertificate: boolean
+}
+
+export interface CopyResult {
+  state: ImportState
+  startedAt: string
+  finishedAt: string | null
+  message: string | null
+  counts: ImportCount[]
+  months: MonthCheck[]
+  agreement: Agreement | null
+  notes: ImportNote[]
+}
+
+export interface CopyRun {
+  startedAt: string
+  stopping: boolean
+  stages: CopyStage[]
+}
+
+export interface CopyStage {
+  title: string
+  state: StageState
+  done: number
+  total: number
+}
+
+export interface CopyState {
+  login: CopyLogin | null
+  found: CopyFound | null
+  choices: CopyChoices
+  lastClosedMonth: string
+  run: CopyRun | null
+  result: CopyResult | null
+  follow: FollowState
+  before: number
+}
+
 export interface FollowChange {
   on: boolean
   minutes: number
@@ -59,7 +131,7 @@ export interface ImportNoteLine {
 
 export interface MonthCheck {
   month: string
-  smartFace: MonthSums
+  old: MonthSums
   here: MonthSums
 }
 
@@ -72,76 +144,4 @@ export interface MonthSums {
   early: number
   workMinutes: number
   overtimeMinutes: number
-}
-
-export interface SmartFaceChoices {
-  from: string | null
-  keepUntil: string
-  faces: boolean
-  punches: boolean
-  fixClock: boolean
-  days: boolean
-  users: boolean
-  photos: boolean
-}
-
-export interface SmartFaceConnect {
-  server: string | null
-  database: string | null
-  user: string | null
-  password: string | null
-  checkCertificate: boolean
-}
-
-export interface SmartFaceFound {
-  at: string
-  units: number
-  people: number
-  active: number
-  terminals: number
-  punches: number
-  firstPunch: string | null
-  lastPunch: string | null
-}
-
-export interface SmartFaceLogin {
-  server: string
-  database: string
-  user: string
-  checkCertificate: boolean
-}
-
-export interface SmartFaceResult {
-  state: ImportState
-  startedAt: string
-  finishedAt: string | null
-  message: string | null
-  counts: ImportCount[]
-  months: MonthCheck[]
-  agreement: Agreement | null
-  notes: ImportNote[]
-}
-
-export interface SmartFaceRun {
-  startedAt: string
-  stopping: boolean
-  stages: SmartFaceStage[]
-}
-
-export interface SmartFaceStage {
-  title: string
-  state: StageState
-  done: number
-  total: number
-}
-
-export interface SmartFaceState {
-  login: SmartFaceLogin | null
-  found: SmartFaceFound | null
-  choices: SmartFaceChoices
-  lastClosedMonth: string
-  run: SmartFaceRun | null
-  result: SmartFaceResult | null
-  follow: FollowState
-  before: number
 }

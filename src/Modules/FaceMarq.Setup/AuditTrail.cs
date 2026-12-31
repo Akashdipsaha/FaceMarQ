@@ -40,7 +40,7 @@ internal static partial class AuditTrail
         {
             var some = await Find(db, me, clock, q, person, user, kind, action, from, to);
             var page = await some.OrderByDescending(a => a.At).ThenByDescending(a => a.Id).Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 50, 1, 200)).ToListAsync();
-            return new Page<AuditRow>(await Tell(db, clock, page), await some.CountAsync());
+            return new Page<AuditRow>(await Tell(db, me, clock, page), await some.CountAsync());
         }).Needs(Permissions.AuditView);
 
         api.MapGet("/choices", async (Db db, Me me, Clock clock) =>
@@ -58,7 +58,7 @@ internal static partial class AuditTrail
             var some = await Find(db, me, clock, q, person, user, kind, action, from, to);
             var count = await some.CountAsync();
             if (count > MostRows) throw new Problem($"These are {count:#,0} entries. Choose a shorter period, at most {MostRows:#,0} fit into one file.", "from");
-            var rows = await Tell(db, clock, await some.OrderByDescending(a => a.At).ThenByDescending(a => a.Id).ToListAsync());
+            var rows = await Tell(db, me, clock, await some.OrderByDescending(a => a.At).ThenByDescending(a => a.Id).ToListAsync());
             db.Audit("Exported", "AuditEntry", $"{count:#,0} entries of the audit trail");
             await db.SaveChangesAsync();
             return Sheets.Download($"audit-trail {clock.Today:yyyy-MM-dd}", rows, [new("Time", r => clock.ToLocal(r.At), 20), new("User", r => r.UserName, 22), new("Action", r => r.Action, 16), new("Kind", r => First(r.What), 20), new("What", r => r.Title, 44),
@@ -157,7 +157,7 @@ internal static partial class AuditTrail
 
     private static string? PointsTo(string entity, string field) => field == "ParentId" ? entity : Points.GetValueOrDefault(field);
 
-    private static async Task<List<AuditRow>> Tell(Db db, Clock clock, List<AuditEntry> page)
+    private static async Task<List<AuditRow>> Tell(Db db, Me me, Clock clock, List<AuditEntry> page)
     {
         var read = page.ConvertAll(a => (Entry: a, Fields: Fields(a.Changes)));
         List<(string, int)> wanted = [];
@@ -178,6 +178,7 @@ internal static partial class AuditTrail
             title = IsoDate().Replace(title, m => DateOnly.TryParse(m.Value, CultureInfo.InvariantCulture, out var d) ? d.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : m.Value);
             var changes = x.Fields.Where(f => !Silent.Contains(f.Name) && !(f.Name == "EmployeeId" && a.Entity is "EmployeeDocument" or "LeaveGrant"))
                 .Select(f => new AuditChange(Labels.GetValueOrDefault(f.Name) ?? First(Spaced(f.Name.EndsWith("Id", StringComparison.Ordinal) && f.Name.Length > 2 ? f.Name[..^2] : f.Name)), Say(names, clock, a.Entity, f.Name, f.Before), Say(names, clock, a.Entity, f.Name, f.After)))
+                .Select(c => a.Entity == "EmployeePrivate" && !me.Can(Permissions.PeoplePrivate) ? c with { Before = c.Before is null ? null : "•••", After = c.After is null ? null : "•••" } : c)
                 .Select(c => a.Entity == "Setting" ? c with { Before = Plainly(c.Before), After = Plainly(c.After) ?? "the default" } : c)
                 .Where(c => c.Before != c.After || c.Before == "•••").ToList();
             return new AuditRow(a.Id, a.At, a.UserId, a.UserName, a.Address, a.Action, a.Entity, What(a.Entity), First(title), changes);

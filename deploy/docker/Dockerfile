@@ -5,7 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=optional --ignore-scripts
 COPY web web
 COPY tools tools
-RUN node tools/get-models.ts && npm run build
+COPY docs docs
+COPY design design
+RUN node tools/get-models.ts && npm run guide && npm run build
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS server
 ARG TARGETARCH
