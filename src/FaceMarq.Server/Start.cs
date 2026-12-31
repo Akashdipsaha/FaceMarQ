@@ -44,6 +44,8 @@ public static class Start
         try { PlatformModule.CheckPassword(scope.ServiceProvider.GetRequiredService<Settings>(), password); }
         catch (Problem p) { Console.WriteLine(p.Message); return; }
         (user.PasswordHash, user.LockedUntil, user.FailedCount, user.Disabled, user.MustChangePassword) = (Passwords.Hash(password!), null, 0, false, true);
+        // an end date that has passed would keep the user out, whatever the password
+        if (user.ValidUntil < DateOnly.FromDateTime(DateTime.Now)) user.ValidUntil = null;
         db.Audit("Reset password", "User", user.Name, user.Id);
         await db.SaveChangesAsync();
         await db.Sessions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync();

@@ -59,6 +59,8 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         var found = await Look(old, cancel);
         await settings.Set(db, LoginKey, login);
         await settings.Set(db, FoundKey, found);
+        // it answers again, so what went wrong before is over, and following goes on now instead of at its next turn
+        if (settings.Private<Following>(FollowKey) is { On: true, Problem: not null } follow) await settings.Set(db, FollowKey, follow with { Problem = null, LastTry = null });
         db.Audit("Connected", "Old records", $"{database} on {server}");
         await db.SaveChangesAsync(cancel);
         return found;

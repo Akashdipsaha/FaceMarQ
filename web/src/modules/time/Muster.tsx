@@ -1,3 +1,4 @@
+import { calm } from '@/lib/symbols'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
@@ -40,7 +41,7 @@ export default function Muster() {
       const info = symbolInfo(symbol)
       const mark = row.corrected.includes(c)
       const value = row.values?.[c]
-      return { text: view.value === 'Symbol' ? symbol : value ? <Value text={value} /> : null, tone: view.value === 'Symbol' ? info.tone : undefined, title: `${row.name}, ${names[c]}: ${info.name}${value ? `, ${value}` : ''}${mark ? ', corrected' : ''}`, mark }
+      return { text: view.value === 'Symbol' ? calm(symbol) : value ? <Value text={value} /> : null, tone: view.value === 'Symbol' ? info.tone : undefined, title: `${row.name}, ${names[c]}: ${info.name}${value ? `, ${value}` : ''}${mark ? ', corrected' : ''}`, mark }
     },
     [view.value, names],
   )
@@ -147,7 +148,7 @@ export default function Muster() {
                   <td>{r.empNo}</td>
                   <td className="nowrap">{r.name}</td>
                   {days.map((d, c) => (
-                    <td key={d}>{view.value === 'Symbol' ? r.symbols[c] : (r.values?.[c] ?? '')}</td>
+                    <td key={d}>{view.value === 'Symbol' ? calm(r.symbols[c] ?? '') : (r.values?.[c] ?? '')}</td>
                   ))}
                   {totals.map((t) => (
                     <td key={t.key}>{t.cell(r)}</td>

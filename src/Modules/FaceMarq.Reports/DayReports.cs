@@ -48,14 +48,14 @@ internal sealed class DailyReport : DayReport
         var missing = c.From <= today && c.To >= today ? (await new Board(desk.Db, desk.Clock, desk.Settings).Stand(today))["Absent"].ToHashSet() : [];
         bool Absent(Fact f) => f.Date == today ? missing.Contains(f.Person) : f.Absent;
         // the figures describe everybody, the list only those who were asked for
-        var rows = all.Where(x => (Fits(x.F, c.Show, today) || c.Show == "absent" && Absent(x.F)) && (!c.Only || NeedsLook(x.F, today))).Select(x => x.F.Date == today ? x with { F = x.F with { Symbol = SymbolSets.Print(x.F, SymbolSets.Full, today) ?? "" } } : x).ToList();
+        var rows = all.Where(x => (Fits(x.F, c.Show, today) || c.Show == "absent" && Absent(x.F)) && (!c.Only || NeedsLook(x.F, today))).Select(x => x with { F = x.F with { Symbol = SymbolSets.Print(x.F, SymbolSets.Full, today) ?? "" } }).ToList();
         var sum = new Tally();
         foreach (var x in all) sum.Add(x.F, desk.PaidLeave(x.F.LeaveType), today);
         return new Found<PersonDay>(rows)
         {
             Figures =
             [
-                new("Came", sum.Present + sum.Single, ReportCell.Days, "ok", c.DaysLong > 1 ? "days worked" : $"of {all.Count} people"), new("Absent", sum.Absent + all.Count(x => x.F.Date == today && Absent(x.F)), ReportCell.Days, "absent", null), new("Late", sum.LateDays, ReportCell.Number, "late", null),
+                new("Came", sum.Present + sum.Single, ReportCell.Days, "ok", c.DaysLong > 1 ? "days worked" : $"of {all.Count} people"), new("Absent", sum.Absent + all.Count(x => x.F.Date == today && Absent(x.F)), ReportCell.Days, "absent", null),
                 new("One punch", sum.Single, ReportCell.Days, "miss", null), new("Leave and duty", sum.Leave + sum.Duty, ReportCell.Days, "leave", null), new("Day off", sum.Rest + sum.Holiday, ReportCell.Days, "away", null),
             ],
             Chart = Charts.ByDay("People who came and people who were absent, by day", c, false, [new("Came", "ok"), new("Absent", "absent")],
@@ -139,9 +139,9 @@ internal sealed class LateReport : DayReport
         var rows = await desk.Read(days);
         return new Found<PersonDay>(rows)
         {
-            Figures = [new("Late", rows.Count(r => r.F.Late > 0), ReportCell.Number, "late", "days"), new("Minutes late", rows.Sum(r => r.F.Late), ReportCell.Hours, null, null), new("Left early", rows.Count(r => r.F.Early > 0), ReportCell.Number, "late", "days"),
+            Figures = [new("Late", rows.Count(r => r.F.Late > 0), ReportCell.Number, null, "days"), new("Minutes late", rows.Sum(r => r.F.Late), ReportCell.Hours, null, null), new("Left early", rows.Count(r => r.F.Early > 0), ReportCell.Number, "late", "days"),
                 new("Minutes early", rows.Sum(r => r.F.Early), ReportCell.Hours, null, null), new("People", rows.Select(r => r.P.Id).Distinct().Count(), ReportCell.Number, null, null)],
-            Chart = Charts.ByDay("Late arrivals and early exits, by day", c, false, [new("Late", "late"), new("Left early", "holiday")], rows.SelectMany(r => new[] { (r.F.Date, 0, r.F.Late > 0 ? 1m : 0m), (r.F.Date, 1, r.F.Early > 0 ? 1m : 0m) }), stacked: false),
+            Chart = Charts.ByDay("Late arrivals and early exits, by day", c, false, [new("Late", "brand"), new("Left early", "holiday")], rows.SelectMany(r => new[] { (r.F.Date, 0, r.F.Late > 0 ? 1m : 0m), (r.F.Date, 1, r.F.Early > 0 ? 1m : 0m) }), stacked: false),
         };
     }
 }

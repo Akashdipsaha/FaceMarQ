@@ -76,18 +76,6 @@ export interface InsidePerson {
   since: string
 }
 
-export interface LatePerson {
-  employeeId: number
-  name: string
-  empNo: string
-  photoId: string | null
-  unit: string
-  department: string | null
-  shift: string | null
-  firstIn: string | null
-  lateMinutes: number
-}
-
 export interface LivePage {
   asOf: string
   arrived: number

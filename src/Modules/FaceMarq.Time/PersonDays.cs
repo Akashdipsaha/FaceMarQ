@@ -51,7 +51,7 @@ internal static class PersonDays
             [
                 new("Date", d => d.Date, 13), new("Day", d => d.Date.ToString("ddd"), 7), new("Shift", d => d.Shift, 9), new("In", d => d.FirstIn?.ToString("HH:mm"), 8), new("Out", d => d.Punches.Count > 1 ? d.LastPunch?.ToString("HH:mm") : null, 8),
                 new("Worked", d => d.WorkMinutes is { } w ? Scope.Hours(w) : null, 9), new("Late (min)", d => d.LateMinutes == 0 ? null : d.LateMinutes, 11), new("Early (min)", d => d.EarlyMinutes == 0 ? null : d.EarlyMinutes, 11),
-                new("Overtime", d => d.OvertimeMinutes == 0 ? null : Scope.Hours(d.OvertimeMinutes), 10), new("Symbol", d => d.Symbol, 9), new("Paid", d => d.Pay, 8), new("Corrected", d => d.Corrected ? "Yes" : null, 10),
+                new("Overtime", d => d.OvertimeMinutes == 0 ? null : Scope.Hours(d.OvertimeMinutes), 10), new("Symbol", d => Symbols.Shown(d.Symbol), 9), new("Paid", d => d.Pay, 8), new("Corrected", d => d.Corrected ? "Yes" : null, 10),
             ], format, $"{m.Person.Name}, {m.Person.EmpNo}, {Scope.Month(month):MMMM yyyy}");
         }).Needs(Permissions.TimeView);
     }

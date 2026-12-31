@@ -1,3 +1,4 @@
+import { calm } from '@/lib/symbols'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { PersonMonth as Data } from '@/api/time'
@@ -226,7 +227,7 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
             <span className="row between">
               <b className="num">{Number(d.slice(8))}</b>
               <span className="time-tgrid-cell" data-tone={s.tone}>
-                {day.symbol === 'A' && d === today() ? '–' : day.atWork ? 'In' : day.symbol}
+                {day.symbol === 'A' && d === today() ? '–' : day.atWork ? 'In' : calm(day.symbol)}
               </span>
             </span>
             <span className="time-month-more">
@@ -235,7 +236,7 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
                   {day.firstIn?.slice(11, 16) ?? '–'} – {day.punches.length > 1 ? day.lastPunch?.slice(11, 16) : '?'}
                 </span>
               )}
-              <span className="faint">{day.workMinutes != null ? `${hours(day.workMinutes)} h${day.lateMinutes ? `, ${span(day.lateMinutes)} late` : day.overtimeMinutes ? `, ${hours(day.overtimeMinutes)} over` : ''}` : day.punches.length ? '' : s.text}</span>
+              <span className="faint">{day.workMinutes != null ? `${hours(day.workMinutes)} h${day.overtimeMinutes ? `, ${hours(day.overtimeMinutes)} over` : ''}` : day.punches.length ? '' : s.text}</span>
             </span>
             {day.corrected && <Icon name="pencil-simple" size={14} label="Corrected" className="ico time-month-mark" />}
           </button>

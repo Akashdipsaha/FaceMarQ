@@ -281,9 +281,9 @@ let editing = 0
 export const beingEdited = () => editing > 0 || !!document.querySelector('dialog[open]')
 
 /** For pages with a form of their own: asks before somebody goes elsewhere, reloads or closes the window with unsaved input. */
-export function useUnsaved(unsaved: boolean) {
+export function useUnsaved(unsaved: boolean, tab = 'tab') {
   // filters in the address leave the form where it is, another tab of the page does not
-  const place = (l: { pathname: string; search: string }) => `${l.pathname} ${new URLSearchParams(l.search).get('tab') ?? ''}`
+  const place = (l: { pathname: string; search: string }) => `${l.pathname} ${new URLSearchParams(l.search).get(tab) ?? ''}`
   const blocker = useBlocker(({ currentLocation, nextLocation }) => unsaved && place(currentLocation) !== place(nextLocation))
   useEffect(() => {
     if (blocker.state === 'blocked') void confirm(leaving).then((go) => (go ? blocker.proceed() : blocker.reset()))

@@ -6,7 +6,7 @@ import { file, useApi } from '@/app/api'
 import { useLive } from '@/app/live'
 import { showDay, today } from '@/lib/dates'
 import { Avatar, Button, Empty, Icon, IconButton, Mark, Note, Num, Page, Pill, Skeleton, Switch, count, hhmm } from '@/ui'
-import { REFUSED, UnitFilter, brief, refusedIcon, reload, useAddress, useNow, useThrottled } from './parts.tsx'
+import { REFUSED, UnitFilter, refusedIcon, reload, useAddress, useNow, useThrottled } from './parts.tsx'
 
 /** Newest first, always. While somebody reads further down or points at the list, new ones wait above it. */
 export default function Live() {
@@ -112,10 +112,6 @@ const status = (r: LivePunch) =>
     </Pill>
   ) : r.direction === 'Out' ? (
     <Pill icon="sign-out">Out</Pill>
-  ) : r.lateMinutes ? (
-    <Pill tone="late" icon="sign-in">
-      In, {brief(r.lateMinutes)} late
-    </Pill>
   ) : (
     <Pill tone="ok" icon="sign-in">
       In

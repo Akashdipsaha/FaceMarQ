@@ -51,7 +51,7 @@ internal static class Users
             var password = NewPassword();
             var user = new User { Name = "", DisplayName = "", CreatedAt = clock.Utc, PasswordHash = Passwords.Hash(password), MustChangePassword = true };
             await using var t = await db.Database.BeginTransactionAsync();
-            await Rights.Queue(db);
+            await rights.Queue();
             await Fill(db, me, clock, rights, user, input);
             db.Users.Add(user);
             await db.SaveChangesAsync();
@@ -63,24 +63,38 @@ internal static class Users
         api.MapPut("/{id:int}", async (int id, UserInput input, Db db, Me me, Clock clock, Rights rights) =>
         {
             await using var t = await db.Database.BeginTransactionAsync();
-            await Rights.Queue(db);
+            await rights.Queue();
             var user = await Changeable(db, me, rights, id);
             var before = user.Units.Select(u => new UnitGrant(u.UnitId, u.WithSubUnits)).ToList();
-            var role = user.RoleId;
+            var (role, wasAdmin) = (user.RoleId, user.Role!.IsAdmin);
             await Fill(db, me, clock, rights, user, input);
             if (id == me.UserId && user.Disabled) throw new Problem("You cannot disable your own account.", "disabled", 409);
             if (id == me.UserId && user.ValidUntil < clock.Today) throw new Problem("Your own account cannot end in the past.", "validUntil", 409);
             if (id == me.UserId && user.RoleId != role) throw new Problem("You cannot change your own role. Ask another administrator.", "roleId", 409);
             await db.SaveChangesAsync();
             await NoteUnits(db, user, before);
-            await rights.KeepAnAdministrator();
-            if (user.Disabled) await db.Sessions.Where(s => s.UserId == id).ExecuteDeleteAsync();
+            if (wasAdmin) await rights.KeepAnAdministrator();
+            // somebody else may know the password or be signed in with this account, for example whoever made it. That must not make them an administrator
+            string? password = null;
+            if (!wasAdmin && await db.Roles.AnyAsync(r => r.Id == user.RoleId && r.IsAdmin))
+            {
+                (user.PasswordHash, user.MustChangePassword) = (Passwords.Hash(password = NewPassword()), true);
+                db.Audit("Reset password", "User", user.Name, user.Id);
+                // a report shows what its owner may see, so an old one would now send everything to whoever it was set up for
+                if (await db.ReportSchedules.Where(s => s.UserId == id && s.Enabled).ExecuteUpdateAsync(s => s.SetProperty(x => x.Enabled, false)) is > 0 and var off)
+                    db.Audit("Switched off", "ReportSchedule", $"{(off == 1 ? "one scheduled report" : $"{off} scheduled reports")} of {user.Name}, now an administrator", user.Id);
+                await db.SaveChangesAsync();
+            }
+            if (user.Disabled || password is not null) await db.Sessions.Where(s => s.UserId == id).ExecuteDeleteAsync();
             await t.CommitAsync();
-            return Results.NoContent();
+            return password is null ? Results.NoContent() : Results.Ok(new NewAccount(user.Id, user.Name, user.DisplayName, null, password));
         }).Needs(Permissions.SetupUsers);
 
         api.MapPost("/{id:int}/password", async (int id, Db db, Me me, Rights rights) =>
         {
+            // the account must not become an administrator between the check and the new password
+            await using var t = await db.Database.BeginTransactionAsync();
+            await rights.Queue();
             var user = await Changeable(db, me, rights, id);
             if (id == me.UserId) throw new Problem("Change your own password under My data, or ask another administrator.", status: 409);
             var password = NewPassword();
@@ -88,6 +102,7 @@ internal static class Users
             db.Audit("Reset password", "User", user.Name, user.Id);
             await db.SaveChangesAsync();
             await db.Sessions.Where(s => s.UserId == id).ExecuteDeleteAsync();
+            await t.CommitAsync();
             return new NewAccount(user.Id, user.Name, user.DisplayName, null, password);
         }).Needs(Permissions.SetupUsers);
 
@@ -119,7 +134,7 @@ internal static class Users
         api.MapPost("/many", async (ManyAccounts input, Db db, Me me, Clock clock, Rights rights) =>
         {
             await using var t = await db.Database.BeginTransactionAsync();
-            await Rights.Queue(db);
+            await rights.Queue();
             var (ready, skipped, _) = await Plan(db, me, clock, rights, input);
             if (ready.Count == 0) throw new Problem("Nobody here needs a new account.", "unitIds");
             var now = ready.Take(AtOnce).ToList();
@@ -175,7 +190,7 @@ internal static class Users
         var shown = (input.DisplayName ?? "").Trim();
         if (shown.Length is 0 or > 200) throw new Problem("Enter the name to show.", "displayName");
         var role = await db.Roles.FirstOrDefaultAsync(r => r.Id == input.RoleId) ?? throw new Problem("Choose a role.", "roleId");
-        if (!rights.MayGive(role)) throw new Problem("This role allows more than your own, so you cannot give it.", "roleId", 403);
+        if (!rights.MayGive(role)) throw new Problem(role.IsAdmin ? "Only administrators can make somebody an administrator." : "This role allows more than your own, so you cannot give it.", "roleId", 403);
         if (input.EmployeeId != user.EmployeeId && input.EmployeeId is { } person)
         {
             var who = await db.Employees.Where(e => e.Id == person).Select(e => new { e.State }).FirstOrDefaultAsync() ?? throw new Problem("This person does not exist, or belongs to a unit you cannot see.", "employeeId", 404);

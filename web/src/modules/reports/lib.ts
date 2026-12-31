@@ -111,7 +111,7 @@ export function text(v: unknown, type: ReportCell, day?: string | null): string 
 }
 export const isNumber = (t: ReportCell) => t === 'Number' || t === 'Days' || t === 'Hours' || t === 'Minutes'
 
-const TONES: Record<string, Tone> = { P: 'ok', WOP: 'ok', HOP: 'ok', '1': 'ok', Lt: 'late', EE: 'late', LE: 'late', PX: 'miss', HD: 'half', '0.5': 'half', A: 'absent', '0': 'absent', WO: 'away', HO: 'holiday' }
+const TONES: Record<string, Tone> = { P: 'ok', WOP: 'ok', HOP: 'ok', '1': 'ok', Lt: 'ok', EE: 'late', LE: 'late', PX: 'miss', HD: 'half', '0.5': 'half', A: 'absent', '0': 'absent', WO: 'away', HO: 'holiday' }
 export const toneOf = (symbol: string): Tone => TONES[symbol] ?? 'leave'
 
 export const TONE_COLORS: Record<string, string> = { ok: 'var(--ok)', absent: 'var(--absent)', late: 'var(--late)', holiday: 'var(--holiday)', brand: 'var(--series-1)', miss: 'var(--miss)' }

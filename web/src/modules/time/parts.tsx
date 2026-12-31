@@ -1,3 +1,4 @@
+import { calm } from '@/lib/symbols'
 import { useFocusKey } from '@/app/focus-store'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -44,9 +45,7 @@ export const peopleWord = (n: number) => (n === 1 ? '1 person' : `${count(n)} pe
 
 export const SYMBOLS: { symbol: string; name: string; tone: Tone }[] = [
   { symbol: 'P', name: 'Present', tone: 'ok' },
-  { symbol: 'Lt', name: 'Late', tone: 'late' },
   { symbol: 'EE', name: 'Left early', tone: 'late' },
-  { symbol: 'LE', name: 'Late and left early', tone: 'late' },
   { symbol: 'PX', name: 'One punch only', tone: 'miss' },
   { symbol: 'HD', name: 'Half day', tone: 'half' },
   { symbol: 'A', name: 'Absent', tone: 'absent' },
@@ -58,27 +57,28 @@ export const SYMBOLS: { symbol: string; name: string; tone: Tone }[] = [
 ]
 const known = new Map(SYMBOLS.map((s) => [s.symbol, s]))
 /** Leave prints with its own code, alone or behind the symbol of the worked half. */
-export const symbolInfo = (s: string) => known.get(s) ?? { symbol: s, name: s.includes('-') ? `${known.get(s.split('-')[0]!)?.name ?? s}, with leave ${s.split('-')[1]}` : `On leave, ${s}`, tone: 'leave' as Tone }
+export const symbolInfo = (raw: string) => {
+  const s = calm(raw)
+  return known.get(s) ?? { symbol: s, name: s.includes('-') ? `${known.get(s.split('-')[0]!)?.name ?? s}, with leave ${s.split('-')[1]}` : `On leave, ${s}`, tone: 'leave' as Tone }
+}
 
-const SHORT: Record<string, string> = { LE: 'Late, left early', WOP: 'Worked, day off', HOP: 'Worked, holiday' }
+const SHORT: Record<string, string> = { WOP: 'Worked, day off', HOP: 'Worked, holiday' }
 
 const brief = (m: number) => (m < 60 ? `${m} min` : `${hours(m)} h`)
 
 /** A day in words. Today nobody is absent yet, and somebody inside does not lack a punch. */
 export function stateOf(d: DayRow): { tone: Tone; text: string } {
-  const late = d.excused ? 0 : d.lateMinutes
   const early = d.excused ? 0 : d.earlyMinutes
-  if (d.atWork) return late ? { tone: 'late', text: `In, ${brief(late)} late` } : { tone: 'ok', text: 'At work' }
+  if (d.atWork) return { tone: 'ok', text: 'At work' }
   if (d.symbol === 'A' && d.date === today()) return { tone: 'away', text: 'Not in yet' }
-  if (d.symbol === 'Lt') return { tone: 'late', text: `${brief(late)} late` }
-  if (d.symbol === 'EE') return { tone: 'late', text: `Left ${brief(early)} early` }
+  if (d.symbol === 'EE' || d.symbol === 'LE') return { tone: 'late', text: `Left ${brief(early)} early` }
   const { tone, name } = symbolInfo(d.symbol)
   return { tone, text: SHORT[d.symbol] ?? name }
 }
 
 /* ------------------------------------------------------------------ the day as a line */
 
-/** Pairs of punches as time at work, with what is late, early and after the shift. */
+/** Pairs of punches as time at work, with what is early and after the shift. */
 export function lineOf(d: DayRow): { shift: { from: number; to: number; label: string } | null; spans: Span[]; punches: Tick[]; now: number | null } {
   const end = d.shiftStart != null && d.shiftEnd != null ? d.shiftEnd + (d.shiftEnd <= d.shiftStart && d.shiftStart ? 1440 : 0) : null
   const shift = d.timed && d.shiftStart != null && end != null ? { from: d.shiftStart, to: end, label: `Shift ${d.shift}` } : null
@@ -92,7 +92,6 @@ export function lineOf(d: DayRow): { shift: { from: number; to: number; label: s
     else if (d.overtimeMinutes && end != null && to > end && from < end) spans.push({ from, to: end, kind: 'work' }, { from: end, to, kind: 'ot' })
     else spans.push({ from, to, kind: 'work' })
   }
-  if (d.lateMinutes && at.length) spans.push({ from: at[0]! - d.lateMinutes, to: at[0]!, kind: 'late' })
   if (d.earlyMinutes && at.length > 1) spans.push({ from: at.at(-1)!, to: at.at(-1)! + d.earlyMinutes, kind: 'early' })
   return { shift, spans, punches: at.map((m, i) => ({ at: m, dir: i % 2 ? 'out' : 'in', manual: d.punches[i]!.manual })), now: d.date === today() || (d.atWork && nowAt < 2160) ? nowAt : null }
 }

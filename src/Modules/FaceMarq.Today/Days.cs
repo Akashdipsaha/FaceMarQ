@@ -65,13 +65,6 @@ internal static class Days
             }).ToList();
         }).Needs(Permissions.TodayView);
 
-        api.MapGet("/late", async (DateOnly? date, int[]? unit, int? take, Board board, Db db) =>
-        {
-            var day = board.Day(date);
-            var list = await Named(board, await board.Within(unit), day, "late_minutes > 0 and not excused", "late_minutes desc, name", 0, Math.Clamp(take ?? 8, 1, 50));
-            return list.Select(p => new LatePerson(p.EmployeeId, p.Name, p.EmpNo, p.PhotoId, p.Unit, p.Department, p.Shift, p.FirstIn, p.LateMinutes)).ToList();
-        }).Needs(Permissions.TodayView);
-
         // the people behind a figure
         api.MapGet("/people", async (DateOnly? date, int[]? unit, Group group, int? department, int? skip, int? take, Board board) =>
         {

@@ -1,13 +1,12 @@
 import type { MyDay, PunchSource } from '@/api/requests'
 import { type Day, daysBetween, nowMinutes, showDay, today } from '@/lib/dates'
 import { hhmm, type Span, type Tick, type Tone } from '@/ui'
+import { calm } from '@/lib/symbols'
 import { isNight, minutesOf, span, time } from '../requests/words'
 
 const SYMBOLS: Record<string, { name: string; tone: Tone }> = {
   P: { name: 'Present', tone: 'ok' },
-  Lt: { name: 'Came late', tone: 'late' },
   EE: { name: 'Left early', tone: 'late' },
-  LE: { name: 'Late and left early', tone: 'late' },
   PX: { name: 'A punch is missing', tone: 'miss' },
   HD: { name: 'Half day', tone: 'half' },
   A: { name: 'Absent', tone: 'absent' },
@@ -25,10 +24,11 @@ export function dayWords(d: MyDay): { text: string; tone: Tone; symbol: string }
   if (!d.employed) return { text: 'Not employed here', tone: 'away', symbol: '' }
   if (d.date === now && (d.symbol === 'A' || !d.symbol) && !d.punches.length) return { text: 'Not in yet', tone: 'away', symbol: '' }
   if (!d.symbol) return { text: d.shift ? `Shift ${d.shift}` : 'Working day', tone: 'away', symbol: '' }
-  const s = SYMBOLS[d.symbol]
-  if (d.excused && (d.symbol === 'Lt' || d.symbol === 'EE' || d.symbol === 'LE')) return { text: 'Present, excused', tone: 'ok', symbol: d.symbol }
-  if (s) return { text: d.symbol === 'HO' && d.holiday ? d.holiday : s.name, tone: s.tone, symbol: d.symbol }
-  return { text: d.leave ? (d.symbol.includes('-') ? `Worked, and half a day of ${d.leave.toLowerCase()}` : d.leave) : 'On leave', tone: 'leave', symbol: d.symbol }
+  const symbol = calm(d.symbol)
+  const s = SYMBOLS[symbol]
+  if (d.excused && symbol === 'EE') return { text: 'Present, excused', tone: 'ok', symbol }
+  if (s) return { text: d.symbol === 'HO' && d.holiday ? d.holiday : s.name, tone: s.tone, symbol }
+  return { text: d.leave ? (d.symbol.includes('-') ? `Worked, and half a day of ${d.leave.toLowerCase()}` : d.leave) : 'On leave', tone: 'leave', symbol }
 }
 
 export const SOURCES: Record<PunchSource, string> = { Terminal: 'Terminal', Kiosk: 'Kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'From a file' }
@@ -57,7 +57,6 @@ export function lineOf(d: MyDay) {
   const open = d.atWork && at.length ? [...at, now] : at
   const spans: Span[] = []
   for (let i = 0; i + 1 < open.length; i++) spans.push({ from: open[i]!, to: open[i + 1]!, kind: i % 2 ? 'break' : 'work' })
-  if (d.late && at.length) spans.push({ from: at[0]! - d.late, to: at[0]!, kind: 'late' })
   if (d.early && at.length > 1) spans.push({ from: at.at(-1)!, to: at.at(-1)! + d.early, kind: 'early' })
   const punches: Tick[] = at.map((m, i) => ({ at: m, dir: i % 2 ? 'out' : 'in', manual: d.punches[i]?.source === 'Manual' }))
   const marks = [...at, ...(shift ? [shift.from, shift.to] : []), ...(d.atWork ? [now] : [])]
@@ -68,5 +67,5 @@ export function lineOf(d: MyDay) {
 }
 
 export const shiftOf = (d: MyDay) => (d.shift ? `Shift ${d.shift}${d.timed && d.shiftStart != null && d.shiftEnd != null ? `, ${hhmm(d.shiftStart)} to ${hhmm(d.shiftEnd)}` : ''}` : d.isRest ? 'Weekly off' : d.holiday ? 'Holiday' : 'No fixed shift')
-export const facts = (d: MyDay) => [d.late && !d.excused && `${span(d.late)} late`, d.early && !d.excused && `left ${span(d.early)} early`].filter(Boolean).join(', ')
+export const facts = (d: MyDay) => (d.early && !d.excused ? `left ${span(d.early)} early` : '')
 export const dayName = (d: Day) => (d === today() ? 'Today' : showDay(d, 'full'))

@@ -23,12 +23,12 @@ Do it in this order. Nothing is lost at any step, and each step can be taken bac
 
 ## 2. Bring your data over
 
-In FaceMarQ: **Setup, Import old records**. Enter the address and login of the SmartFace database, press **Test connection**, then **Import**.
+In FaceMarQ: **Setup, Import old records**. Enter the address and login of the SmartFace database, press **Test connection**, then **Start the import**.
 FaceMarQ only reads there. It never writes, changes or deletes anything in SmartFace, and it does not need SmartFace afterwards.
 When you are done, press **Disconnect**: the login is deleted.
 
 Units, people, shifts, holidays, terminals, stored faces, punches and past months come over. Compare the numbers on the result page with SmartFace.
-Then turn on **Keep following**, so new punches keep arriving while both systems run.
+Then switch on **Follow the old system**, so new punches keep arriving while both systems run.
 
 ## 3. Save what is on the terminal
 
@@ -89,7 +89,7 @@ Only when every terminal reports to FaceMarQ and one payroll month has been clos
 
 On the old server:
 
-1. In FaceMarQ run the import a last time, then turn **Keep following** off.
+1. In FaceMarQ run the import a last time, then switch **Follow the old system** off.
 2. Back up the SmartFace database in SQL Server Management Studio: right-click the database, **Tasks**, **Back Up**. Copy the file to another disk and keep it. Attendance records have to be kept for years.
 3. Copy the website's folder and the folder of its scheduler service to the same place.
 4. **Services**: find the SmartFace services, stop each one and set **Startup type** to **Disabled**.

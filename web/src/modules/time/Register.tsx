@@ -18,7 +18,6 @@ const STATES: { value: RegisterState; label: string; tone?: Tone; always?: boole
   { value: 'Due', label: 'Due later', tone: 'away' },
   { value: 'NoData', label: 'No data', tone: 'miss' },
   { value: 'Untracked', label: 'Not tracked', tone: 'half' },
-  { value: 'Late', label: 'Late', tone: 'late', always: true },
   { value: 'SinglePunch', label: 'One punch', tone: 'miss', always: true },
   { value: 'AtWork', label: 'At work', tone: 'ok' },
   { value: 'LeftEarly', label: 'Left early', tone: 'late' },
@@ -26,6 +25,7 @@ const STATES: { value: RegisterState; label: string; tone?: Tone; always?: boole
   { value: 'DayOff', label: 'Day off', tone: 'away' },
   { value: 'OnLeave', label: 'Leave or duty', tone: 'leave' },
   { value: 'Corrected', label: 'Corrected', tone: 'brand' },
+  { value: 'Late', label: 'Late' },
 ]
 
 const ROOM = matchMedia('(min-width: 1540px)')

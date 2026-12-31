@@ -31,7 +31,13 @@ public sealed class BridgeModule : IModule
         bridge.MapGet("/state", (Bridge b) => b.State()).Needs(Permissions.SetupSystem);
         bridge.MapPost("/connection", (CopyConnect x, Bridge b, CancellationToken cancel) => b.Test(x, cancel)).Needs(Permissions.SetupSystem);
         bridge.MapDelete("/connection", (Bridge b) => b.Forget()).Needs(Permissions.SetupSystem);
-        bridge.MapPost("/import", async (CopyChoices x, Bridge b, Me me) => { await b.Start(x, me.UserId); return Results.NoContent(); }).Needs(Permissions.SetupSystem);
+        bridge.MapPost("/import", async (CopyChoices x, Bridge b, Me me) =>
+        {
+            // the old accounts bring administrators with them
+            if (x.Users && !me.IsAdmin) throw new Problem("Only administrators can bring over accounts.", "users", 403);
+            await b.Start(x, me.UserId);
+            return Results.NoContent();
+        }).Needs(Permissions.SetupSystem);
         bridge.MapPost("/import/stop", (Bridge b) => { b.Stop(); return Results.NoContent(); }).Needs(Permissions.SetupSystem);
         bridge.MapPut("/follow", async (FollowChange x, Bridge b) => { await b.Follow(x.On, x.Minutes); return Results.NoContent(); }).Needs(Permissions.SetupSystem);
         bridge.MapPost("/follow/now", async (Follower follower, Bridge b, CancellationToken cancel) =>

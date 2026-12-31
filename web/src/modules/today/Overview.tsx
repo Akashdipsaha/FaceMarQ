@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import type { DayBoard, DayCourse, EndingDocuments, Group, GroupPerson, InsideNow, LatePerson, Occasion, PlaceTally, TerminalWatch, Todo, TodoKind, TrendDay } from '@/api/today'
+import type { DayBoard, DayCourse, EndingDocuments, Group, GroupPerson, InsideNow, Occasion, PlaceTally, TerminalWatch, Todo, TodoKind, TrendDay } from '@/api/today'
 import { file, url, useApi } from '@/app/api'
 import { useLive } from '@/app/live'
 import { useSession } from '@/app/session'
 import { addDays, daysBetween, showDay, today } from '@/lib/dates'
 import { Button, DayFlow, DayStepper, Drawer, Empty, FlowFigures, Icon, type IconName, Lines, Note, Num, Page, Panel, Person, Pill, Segmented, Skeleton, SplitBar, Table, Tooltip, count } from '@/ui'
-import { GROUPS, UnitFilter, brief, people, percent, reload, time, useAddress, useNow, usePages, useThrottled, when } from './parts.tsx'
+import { GROUPS, UnitFilter, people, percent, reload, time, useAddress, useNow, usePages, useThrottled, when } from './parts.tsx'
 
-const LATE = 8
 const EMPTY = Array<number>(96).fill(0)
 
 export default function Overview() {
@@ -23,8 +22,7 @@ export default function Overview() {
   const board = useApi<DayBoard>('today/day', q, { every })
   const course = useApi<DayCourse>('today/course', q, { every })
   const trend = useApi<TrendDay[]>('today/trend', q)
-  const late = useApi<LatePerson[]>('today/late', { ...q, take: LATE }, { every })
-  const again = useThrottled(() => reload('day', 'course', 'late', 'inside'), 5000)
+  const again = useThrottled(() => reload('day', 'course', 'inside'), 5000)
   useLive('punch', () => !date && again())
   useLive('terminal', () => !date && reload('terminals'))
 
@@ -66,7 +64,6 @@ export default function Overview() {
           <FlowFigures
             items={[
               ...(date ? [] : [{ label: 'At work', value: t?.atWork, onClick: open('AtWork') }]),
-              { label: 'Late', value: t?.late, onClick: open('Late') },
               { label: 'Left early', value: t?.leftEarly, onClick: open('LeftEarly') },
               { label: 'One punch', value: t?.onePunch, onClick: open('SinglePunch') },
               { label: 'Absent', value: t?.absent, onClick: () => a.set({ show: 'Absent' }) },
@@ -95,10 +92,7 @@ export default function Overview() {
         <div className="stack td-col">
           <Places board={board.data} register={me.can('time.view') ? register : null} />
           <Trend days={trend.data} pick={(d) => a.set({ date: d === today() ? null : d })} />
-          <div className="td-duo">
-            <Late rows={late.data} total={t?.late} all={me.can('time.view') ? register('Late') : null} past={!!date} />
-            {!date && me.can('people.view') && <Occasions unit={a.units} />}
-          </div>
+          {!date && me.can('people.view') && <Occasions unit={a.units} />}
         </div>
         <div className="stack td-col">
           {!date && <Todos unit={a.units} />}
@@ -177,7 +171,6 @@ function Places({ board, register }: { board: DayBoard | undefined; register: ((
           { key: 'people', head: 'People', align: 'right', width: 82, cell: (r) => <span className="num">{count(r.tally.people)}</span>, sortBy: (r) => r.tally.people },
           { key: 'present', head: 'Present', align: 'right', width: 86, cell: (r) => <span className="num">{count(r.tally.present)}</span>, sortBy: (r) => r.tally.present },
           { key: 'absent', head: 'Absent', align: 'right', width: 82, cell: (r) => <span className="num">{count(r.tally.absent)}</span>, sortBy: (r) => r.tally.absent },
-          { key: 'late', head: 'Late', align: 'right', width: 66, cell: (r) => <span className="num">{count(r.tally.late)}</span>, sortBy: (r) => r.tally.late },
           { key: 'rate', head: 'Rate', align: 'right', width: 74, phone: 'end', cell: (r) => <b className="num">{percent(r.tally.rate)}</b>, sortBy: (r) => r.tally.rate },
         ]}
         empty={<Empty icon="users-three" title="Nobody here yet">Add people to these units to see their attendance.</Empty>}
@@ -288,34 +281,6 @@ function Inside({ unit }: { unit: number[] }) {
                 <Num value={u.count} />
               </b>
             </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  )
-}
-
-function Late({ rows, total, all, past }: { rows: LatePerson[] | undefined; total: number | undefined; all: string | null; past: boolean }) {
-  const me = useSession()
-  return (
-    <Panel
-      title={past ? 'Late that day' : 'Late today'}
-      actions={
-        all && !!total && total > LATE ? (
-          <Button size="sm" kind="quiet" iconEnd="caret-right" to={all}>
-            All {count(total)}
-          </Button>
-        ) : undefined
-      }
-    >
-      {!rows ? (
-        <Lines3 />
-      ) : rows.length === 0 ? (
-        <Calm icon="check-circle">Nobody was late.</Calm>
-      ) : (
-        <ul className="td-list">
-          {rows.map((r) => (
-            <PersonLine key={r.employeeId} id={r.employeeId} may={me.can('people.view')} name={r.name} photoId={r.photoId} sub={[r.unit, r.shift && `shift ${r.shift}`].filter(Boolean).join(', ')} end={<Pill tone="late">{brief(r.lateMinutes)}</Pill>} />
           ))}
         </ul>
       )}

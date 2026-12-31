@@ -78,9 +78,12 @@ namespace FaceMarq.Platform
                     // the same words for every name, so nobody learns which accounts exist
                     throw new Problem("The user name or password is not right. After five wrong passwords an account is locked for 15 minutes.", "password", 401);
                 }
-                (user!.FailedCount, user.LockedUntil, user.LastSignIn) = (0, null, now);
-                await db.SaveChangesAsync();
-                await Begin(db, http, user, settings);
+                // not with a password that was replaced while it was being checked: the account may have become an administrator's
+                await using var t = await db.Database.BeginTransactionAsync();
+                if (await db.Users.Where(u => u.Id == user!.Id && u.PasswordHash == user.PasswordHash).ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.FailedCount, 0).SetProperty(u => u.LockedUntil, (DateTimeOffset?)null).SetProperty(u => u.LastSignIn, now)) == 0) throw new Problem("The password was changed just now. Use the new one.", "password", 401);
+                await Begin(db, http, user!, settings);
+                await t.CommitAsync();
                 return Results.NoContent();
             }).Open();
 
@@ -98,10 +101,15 @@ namespace FaceMarq.Platform
                 if (!Passwords.Check(input.Current ?? "", user.PasswordHash)) throw new Problem("This is not your current password.", "current");
                 CheckPassword(settings, input.New);
                 if (input.New == input.Current) throw new Problem("Choose a password you have not used just now.", "new");
-                (user.PasswordHash, user.MustChangePassword) = (Passwords.Hash(input.New), false);
+                var hash = Passwords.Hash(input.New);
+                await using var t = await db.Database.BeginTransactionAsync();
+                // an administrator may have given the account another password in the meantime, and that one counts
+                if (await db.Users.Where(u => u.Id == user.Id && u.PasswordHash == user.PasswordHash).ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.PasswordHash, hash).SetProperty(u => u.MustChangePassword, false)) == 0) throw new Problem("Your password was changed by an administrator just now. Sign in with the new one.", "current", 409);
                 db.Audit("Changed password", "User", user.Name, user.Id);
                 await db.SaveChangesAsync();
                 await db.Sessions.Where(s => s.UserId == me.UserId && s.Id != me.SessionId).ExecuteDeleteAsync();
+                await t.CommitAsync();
                 return Results.NoContent();
             }).OwnData();
 

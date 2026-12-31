@@ -23,7 +23,7 @@ internal static class Catalogue
             Key = "register", Title = "Monthly register", Question = Here, About = "One line per person, one column per day, and the sums at the end.", Icon = "table", Period = "thisMonth", MaxDays = 31, HasShift = true,
             Words = "muster roll master sheet monthly attendance register symbols periodic shift chart", Only = "Only people with absences, lateness or a missing punch",
             Lines = [O("symbol", "Result"), O("shift", "Shift"), O("inout", "In and out"), O("hours", "Hours"), O("overtime", "Overtime"), O("late", "Late and early minutes")],
-            Symbols = [O(SymbolSets.Full, "All letters"), O(SymbolSets.Plain, "Few letters: late and worked days off print as P"), O(SymbolSets.Paid, "Paid part of the day: 1, 0.5 or 0")],
+            Symbols = [O(SymbolSets.Full, "All letters"), O(SymbolSets.Plain, "Few letters: left early and worked days off print as P too"), O(SymbolSets.Paid, "Paid part of the day: 1, 0.5 or 0")],
             Notes = [new("Counting", "Every day stands in exactly one of Present, One punch, Absent, Weekly off, Holiday, Leave and Duty. A worked weekly off is present, and not also a weekly off."), Shared.Single, Shared.Paid, Shared.Work, Shared.Overtime, Shared.Units],
         },
         new VisitsReport

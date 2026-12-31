@@ -18,6 +18,14 @@ public static class Symbols
         return symbol is "A" ? leave : $"{symbol}-{leave}";
     }
 
+    /// <summary>For showing and printing. Who came late was there: the minutes stand in their own column, and the day itself is not marked.</summary>
+    public static string Shown(string symbol)
+    {
+        var dash = symbol.IndexOf('-');
+        var (main, rest) = dash < 0 ? (symbol, "") : (symbol[..dash], symbol[dash..]);
+        return main switch { "Lt" => "P" + rest, "LE" => "EE" + rest, _ => symbol };
+    }
+
     private static string Base(DayCode code, bool isRest, bool isHoliday, int late, int early, bool keepRest)
     {
         var off = isHoliday ? "HO" : isRest ? "WO" : "";

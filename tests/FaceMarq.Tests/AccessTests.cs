@@ -232,6 +232,54 @@ public sealed class AccessTests(TestServer server) : IClassFixture<TestServer>
 
         Assert.Equal(HttpStatusCode.OK, (await Save(new Dictionary<string, object> { ["mail.host"] = "" })).StatusCode);
     }
+
+    [Fact]
+    public async Task Only_administrators_make_administrators_and_there_can_be_several()
+    {
+        var (unit, adminRole, plain, boss) = await server.InDb(async (db, _) =>
+        {
+            var code = Guid.NewGuid().ToString("N")[..12];
+            var u = new Unit { Code = code, Name = code, TypeId = (await db.UnitTypes.FirstAsync()).Id };
+            var (role, admin) = (new Role { Name = code, Permissions = [] }, await db.Roles.FirstAsync(r => r.IsAdmin));
+            var first = new User { Name = $"b{code}", DisplayName = "Boss", PasswordHash = Hash, Role = admin };
+            db.AddRange(u, role, first);
+            await db.SaveChangesAsync();
+            return (u.Id, admin.Id, role.Id, first);
+        });
+        object Input(string name, int role) => new { name, displayName = name, roleId = role, employeeId = (int?)null, units = new[] { new { unitId = unit, withSubUnits = true } }, disabled = false, validUntil = (DateOnly?)null };
+        static string New() => $"n{Guid.NewGuid():N}";
+        async Task<JsonElement> Made(HttpResponseMessage r) { r.EnsureSuccessStatusCode(); return await r.Content.ReadFromJsonAsync<JsonElement>(); }
+
+        // every right there is, but not an administrator
+        var hr = await As([.. Permissions.All.Select(p => p.Key)], unit);
+        await server.InDb(async (db, _) => await db.Set<UserUnit>().Where(x => x.UnitId == unit).ExecuteUpdateAsync(x => x.SetProperty(y => y.WithSubUnits, true)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await hr.PostAsJsonAsync("/api/setup/users", Input(New(), adminRole))).StatusCode);
+        var name = New();
+        var made = await Made(await hr.PostAsJsonAsync("/api/setup/users", Input(name, plain)));
+        var (id, known) = (made.GetProperty("id").GetInt32(), made.GetProperty("password").GetString()!);
+        Assert.Equal(HttpStatusCode.Forbidden, (await hr.PutAsJsonAsync($"/api/setup/users/{id}", Input(name, adminRole))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await hr.PostAsync($"/api/setup/users/{boss.Id}/password", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await hr.PutAsJsonAsync($"/api/setup/users/{boss.Id}", Input(boss.Name, plain))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await hr.PutAsJsonAsync($"/api/setup/roles/{adminRole}", new { name = "Mine", description = "", permissions = Array.Empty<string>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await hr.PostAsJsonAsync("/api/bridge/import", new { users = true })).StatusCode);
+
+        // administrators make others, who can do the same
+        var http = server.CreateClient();
+        (await TrySignIn(http, boss.Name, Password)).EnsureSuccessStatusCode();
+        await Made(await http.PostAsJsonAsync("/api/setup/users", Input(New(), adminRole)));
+        // whoever made the account knows its password, even after choosing "their own", and may still be signed in with it
+        var asRavi = server.CreateDefaultClient(new CookieContainerHandler(new CookieContainer()));
+        (await TrySignIn(asRavi, name, known)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await asRavi.PostAsJsonAsync("/api/auth/password", new { current = known, @new = "chosen by somebody else" })).StatusCode);
+        await server.InDb(async (db, _) => { db.Add(new ReportSchedule { Name = name, Report = "daily", Options = "{}", UserId = id, Recipients = ["somebody@example.com"] }); return await db.SaveChangesAsync(); });
+        var promoted = await Made(await http.PutAsJsonAsync($"/api/setup/users/{id}", Input(name, adminRole)));
+        Assert.False(await server.InDb((db, _) => db.ReportSchedules.Where(s => s.UserId == id).Select(s => s.Enabled).SingleAsync()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await asRavi.GetAsync("/api/setup/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await TrySignIn(server.CreateClient(), name, "chosen by somebody else")).StatusCode);
+        (await TrySignIn(server.CreateClient(), name, promoted.GetProperty("password").GetString()!)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await hr.PostAsync($"/api/setup/users/{id}/password", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PutAsJsonAsync($"/api/setup/users/{id}", Input(name, plain))).StatusCode);
+    }
 }
 
 /// <summary>A server where nobody has an account yet.</summary>
@@ -258,5 +306,18 @@ public sealed class FirstAccountTests(TestServer server) : IClassFixture<TestSer
             return await db.SaveChangesAsync();
         });
         Assert.Equal("Alpha Mills, Beta Mills", (await http.GetFromJsonAsync<JsonElement>("/api/auth/state")).GetProperty("company").GetString());
+
+        // the only administrator can neither end some day nor be switched off
+        var me = await server.InDb(async (db, _) =>
+        {
+            var u = new User { Name = "only", DisplayName = "Only", PasswordHash = Passwords.Hash("a long test sentence"), RoleId = (await db.Roles.FirstAsync(r => r.IsAdmin)).Id };
+            db.Users.Add(u);
+            await db.SaveChangesAsync();
+            return u;
+        });
+        (await http.PostAsJsonAsync("/api/auth/sign-in", new { name = "only", password = "a long test sentence" })).EnsureSuccessStatusCode();
+        var ending = await http.PutAsJsonAsync($"/api/setup/users/{me.Id}", new { name = "only", displayName = "Only", roleId = me.RoleId, employeeId = (int?)null, units = Array.Empty<object>(), disabled = false, validUntil = DateOnly.FromDateTime(DateTime.Now).AddDays(30) });
+        Assert.Equal(HttpStatusCode.Conflict, ending.StatusCode);
+        Assert.Null(await server.InDb((db, _) => db.Users.Where(u => u.Id == me.Id).Select(u => u.ValidUntil).SingleAsync()));
     }
 }

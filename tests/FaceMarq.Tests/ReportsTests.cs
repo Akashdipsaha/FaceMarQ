@@ -186,9 +186,12 @@ public class ReportsTests
     public void Symbol_sets_print_the_same_days_in_their_own_way()
     {
         string?[] Print(string set) => [.. TwoWeeks.Select(f => SymbolSets.Print(f, set, Later))];
-        Assert.Equal(["P", "P", "P", "Lt", "EE", "PX", "WO", "A", "CL", "HD", "P", "P", "HO", "WOP"], Print(SymbolSets.Full));
+        Assert.Equal(["P", "P", "P", "P", "EE", "PX", "WO", "A", "CL", "HD", "P", "P", "HO", "WOP"], Print(SymbolSets.Full));
         Assert.Equal(["P", "P", "P", "P", "P", "PX", "WO", "A", "CL", "HD", "P", "P", "HO", "P"], Print(SymbolSets.Plain));
         Assert.Equal(["1", "1", "1", "1", "1", "0", "1", "0", "1", "0.5", "1", "1", "1", "1"], Print(SymbolSets.Paid));
+        // late is no mark of its own, also next to half a day of leave
+        Assert.Equal(["P-CL", "EE", "EE-CL", "HD-CL", "L1"], new[] { "Lt-CL", "LE", "LE-CL", "HD-CL", "L1" }.Select(FaceMarq.Core.Attendance.Symbols.Shown));
+        Assert.DoesNotContain(SymbolSets.Legend(SymbolSets.Full), l => l.Symbol is "Lt" or "LE");
         Assert.Null(SymbolSets.Print(Gone(0), SymbolSets.Full, Monday));
     }
 

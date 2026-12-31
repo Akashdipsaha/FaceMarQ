@@ -186,7 +186,7 @@ Keep the order. Each step uses what the step before it made.
 ### D1. Company name
 
 1. Open **Setup**, **Settings**.\
-   You see: the tabs **Company**, **Working time**, **Face recognition**, **Terminals**, **Security** and **E-mail**.
+   You see: the tabs **Company**, **Working time**, **Face recognition**, **Terminals**, **Security**, **E-mail** and **SQL Server**.
 
    ![The settings page](images/guide/settings.png)
 
@@ -429,7 +429,20 @@ As long as terminals still talk to the old system, FaceMarQ can fetch the new pu
 
 Do this only after the installation in [Part F](#part-f-install-it-for-everybody), so that FaceMarQ runs day and night.
 
-### E7. Disconnect
+### E7. The SQL Server has moved, or its password changed
+
+1. Open **Setup**, **Settings**, tab **SQL Server**. The same box also stands at the top of **Import old records**.
+
+   ![The connection to the old database under Settings](images/guide/sql-server.png)
+
+2. Click **Change**.
+3. Correct what is different: **Server**, **Database**, **User** or **Password**. Is only the database different? Then leave the password empty, and the stored one is kept.
+4. Click **Test and save**.\
+   You see: "Connected" and the number of people. FaceMarQ goes on from where it was. If something is wrong, the old connection stays, and a red message says what to correct.
+
+Use this for the same old system only. FaceMarQ reads this server and never changes anything on it. All else, such as people, shifts and punches, you change in FaceMarQ itself.
+
+### E8. Disconnect
 
 When all terminals talk to FaceMarQ and the old software is switched off ([Part N](#part-n-switch-the-old-software-off)):
 
@@ -605,7 +618,7 @@ A **role** says what somebody may do. The **units** of an account say where. Giv
 
 | Role | For | Sees and does |
 | --- | --- | --- |
-| **Administrator** | One or two people | Everything |
+| **Administrator** | Two or three people you trust | Everything, in every company and unit. Only administrators can add other administrators |
 | **HR manager** | The head office | People, time, requests, closing months, reports and payroll, import from Excel. No users, no settings, no import of old records, and no installing of terminals or tablets |
 | **Unit HR** | HR in one mill | The people, faces, corrections, requests, reports and payroll export of their own unit. Cannot close months, set up regular reports, or install terminals and tablets |
 | **Supervisor** | Shift in charge | The attendance and the roster of their unit. Decides on requests only if you name them under **Setup**, **Leave setup**, **Who decides** |
@@ -633,6 +646,18 @@ You find the exact list under **Setup**, **Roles**. There you can also make role
 At the first sign-in FaceMarQ asks the person to choose a password of their own and then to click **Save password**.
 
 Who decides about leave? Now that the accounts exist, do [Part D](#part-d-the-first-settings), D6, step 3.
+
+**Another administrator.** There can be as many as you like, and two are better than one: if one is away or forgets the password, the other can help.
+Do the same steps, but choose the role **Administrator**. No unit is needed. FaceMarQ asks once more, because administrators can do everything, also
+change and remove each other. To make somebody with an account an administrator, click the user, change the **Role** and click **Save**. They are signed
+out everywhere and get a new password, which you see once. That way nobody who knew the old password becomes an administrator with it.
+Reports they had sent by e-mail are switched off: look under **Reports**, **Sent regularly** who receives them, and switch them on again.
+
+![FaceMarQ asks once more before it makes an administrator](images/guide/admin-ask.png)
+
+- Only administrators can do this. Everybody else, also somebody with the right **Manage users and roles**, does not get the role offered and cannot open the accounts of administrators.
+- One administrator always stays: the last one can be neither disabled, nor given another role, nor given a date under **Valid until**.
+- Nobody can change their own role. Another administrator does that.
 
 ### H2. Accounts for all employees
 
@@ -910,7 +935,7 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 ### L1. HR, every morning
 
 1. Open **Today**, **Overview**.\
-   You see: who is here, who is late, who is missing.
+   You see: who is here, who is missing, who is on leave.
 
    ![The morning at a glance](images/guide/today.png)
 
@@ -1195,7 +1220,7 @@ Keep this order. Until step 8 you can go back at any time.
 8. Nobody missed anything? Remove the site in IIS and uninstall the services.
 9. Have the ports of the old software closed in the firewall and router, and end the remote access of the old supplier. Does FaceMarQ run on the same server? Then do **not** close the ports on your address card.
 10. Change the passwords the old software used, above all that of the database administrator (`sa`). Such passwords stand in its settings files in plain text.
-11. In FaceMarQ click **Disconnect**, then **Delete the login** ([Part E](#part-e-bring-the-old-records-over), E7).
+11. In FaceMarQ click **Disconnect**, then **Delete the login** ([Part E](#part-e-bring-the-old-records-over), E8).
 12. Tell the old supplier in writing that the contract ends.
 
 **Do not delete the old database.** Take it offline when you are sure, and keep the backup for as long as the law asks you to keep attendance records.

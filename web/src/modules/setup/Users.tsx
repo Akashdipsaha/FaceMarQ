@@ -83,7 +83,7 @@ export default function Users() {
             columns={[
               { key: 'name', head: 'Name', phone: 'title', sortBy: () => 0, cell: (r) => <Person name={r.displayName} src={file(r.employee?.photoId)} sub={r.employee ? `${r.employee.empNo}${r.employee.left ? ', has left' : ''}` : 'Not linked to a person'} /> },
               { key: 'login', head: 'User name', width: 170, sortBy: () => 0, cell: (r) => <span className="truncate">{r.name}</span> },
-              { key: 'role', head: 'Role', width: 160, sortBy: () => 0, cell: (r) => r.role },
+              { key: 'role', head: 'Role', width: 160, sortBy: () => 0, cell: (r) => (r.isAdmin ? <Pill tone="brand">{r.role}</Pill> : r.role) },
               { key: 'units', head: 'Sees', width: 210, cell: (r) => <span className="truncate">{sees(r)}</span> },
               { key: 'last', head: 'Last sign-in', width: 170, sortBy: () => 0, cell: (r) => (r.lastSignIn ? <span className="nowrap">{moment(r.lastSignIn)}</span> : <span className="faint">Never</span>) },
               { key: 'state', head: 'State', width: 130, phone: 'end', cell: (r) => <Pill tone={STATES[r.state].tone}>{STATES[r.state].label}</Pill> },
@@ -166,7 +166,11 @@ function Form({ detail, roles, tab, setTab, onClose, onMade }: { detail: UserDet
       sub={user ? `${user.name}, ${user.role}` : 'The password is made for you and shown once.'}
       onClose={onClose}
       dirty={!save.isSuccess && !reset.isSuccess && JSON.stringify(form) !== JSON.stringify(start)}
-      onSubmit={() => !locked && save.mutate()}
+      onSubmit={async () => {
+        if (locked) return
+        if (role?.isAdmin && !user?.isAdmin && !(await confirm({ title: `Make ${form.displayName || 'this user'} an administrator?`, body: `Administrators see and change everything in every company and unit. They can also add and remove other administrators, you too.${user ? ' For safety, this user is signed out everywhere and gets a new password, which you see next. Reports they had sent by e-mail are switched off until somebody checks who receives them.' : ''}`, action: 'Make administrator' }))) return
+        save.mutate()
+      }}
       footer={
         <>
           {user && !locked && !own && (
@@ -241,7 +245,7 @@ function Form({ detail, roles, tab, setTab, onClose, onMade }: { detail: UserDet
             />
             <h3>Units</h3>
             {role?.isAdmin ? (
-              <Hint>Administrators see every unit.</Hint>
+              <Hint>Administrators see every company and unit. There can be several, and only they can add another one.</Hint>
             ) : (
               <>
                 {chosen.length > 0 ? (

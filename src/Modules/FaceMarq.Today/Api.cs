@@ -20,7 +20,6 @@ public sealed record TrendDay(DateOnly Date, int Present, int Absent, decimal? R
 
 /// <param name="Detail">Why somebody is in this group: the last punch, the leave, the silent terminal.</param>
 public sealed record GroupPerson(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, string? Shift, DateTime? FirstIn, string? Detail);
-public sealed record LatePerson(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, string? Shift, DateTime? FirstIn, int LateMinutes);
 
 public sealed record InsidePerson(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string? Department, string? Phone, int UnitId, string Unit, string? Terminal, DateTime Since);
 /// <param name="Complete">False when the user only sees some units, so others may be inside as well.</param>

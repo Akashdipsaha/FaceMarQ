@@ -27,7 +27,7 @@ internal static class Muster
             db.Audit("Exported", "Muster", $"Muster of {first:MMMM yyyy}, {rows.Count} people");
             await db.SaveChangesAsync();
             var cells = Enumerable.Range(0, DateTime.DaysInMonth(first.Year, first.Month)).Select(i => new Column<MusterRow>($"{i + 1} {first.AddDays(i):ddd}",
-                r => view is null or MusterView.Symbol ? r.Symbols[i] : r.Values![i] ?? r.Symbols[i], view == MusterView.InOut ? 13 : 7));
+                r => (view is null or MusterView.Symbol ? null : r.Values![i]) ?? (r.Symbols[i] is { } s ? Symbols.Shown(s) : null), view == MusterView.InOut ? 13 : 7));
             return Sheets.Download($"Muster {month}", rows,
             [
                 new("Emp No", r => r.EmpNo, 14), new("Name", r => r.Name, 28), new("Unit", r => r.Unit, 18), new("Department", r => r.Department, 18), .. cells,

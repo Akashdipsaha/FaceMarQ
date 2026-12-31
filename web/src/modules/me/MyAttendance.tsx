@@ -75,7 +75,7 @@ function Today({ data: d }: { data?: MyMonth }) {
   const t = d.today.day
   const line = lineOf(t)
   const state = dayWords(t)
-  const late = facts(t)
+  const early = facts(t)
   return (
     <section className="panel me-today" aria-label="Today">
       <div className="me-now">
@@ -101,7 +101,7 @@ function Today({ data: d }: { data?: MyMonth }) {
           </span>
         ))}
         {!t.punches.length && <span className="faint">No punch yet</span>}
-        {late && <Pill tone={state.tone}>{late}</Pill>}
+        {early && <Pill tone={state.tone}>{early}</Pill>}
       </div>
       <div className="me-do">
         {d.mayPunch && (
@@ -159,7 +159,7 @@ function Totals({ totals: t }: { totals?: MyTotals }) {
     ['Weekly offs and holidays', t && num(t.off), 'away'],
     ['Absent', t && num(t.absent), 'absent'],
     ['A punch is missing', t && num(t.onePunch), 'miss'],
-    ['Came late', t && num(t.late), 'late'],
+    ['Came late', t && num(t.late)],
     ['Hours worked', t && hours(t.workMinutes)],
     ['Overtime', t && hours(t.overtimeMinutes)],
   ]
@@ -187,7 +187,7 @@ function Totals({ totals: t }: { totals?: MyTotals }) {
 function DayDrawer({ day: d, closed, onClose }: { day: MyDay; closed: boolean; onClose: () => void }) {
   const go = useNavigate()
   const s = dayWords(d)
-  const late = facts(d)
+  const early = facts(d)
   const past = d.date <= today()
   const ask = (kind: string) => void go(`/me/requests?new=${kind}&day=${d.date}`)
   const figures: [string, string][] = [
@@ -201,7 +201,7 @@ function DayDrawer({ day: d, closed, onClose }: { day: MyDay; closed: boolean; o
       <div className="stack" style={gap(20)}>
         <div className="row wrap" style={{ gap: 8 }}>
           <Pill tone={s.tone}>{s.text}</Pill>
-          {late && <span className="muted">{late}</span>}
+          {early && <span className="muted">{early}</span>}
           {d.corrected && (
             <Pill tone="brand" icon="pencil-simple">
               Corrected

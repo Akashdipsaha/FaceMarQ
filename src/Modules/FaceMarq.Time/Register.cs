@@ -30,7 +30,7 @@ internal static class Register
                 new("Emp No", r => r.EmpNo, 14), new("Name", r => r.Name, 28), new("Unit", r => r.Unit, 20), new("Department", r => r.Department, 20), new("Shift", r => r.Day.Shift, 9),
                 new("In", r => Clock(date, r.Day.FirstIn), 9), new("Out", r => Clock(date, r.Day.Punches.Count > 1 ? r.Day.LastPunch : null), 12),
                 new("Worked", r => r.Day.WorkMinutes is { } w ? Scope.Hours(w) : null, 9), new("Late (min)", r => r.Day.LateMinutes == 0 ? null : r.Day.LateMinutes, 11), new("Early (min)", r => r.Day.EarlyMinutes == 0 ? null : r.Day.EarlyMinutes, 11),
-                new("Overtime", r => r.Day.OvertimeMinutes == 0 ? null : Scope.Hours(r.Day.OvertimeMinutes), 10), new("Symbol", r => r.Day.AtWork ? "At work" : r.Day.Date == moment.Today && r.Day.Symbol == "A" ? "Not in yet" : r.Day.Symbol, 11),
+                new("Overtime", r => r.Day.OvertimeMinutes == 0 ? null : Scope.Hours(r.Day.OvertimeMinutes), 10), new("Symbol", r => r.Day.AtWork ? "At work" : r.Day.Date == moment.Today && r.Day.Symbol == "A" ? "Not in yet" : Symbols.Shown(r.Day.Symbol), 11),
                 new("Paid days", r => r.Day.Pay, 10), new("Punches", r => string.Join(", ", r.Day.Punches.Select(p => Clock(date, p.At))), 34), new("Corrected", r => r.Day.Corrected ? "Yes" : null, 10),
             ], format, $"Daily register, {date:dddd d MMMM yyyy}");
         }).Needs(Permissions.TimeView);

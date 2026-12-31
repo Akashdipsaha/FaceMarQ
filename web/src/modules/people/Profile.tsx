@@ -4,6 +4,7 @@ import type { PersonDay, PersonDetail, PersonMonth } from '@/api/people'
 import { call, file, url, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
 import { eachDay, firstOf, lastOf, type Month, monthOf, showDay, today, weekday } from '@/lib/dates'
+import { calm } from '@/lib/symbols'
 import { FacePanel } from '@/modules/faces/FacePanel'
 import { Avatar, Button, confirm, DefList, Empty, Icon, IconButton, Menu, MonthStepper, Note, Page, Panel, Pill, Skeleton, Stat, Tabs, type Tone, count } from '@/ui'
 import { StatePill } from './Directory'
@@ -197,9 +198,7 @@ const Loading = ({ back }: { back: { to: string; label: string } }) => (
 
 const symbols: Record<string, [string, Tone]> = {
   P: ['Present', 'ok'],
-  Lt: ['Late', 'late'],
   EE: ['Left early', 'late'],
-  LE: ['Late and left early', 'late'],
   PX: ['One punch only', 'miss'],
   HD: ['Half day', 'half'],
   A: ['Absent', 'absent'],
@@ -213,8 +212,9 @@ const symbols: Record<string, [string, Tone]> = {
 const about = (d: PersonDay): [name: string, tone: Tone, short: string] => {
   if (d.symbol === 'A' && d.date === today()) return ['Not in yet', 'away', '–']
   if (d.symbol === 'PX' && d.atWork) return ['At work', 'ok', 'P']
-  const [name, tone] = symbols[d.symbol] ?? [d.leave ?? 'Leave', 'leave' as Tone]
-  return [d.leave && symbols[d.symbol] ? `${name}, ${d.leave}` : name, tone, d.symbol]
+  const symbol = calm(d.symbol)
+  const [name, tone] = symbols[symbol] ?? [d.leave ?? 'Leave', 'leave' as Tone]
+  return [d.leave && symbols[symbol] ? `${name}, ${d.leave}` : name, tone, symbol]
 }
 const clock = (at: string | null) => at?.slice(11, 16) ?? '–'
 const span = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`)
@@ -292,7 +292,7 @@ function Overview({ detail, onRules }: { detail: PersonDetail; onRules: () => vo
             <Stat label="Paid days" value={data ? count(data.totals.paid) : null} />
             <Stat label="Present" tone="ok" value={data ? count(data.totals.worked) : null} />
             <Stat label="Absent" tone="absent" value={data ? count(data.totals.absent) : null} />
-            <Stat label="Late" tone="late" value={data?.totals.late} detail={data?.lateMinutes ? span(data.lateMinutes) : undefined} />
+            <Stat label="Late" value={data?.totals.late} detail={data?.lateMinutes ? span(data.lateMinutes) : undefined} />
             <Stat label="Leave" tone="leave" value={data ? count(data.totals.leave) : null} />
             <Stat label="On duty" tone="leave" value={data?.totals.duty} />
             <Stat label="One punch" tone="miss" value={data?.totals.single} />

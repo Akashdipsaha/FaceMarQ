@@ -191,14 +191,13 @@ export function FlowFigures({ items }: { items: { label: string; value: number |
 
 /* ----------------------------------------------------- one person's day */
 
-export type Span = { from: number; to: number; kind: 'work' | 'ot' | 'late' | 'early' | 'break' }
+export type Span = { from: number; to: number; kind: 'work' | 'ot' | 'early' | 'break' }
 export type Tick = { at: number; dir?: 'in' | 'out' | null; title?: string; manual?: boolean }
 
 const hatch = (c: string) => `repeating-linear-gradient(135deg, ${c} 0 2px, transparent 2px 5px)`
 const KIND: Record<Span['kind'], { css: CSSProperties; name: string }> = {
   work: { css: { background: 'var(--ok)' }, name: 'At work' },
   ot: { css: { background: 'var(--series-1)' }, name: 'Overtime' },
-  late: { css: { background: hatch('var(--late)') }, name: 'Late' },
   early: { css: { background: hatch('var(--late)') }, name: 'Left early' },
   break: { css: { background: 'color-mix(in srgb, var(--ok) 28%, var(--surface))' }, name: 'Break' },
 }

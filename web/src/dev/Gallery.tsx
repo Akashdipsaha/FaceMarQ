@@ -123,7 +123,7 @@ export function Gallery() {
       <U.Panel><U.Empty icon="user-focus" title="No faces waiting" action={<U.Button kind="tint" icon="camera">Take a photo</U.Button>}>New photos appear here when someone enrols at a terminal or on a phone.</U.Empty></U.Panel>
       <U.Drawer open={drawer} onClose={() => setDrawer(false)} title="Add someone" sub="They can use every terminal of their unit straight away." footer={<><U.Button kind="quiet" onClick={() => setDrawer(false)}>Cancel</U.Button><U.Button kind="primary" onClick={() => (setDrawer(false), U.toast.ok('Asha Verma added', { label: 'Undo', onClick: () => undefined }))}>Add person</U.Button></>}>
         <div className="stack">
-          <U.DayStrip from={300} to={1140} now={852} shift={{ from: 360, to: 840, label: 'A' }} spans={[{ from: 360, to: 372, kind: 'late' }, { from: 372, to: 600, kind: 'work' }, { from: 600, to: 630, kind: 'break' }, { from: 630, to: 840, kind: 'work' }, { from: 840, to: 960, kind: 'ot' }]} punches={[{ at: 372, dir: 'in' }, { at: 600, dir: 'out' }, { at: 630, dir: 'in' }, { at: 960, dir: 'out', manual: true }]} />
+          <U.DayStrip from={300} to={1140} now={852} shift={{ from: 360, to: 840, label: 'A' }} spans={[{ from: 372, to: 600, kind: 'work' }, { from: 600, to: 630, kind: 'break' }, { from: 630, to: 840, kind: 'work' }, { from: 840, to: 960, kind: 'ot' }]} punches={[{ at: 372, dir: 'in' }, { at: 600, dir: 'out' }, { at: 630, dir: 'in' }, { at: 960, dir: 'out', manual: true }]} />
           <U.DefList rows={[['Unit', 'North Mill'], ['Department', 'Spinning'], ['Shift', 'A, 06:00 to 14:00'], ['Card', '']]} />
         </div>
       </U.Drawer>

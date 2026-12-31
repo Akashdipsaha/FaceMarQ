@@ -3,7 +3,10 @@ import type { Counted, SettingRow, SettingsSaved } from '@/api/setup'
 import { call, fieldError, useApi, useSend } from '@/app/api'
 import { showDay, today } from '@/lib/dates'
 import { Button, DateField, Dialog, IconButton, Note, NumberField, Page, Panel, SelectField, Skeleton, Switch, Tabs, TextArea, TextField, count, useUnsaved } from '@/ui'
+import { SqlServer } from '../bridge/Connection.tsx'
 import { many, useAddress } from './parts.tsx'
+
+const SQL = 'SQL Server'
 
 /** Names for the choices the server knows only by key. */
 const OPTIONS: Record<string, string> = { ByHoursMode: 'Fits how the hours are counted', AfterShift: 'Time after the shift', BeforeAndAfter: 'Time before and after the shift' }
@@ -15,17 +18,19 @@ const same = (a: unknown, b: unknown) => (a ?? '') === (b ?? '')
 export default function Settings() {
   const a = useAddress()
   const { data, error } = useApi<SettingRow[]>('setup/settings')
-  const groups = useMemo(() => [...new Set(data?.map((s) => s.group))], [data])
+  const groups = useMemo(() => data ? [...new Set(data.map((s) => s.group)), SQL] : [], [data])
   const group = groups.find((g) => g === a.get('group')) ?? groups[0]
   const [edits, setEdits] = useState<Record<string, unknown>>({})
   const [again, setAgain] = useState(false)
   const [mail, setMail] = useState(false)
+  const [typed, setTyped] = useState(false)
   // a value typed back to what is stored is no change
   const changed = Object.keys(edits).filter((k) => {
     const s = data?.find((x) => x.key === k)
     return s && (s.type === 'Secret' ? edits[k] === null || edits[k] !== '' : !same(edits[k] === null ? s.default : edits[k], s.value))
   })
-  useUnsaved(changed.length > 0)
+  // the connection has a form and a button of its own, which another tab takes away
+  useUnsaved(changed.length > 0 || typed, typed ? 'group' : 'tab')
   const save = useSend(() => call<SettingsSaved>('PUT', 'setup/settings', { values: Object.fromEntries(changed.map((k) => [k, edits[k] === undefined ? null : edits[k]])) }), {
     areas: ['setup', 'auth/state'],
     done: (r) => (r.needsRestart ? 'Saved. The time zone counts after the server was restarted.' : `${many(r.changed, 'setting')} saved`),
@@ -47,7 +52,7 @@ export default function Settings() {
       ) : (
         <>
           {data ? <Tabs label="Settings" value={group!} onChange={(g) => a.set({ group: g === groups[0] ? null : g })} tabs={groups.map((g) => ({ value: g, label: g, count: data.filter((s) => s.group === g && s.changed).length || undefined }))} /> : <Skeleton h={44} r={10} />}
-          <Panel
+          {group === SQL ? <SqlServer onTyped={setTyped} /> : <Panel
             flush
             title={group ?? 'Settings'}
             sub={group === 'Working time' ? 'Shifts, days off and late rules of a person are set elsewhere: under Time, Shifts, and with each person' : undefined}
@@ -70,9 +75,9 @@ export default function Settings() {
                     <Skeleton h={40} r={8} />
                   </div>
                 ))}
-          </Panel>
+          </Panel>}
           <div className="st-save" data-on={changed.length > 0} aria-live="polite">
-            <span>{failed ? `Please check "${data!.find((s) => s.key === failed)!.label}"` : `${many(Math.max(1, changed.length), 'change')} not saved`}</span>
+            <span>{failed ? `Please check "${data!.find((s) => s.key === failed)!.label}"` : `${many(Math.max(1, changed.length), 'change')} ${group === SQL ? 'on another tab ' : ''}not saved`}</span>
             <Button onClick={() => (setEdits({}), save.reset())}>Undo</Button>
             <Button kind="primary" busy={save.isPending} onClick={() => save.mutate()}>
               Save

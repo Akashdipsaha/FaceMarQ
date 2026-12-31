@@ -26,9 +26,16 @@ public sealed class Rights(Db db, Me me, Clock clock)
     /// <summary>Locks the administrators, so that two people cannot remove the last two at the same moment.</summary>
     public async Task KeepAnAdministrator()
     {
-        if (!await db.Users.AnyAsync(u => u.Role!.IsAdmin && !u.Disabled && u.PasswordHash != null && !(u.ValidUntil < clock.Today)))
-            throw new Problem("At least one administrator must be able to sign in. Give somebody else that role first.", "roleId", 409);
+        if (!await db.Users.AnyAsync(u => u.Role!.IsAdmin && !u.Disabled && u.PasswordHash != null && u.ValidUntil == null))
+            throw new Problem("At least one administrator must always be able to sign in, without a \"Valid until\" date. Give somebody else that role first.", "roleId", 409);
     }
 
-    public static Task Queue(Db db) => db.Database.ExecuteSqlAsync($"select pg_advisory_xact_lock(7003)");
+    /// <summary>One change of accounts after the other. While this one waited, the user may have stopped being an administrator.</summary>
+    public async Task Queue()
+    {
+        await db.Database.ExecuteSqlAsync($"select pg_advisory_xact_lock(7003)");
+        var today = clock.Today;
+        if (me.IsAdmin && !await db.Users.AnyAsync(u => u.Id == me.UserId && u.Role!.IsAdmin && !u.Disabled && (u.ValidUntil == null || u.ValidUntil >= today)))
+            throw new Problem("You are no longer an administrator. Sign in again.", status: 403);
+    }
 }

@@ -148,10 +148,10 @@ public static class SymbolSets
         // today is not over: nobody is absent yet, and somebody with one punch may still be at work
         if (f.Date == today && f.Symbol == "A") return null;
         if (set == Paid) return f.AtWork && f.Code == DayCode.OnePunch ? null : f.Pay switch { 0 => "0", 1 => "1", var p => p.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) };
-        var symbol = f.AtWork && f.Symbol == "PX" ? "P" : f.Symbol;
+        var symbol = f.AtWork && f.Symbol == "PX" ? "P" : FaceMarq.Core.Attendance.Symbols.Shown(f.Symbol);
         if (set != Plain) return symbol;
         var (main, rest) = symbol.Split('-', 2) is [var a, var b] ? (a, "-" + b) : (symbol, "");
-        return (main is "Lt" or "EE" or "LE" or "WOP" or "HOP" ? "P" : main) + rest;
+        return (main is "EE" or "WOP" or "HOP" ? "P" : main) + rest;
     }
 
     private static readonly (string Symbol, string Name)[] Names =
@@ -164,12 +164,12 @@ public static class SymbolSets
     {
         Paid => [("1", "Paid day"), ("0.5", "Half a day paid"), ("0", "Not paid")],
         Plain => Names.Where(n => n.Symbol is not ("Lt" or "EE" or "LE" or "WOP" or "HOP")),
-        _ => Names,
+        _ => Names.Where(n => n.Symbol is not ("Lt" or "LE")),
     };
 
     /// <summary>Colour group of a symbol, the same everywhere in FaceMarQ.</summary>
     public static string Tone(string? symbol) => symbol switch
     {
-        null or "" => "", "P" or "WOP" or "HOP" or "1" => "ok", "Lt" or "EE" or "LE" => "late", "PX" => "miss", "HD" or "0.5" => "half", "A" or "0" => "absent", "WO" => "away", "HO" => "holiday", _ => "leave",
+        null or "" => "", "P" or "Lt" or "WOP" or "HOP" or "1" => "ok", "EE" or "LE" => "late", "PX" => "miss", "HD" or "0.5" => "half", "A" or "0" => "absent", "WO" => "away", "HO" => "holiday", _ => "leave",
     };
 }
