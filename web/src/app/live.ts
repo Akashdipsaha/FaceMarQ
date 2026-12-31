@@ -4,6 +4,8 @@ type Handler = (data: any) => void
 const handlers = new Map<string, Set<Handler>>()
 let source: EventSource | null = null
 
+/** Nothing to do before a page wants to know something. */
+export const openLive = () => void (handlers.size && open())
 function open() {
   if (source) return
   source = new EventSource('/api/live')

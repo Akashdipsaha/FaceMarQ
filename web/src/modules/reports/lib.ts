@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { ReportCell, ReportGallery, ReportInfo } from '@/api/reports'
-import { ApiError, useApi, useChoices } from '@/app/api'
+import { ApiError, useApi } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { type Day, addDays, addMonths, daysBetween, firstOf, lastOf, monthOf, today, weekStart } from '@/lib/dates'
 import { type Choice, type Tone, count, hhmm, toast } from '@/ui'
 import './reports.css'
@@ -58,7 +59,7 @@ export function useAddress() {
 
 /** Units in the order of the tree, indented. */
 export function useUnits(): Choice<number>[] {
-  const units = useChoices()?.units
+  const units = useListChoices()?.units
   return useMemo(() => {
     if (!units) return []
     const ids = new Set(units.map((u) => u.id))

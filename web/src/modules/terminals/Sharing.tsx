@@ -50,7 +50,7 @@ export default function Sharing() {
                     label={`Remove ${g.name}`}
                     size="sm"
                     onClick={async () => {
-                      if (await confirm({ title: `Remove the group ${g.name}?`, body: 'People stay on the terminals of their own unit. They are taken off the others; if that is many people, FaceMarq asks first on each terminal.', action: 'Remove group', danger: true })) remove.mutate(g.id)
+                      if (await confirm({ title: `Remove the group ${g.name}?`, body: 'People stay on the terminals of their own unit. They are taken off the others; if that is many people, FaceMarQ asks first on each terminal.', action: 'Remove group', danger: true })) remove.mutate(g.id)
                     }}
                   />
                 </>

@@ -49,7 +49,7 @@ function Signed() {
     return (
       <div className="fill-window">
         {error ? (
-          <Empty icon="cloud-slash" title="FaceMarq cannot be reached" action={<Button onClick={() => void refetch()}>Try again</Button>}>
+          <Empty icon="cloud-slash" title="FaceMarQ cannot be reached" action={<Button onClick={() => void refetch()}>Try again</Button>}>
             {error.message}
           </Empty>
         ) : (
@@ -107,7 +107,7 @@ function Pages() {
 }
 
 const Nothing = ({ title, children }: { title: string; children: string }) => (
-  <Page title="FaceMarq">
+  <Page title="FaceMarQ">
     <Empty icon="map-trifold" title={title} action={<Button to="/">To the start page</Button>}>
       {children}
     </Empty>

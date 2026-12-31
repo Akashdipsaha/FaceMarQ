@@ -1,8 +1,10 @@
+import { useFocusKey } from '@/app/focus-store'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Group, IssueKind } from '@/api/today'
-import { type ApiError, call, queries, url, useChoices } from '@/app/api'
+import { type ApiError, call, queries, url } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { nowMinutes, showDay, today } from '@/lib/dates'
 import { Combobox, type IconName, type Tone, count } from '@/ui'
 import './today.css'
@@ -71,7 +73,7 @@ export function useAddress() {
 
 export function UnitFilter() {
   const a = useAddress()
-  const lists = useChoices()
+  const lists = useListChoices()
   const options = useMemo(() => {
     const units = lists?.units ?? []
     const ids = new Set(units.map((u) => u.id))
@@ -116,8 +118,9 @@ export const reload = (...blocks: string[]) => void queries.invalidateQueries({ 
 
 export function usePages<R>(path: string | null, params: Parameters<typeof url>[1], size = 100) {
   const address = path == null ? '' : url(path, { ...params, take: size })
+  const focus = useFocusKey('today')
   const q = useInfiniteQuery<{ rows: R[]; total: number }, ApiError>({
-    queryKey: ['today', 'pages', address],
+    queryKey: ['today', 'pages', address, focus],
     queryFn: ({ pageParam }) => call('GET', `${address}&skip=${pageParam as number}`),
     initialPageParam: 0,
     getNextPageParam: (last, all) => {

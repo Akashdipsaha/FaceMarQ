@@ -167,7 +167,7 @@ public static class SymbolSets
         _ => Names,
     };
 
-    /// <summary>Colour group of a symbol, the same everywhere in FaceMarq.</summary>
+    /// <summary>Colour group of a symbol, the same everywhere in FaceMarQ.</summary>
     public static string Tone(string? symbol) => symbol switch
     {
         null or "" => "", "P" or "WOP" or "HOP" or "1" => "ok", "Lt" or "EE" or "LE" => "late", "PX" => "miss", "HD" or "0.5" => "half", "A" or "0" => "absent", "WO" => "away", "HO" => "holiday", _ => "leave",

@@ -173,7 +173,7 @@ function Issues() {
                 ),
               },
               { key: 'where', head: 'Terminal', phone: 'hide', cell: (r) => <span className="time-two-lines"><span>{r.terminal ?? 'Phone'}</span><span className="sm faint">{r.unit}</span></span> },
-              state !== 'Open' && { key: 'by', head: 'Decided by', cell: (r) => <span className="time-two-lines"><span>{r.handledBy ?? 'FaceMarq'}</span><span className="sm faint">{r.note}</span></span> },
+              state !== 'Open' && { key: 'by', head: 'Decided by', cell: (r) => <span className="time-two-lines"><span>{r.handledBy ?? 'FaceMarQ'}</span><span className="sm faint">{r.note}</span></span> },
               may &&
                 state !== 'Accepted' && {
                   key: 'do',

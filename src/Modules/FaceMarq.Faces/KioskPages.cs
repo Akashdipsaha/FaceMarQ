@@ -89,7 +89,7 @@ internal static class KioskPages
     {
         var t = door.Terminal;
         var (salt, hash) = KioskDoor.ServiceCheck(t);
-        return new KioskState(t.Name, t.Unit!.Name, settings.Text("company.name"), t.Mode, clock.Utc, clock.Zone.Id, (float)settings.Decimal("faces.match"), Matching.Margin, settings.YesNo("faces.live"), Version(await People(door, clock)), salt, hash);
+        return new KioskState(t.Name, t.Unit!.Name, await Company.Name(db, settings), t.Mode, clock.Utc, clock.Zone.Id, (float)settings.Decimal("faces.match"), Matching.Margin, settings.YesNo("faces.live"), Version(await People(door, clock)), salt, hash);
     }
 
     private static async Task<IReadOnlyList<KioskPerson>> People(KioskDoor door, Clock clock)

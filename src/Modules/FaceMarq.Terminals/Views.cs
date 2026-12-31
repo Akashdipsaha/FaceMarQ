@@ -56,7 +56,7 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
     public async Task<Terminal> OwnDevice(int id)
     {
         var t = await Own(id);
-        return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarq terminals keep themselves up to date. There is nothing to send.") : t;
+        return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarQ terminals keep themselves up to date. There is nothing to send.") : t;
     }
 
     public LinkInfo Link() => new(options.Enabled, options.Port, options.UdpPort, options.Key is not null, options.Address is { Length: > 0 } a ? [new ServerAddress(a, "")] : [.. Network.Own().Select(n => new ServerAddress(n.Address, n.Card))]);

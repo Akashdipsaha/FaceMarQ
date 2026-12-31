@@ -88,7 +88,7 @@ function Actions({ d }: { d: TerminalDetail }) {
   const job = useJob(t.id, () => setReading(false))
   const fetchFaces = async () => {
     const missing = d.facesToFetch
-    if (missing === 0 && !(await confirm({ title: 'Fetch all faces again?', body: 'Every face on this terminal is already stored in FaceMarq. Fetching them again replaces the stored ones.', action: 'Fetch all again' }))) return
+    if (missing === 0 && !(await confirm({ title: 'Fetch all faces again?', body: 'Every face on this terminal is already stored in FaceMarQ. Fetching them again replaces the stored ones.', action: 'Fetch all again' }))) return
     job.mutate({ kind: 'FetchFace', all: missing === 0 })
   }
   return (
@@ -119,7 +119,7 @@ function Actions({ d }: { d: TerminalDetail }) {
         open={reading}
         onClose={() => setReading(false)}
         title="Read punches again"
-        sub="For punches that are on the terminal but not in FaceMarq. Punches that are already here are not counted twice."
+        sub="For punches that are on the terminal but not in FaceMarQ. Punches that are already here are not counted twice."
         onSubmit={() => job.mutate({ kind: 'ReadPunches', from: `${range.from}T00:00:00`, to: `${range.to}T23:59:59` })}
         footer={
           <>
@@ -154,7 +154,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
   const removal = d.removals && (
     <Note tone="late">
       <b>{plural(d.removals.people, 'person', 'people')} should not be on this terminal</b>: {d.removals.names.join(', ')}
-      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'The terminal is new here, so' : 'Because they are many,'} FaceMarq asks before it removes them.
+      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'The terminal is new here, so' : 'Because they are many,'} FaceMarQ asks before it removes them.
       {send && (
         <span className="row wrap tm-answers">
           <Button size="sm" disabled={at.text('place') === 'Extra'} onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
@@ -165,7 +165,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
             kind="danger"
             busy={removals.isPending}
             onClick={async () => {
-              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarq with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate()
+              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarQ with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate()
             }}
           >
             Remove
@@ -279,7 +279,7 @@ function People({ d }: { d: TerminalDetail }) {
   const change = t.own && t.state !== 'Retired' && t.family !== 'Kiosk' && can('terminals.send')
   const ids = [...picked].map(Number)
   const askRemove = async (list: number[], name?: string) => {
-    if (await confirm({ title: `Remove ${name ?? people(list.length)} from ${t.name}?`, body: 'They can no longer punch here. They stay in FaceMarq with all their punches, and are not sent here again by themselves.', action: `Remove ${list.length === 1 ? 'person' : people(list.length)}`, danger: true })) remove.mutate(list)
+    if (await confirm({ title: `Remove ${name ?? people(list.length)} from ${t.name}?`, body: 'They can no longer punch here. They stay in FaceMarQ with all their punches, and are not sent here again by themselves.', action: `Remove ${list.length === 1 ? 'person' : people(list.length)}`, danger: true })) remove.mutate(list)
   }
   const counts = list.data?.counts ?? {}
   const all = Object.values(counts).reduce((a, b) => a + b, 0)
@@ -312,7 +312,7 @@ function People({ d }: { d: TerminalDetail }) {
             stale={list.isPlaceholderData}
             selected={change ? picked : undefined}
             onSelect={change ? setPicked : undefined}
-            empty={<Empty icon="users-three" title={q || place ? 'Nobody matches' : 'Nobody is on this terminal yet'}>{!q && !place && t.family !== 'Kiosk' && 'After the first contact FaceMarq sends everyone of its unit by itself.'}</Empty>}
+            empty={<Empty icon="users-three" title={q || place ? 'Nobody matches' : 'Nobody is on this terminal yet'}>{!q && !place && t.family !== 'Kiosk' && 'After the first contact FaceMarQ sends everyone of its unit by itself.'}</Empty>}
             columns={[
               { key: 'name', head: 'Name', phone: 'title', cell: (p) => <Person name={p.name} sub={p.empNo} src={file(p.photoId)} /> },
               { key: 'unit', head: 'Unit', cell: (p) => <span className="tm-two"><span>{p.unit}</span>{p.department && <small>{p.department}</small>}</span> },
@@ -329,7 +329,7 @@ function People({ d }: { d: TerminalDetail }) {
                 key: 'face', head: 'Face', width: '24%',
                 cell: (p) => (
                   <span className="tm-two tm-wrap">
-                    <span>{p.problem ?? (p.hasFace ? (p.faceReady || t.family === 'Kiosk' ? 'Here and stored' : 'Here, not stored in FaceMarq') : p.faceReady ? 'Stored, not here' : 'None yet')}</span>
+                    <span>{p.problem ?? (p.hasFace ? (p.faceReady || t.family === 'Kiosk' ? 'Here and stored' : 'Here, not stored in FaceMarQ') : p.faceReady ? 'Stored, not here' : 'None yet')}</span>
                     {p.byHand && <small>Sent by hand</small>}
                   </span>
                 ),

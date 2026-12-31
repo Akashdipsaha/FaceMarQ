@@ -61,7 +61,7 @@ public sealed class Reach
         foreach (var t in templates) faces[(t.EmployeeId, t.Family)] = (t.CreatedAt, t.TerminalId);
         // JSON terminals learn a face from an ordinary picture
         foreach (var p in await Pictures(db.Employees, db).ToListAsync()) faces.TryAdd((p.EmployeeId, TerminalFamily.Vf), (p.At, null));
-        // FaceMarq's own terminals compare with the faces stored here
+        // FaceMarQ's own terminals compare with the faces stored here
         foreach (var id in await db.Faces.AsNoTracking().Select(f => f.EmployeeId).Distinct().ToListAsync()) faces[(id, TerminalFamily.Kiosk)] = (DateTimeOffset.MinValue, null);
         var consents = await db.Consents.AsNoTracking().Select(c => new { c.EmployeeId, Given = c.WithdrawnAt == null }).ToListAsync();
         return new Reach

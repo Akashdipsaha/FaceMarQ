@@ -31,7 +31,7 @@ export function FacePanel({ employeeId: id }: { employeeId: number }) {
     <div className="split">
       <Panel
         title="Stored face"
-        sub="Used by FaceMarq kiosks to recognise this person."
+        sub="Used by FaceMarQ kiosks to recognise this person."
         actions={manage && p.active && p.faces.length > 0 && <Button icon="camera" onClick={() => setEnrol(true)}>Take new pictures</Button>}
       >
         {p.faces.length === 0 ? (

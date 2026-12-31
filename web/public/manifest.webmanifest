@@ -1,6 +1,6 @@
 {
-  "name": "FaceMarq",
-  "short_name": "FaceMarq",
+  "name": "FaceMarQ",
+  "short_name": "FaceMarQ",
   "description": "Face attendance for every unit, every shift.",
   "start_url": "/",
   "display": "standalone",

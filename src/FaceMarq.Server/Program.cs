@@ -27,7 +27,7 @@ if (command == "types")
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory });
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables("FACEMARQ_").AddCommandLine(args);
-builder.Host.UseWindowsService(o => o.ServiceName = "FaceMarq");
+builder.Host.UseWindowsService(o => o.ServiceName = "FaceMarQ");
 builder.WebHost.ConfigureKestrel(k => { k.AddServerHeader = false; k.Limits.MaxRequestBodySize = 20 * 1024 * 1024; });
 Vault.Open(Path.Combine(Files.Folder(builder.Configuration), "facemarq.key"));
 

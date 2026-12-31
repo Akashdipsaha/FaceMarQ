@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FaceMarq.Server;
 
-/// <summary>A made-up textile company with ten weeks of attendance, for trying FaceMarq out. Nobody in it exists.</summary>
+/// <summary>A made-up textile company with ten weeks of attendance, for trying FaceMarQ out. Nobody in it exists.</summary>
 public static class Demo
 {
     private static readonly string[] First = ["Asha", "Biren", "Chandan", "Dipa", "Elias", "Farida", "Gopal", "Hema", "Imran", "Jyoti", "Kiran", "Lata", "Mohan", "Nila", "Omar", "Priya", "Rafiq", "Sunita", "Tarun", "Uma", "Vikram", "Wahida", "Yusuf", "Zoya", "Anil", "Bina", "Debu", "Esha", "Ganesh", "Ira"];

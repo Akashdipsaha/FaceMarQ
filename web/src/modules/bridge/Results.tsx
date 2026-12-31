@@ -27,7 +27,7 @@ export function Results({ result: r }: { result: CopyResult }) {
             <Stat label="Updated" value={sum('changed')} />
             <Stat label="Left out" value={sum('left')} detail="explained below" />
             <Stat label="To decide" value={decide.length} detail={decide.length ? 'look at these first' : 'nothing to do'} tone={decide.length ? 'late' : 'ok'} />
-            {r.agreement && <Stat label="Same result" value={percent(r.agreement)} detail="FaceMarq compared with the old system" />}
+            {r.agreement && <Stat label="Same result" value={percent(r.agreement)} detail="FaceMarQ compared with the old system" />}
           </div>
           <div style={{ paddingInline: 'var(--s-3)' }}>
             <Tabs<View>
@@ -69,7 +69,7 @@ export function Results({ result: r }: { result: CopyResult }) {
 const percent = (a: Agreement) => (a.days === 0 ? '–' : `${(Math.floor((a.same / a.days) * 1000) / 10).toFixed(1)}%`)
 
 function Notes({ notes }: { notes: ImportNote[] }) {
-  if (notes.length === 0) return <Empty icon="check-circle" title="Nothing to look at">Everything in the old system fitted into FaceMarq.</Empty>
+  if (notes.length === 0) return <Empty icon="check-circle" title="Nothing to look at">Everything in the old system fitted into FaceMarQ.</Empty>
   return (
     <div>
       {notes.map((n) => (
@@ -115,7 +115,7 @@ function Months({ months }: { months: MonthCheck[] }) {
   const pair = (pick: (s: MonthSums) => number, show: (n: number) => string = count) => (m: MonthCheck) => {
     const [a, b] = [pick(m.old), pick(m.here)]
     return (
-      <span title={a === b ? undefined : `The old system ${show(a)}, FaceMarq ${show(b)}`}>
+      <span title={a === b ? undefined : `The old system ${show(a)}, FaceMarQ ${show(b)}`}>
         {show(b)}
         {a !== b && <span className="faint"> ({b > a ? '+' : '−'}{show(Math.abs(b - a))})</span>}
       </span>
@@ -151,7 +151,7 @@ function Compared({ a }: { a: Agreement }) {
   return (
     <>
       <p className="sm" style={{ padding: 'var(--s-3) 18px', margin: 0, color: 'var(--ink-2)', maxWidth: '90ch' }}>
-        FaceMarq worked out {count(a.days)} days of {count(a.people)} people from {showDay(a.from)} to {showDay(a.to)} again from their punches. {count(a.same)} came out exactly as in the old system, to the minute. This was only a check: the closed days stay as the old system had them.
+        FaceMarQ worked out {count(a.days)} days of {count(a.people)} people from {showDay(a.from)} to {showDay(a.to)} again from their punches. {count(a.same)} came out exactly as in the old system, to the minute. This was only a check: the closed days stay as the old system had them.
       </p>
       <Table
         rows={a.differences}

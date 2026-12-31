@@ -93,7 +93,7 @@ const block = (start: string) => {
 const light = block(':root {')
 const dark = block(":root[data-theme='dark'] {")
 
-const title = plain(heads.find((h) => h.depth === 1)?.html ?? 'FaceMarq guide')
+const title = plain(heads.find((h) => h.depth === 1)?.html ?? 'FaceMarQ guide')
 const toc = heads.filter((h) => h.depth === 2).map((h) => `<li><a href="#${h.id}">${h.html}</a></li>`).join('\n')
 const mark = read('design/logo.svg').replace(/<\?xml[^>]*\?>/, '').replace('<svg', '<svg class="mark" aria-hidden="true"').trim()
 
@@ -182,7 +182,7 @@ hr { margin: 32px 0; border: 0; border-top: 1px solid var(--line); }
 <body>
 <div class="sheet">
 <nav aria-label="Contents">
-<div class="brand">${mark}<span>FaceMarq</span></div>
+<div class="brand">${mark}<span>FaceMarQ</span></div>
 <ol>
 ${toc}
 </ol>

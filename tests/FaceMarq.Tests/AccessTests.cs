@@ -3,9 +3,11 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using FaceMarq.Core.Access;
 using FaceMarq.Data;
 using FaceMarq.Platform;
 using FaceMarq.Terminals.Link;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,7 +22,8 @@ public sealed class AccessTests(TestServer server) : IClassFixture<TestServer>
     private Task<HttpResponseMessage> TrySignIn(HttpClient http, string name, string password) => http.PostAsJsonAsync("/api/auth/sign-in", new { name, password });
 
     /// <summary>A new user with a role made of these permissions, signed in, for these units.</summary>
-    private async Task<HttpClient> As(string[] permissions, params int[] units)
+    private Task<HttpClient> As(string[] permissions, params int[] units) => As(new CookieContainer(), permissions, units);
+    private async Task<HttpClient> As(CookieContainer jar, string[] permissions, int[] units)
     {
         var name = $"u{Guid.NewGuid():N}";
         await server.InDb(async (db, _) =>
@@ -28,7 +31,7 @@ public sealed class AccessTests(TestServer server) : IClassFixture<TestServer>
             db.Users.Add(new User { Name = name, DisplayName = name, PasswordHash = Hash, Role = new Role { Name = name, Permissions = permissions }, Units = [.. units.Select(u => new UserUnit { UnitId = u })] });
             return await db.SaveChangesAsync();
         });
-        var http = server.CreateClient(new() { HandleCookies = true, AllowAutoRedirect = false });
+        var http = server.CreateDefaultClient(new CookieContainerHandler(jar));
         (await TrySignIn(http, name, Password)).EnsureSuccessStatusCode();
         return http;
     }
@@ -59,6 +62,47 @@ public sealed class AccessTests(TestServer server) : IClassFixture<TestServer>
         Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (locked.StatusCode, unknown.StatusCode));
         Assert.Equal(await Message(unknown), await Message(locked));
     }
+
+    [Fact]
+    public async Task A_chosen_unit_narrows_lists_but_never_forms_or_rights()
+    {
+        var (mine, below, other) = await server.InDb(async (db, _) =>
+        {
+            var type = (await db.UnitTypes.FirstAsync()).Id;
+            Unit New(Unit? parent = null) { var c = Guid.NewGuid().ToString("N")[..12]; return new() { Code = c, Name = $"Unit {c}", TypeId = type, Parent = parent }; }
+            var top = New(); var sub = New(top); var far = New();
+            db.Units.AddRange(top, sub, far);
+            foreach (var u in new[] { top, sub, far }) db.Employees.Add(new Employee { EmpNo = u.Code, Name = "Focus Person", Unit = u, State = EmployeeState.Active });
+            await db.SaveChangesAsync();
+            return (top, sub, far);
+        });
+        var jar = new CookieContainer();
+        Task<string> Read(HttpClient http, string path, int focus)
+        {
+            jar.Add(new Cookie(Focus.Cookie, $"{focus}", "/", http.BaseAddress!.Host));
+            return http.GetStringAsync(path);
+        }
+        var all = await As(jar, [Permissions.PeopleView], [mine.Id, below.Id, other.Id]);
+        const string list = "/api/people?size=200&q=Focus";
+        var text = await Read(all, list, mine.Id);
+        Assert.Contains(mine.Code, text); Assert.Contains(below.Code, text); Assert.DoesNotContain(other.Code, text);
+        Assert.Contains(other.Code, await Read(all, list, 0));
+        // forms still know every unit
+        Assert.Contains(other.Code, await Read(all, "/api/choices", mine.Id));
+        // somebody else's unit opens nothing, and is not a way around one's own
+        jar = new CookieContainer();
+        var few = await As(jar, [Permissions.PeopleView], [below.Id]);
+        text = await Read(few, list, other.Id);
+        Assert.DoesNotContain(other.Code, text); Assert.Contains(below.Code, text);
+        Assert.DoesNotContain(mine.Code, await Read(few, list, mine.Id));
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/today/day", true), InlineData("GET", "/api/people", true), InlineData("GET", "/api/time/muster/export", true), InlineData("GET", "/api/reports/run/late/file", true), InlineData("GET", "/api/requests", true)]
+    [InlineData("GET", "/api/reports/payroll/month", true), InlineData("POST", "/api/reports/payroll/export", true), InlineData("GET", "/api/terminals", true), InlineData("GET", "/api/live", true)]
+    [InlineData("GET", "/api/people/12", false), InlineData("GET", "/api/setup/users", false), InlineData("GET", "/api/sharing", false), InlineData("GET", "/api/time/holidays", false), InlineData("GET", "/api/choices", false)]
+    [InlineData("GET", "/api/terminals/3/people", false), InlineData("GET", "/api/bridge/state", false), InlineData("POST", "/api/people", false), InlineData("GET", "/api/reports/schedules", false), InlineData("GET", "/api/me/month", false)]
+    public void Only_lists_follow_the_chosen_unit(string method, string path, bool narrowed) => Assert.Equal(narrowed, Focus.Counts(method, path));
 
     [Fact]
     public async Task A_right_password_forgets_the_wrong_ones()
@@ -202,8 +246,17 @@ public sealed class FirstAccountTests(TestServer server) : IClassFixture<TestSer
         Assert.False(await NeedsCode("127.0.0.1:5080"));
         // a proxy on this computer, or a website whose name points to it
         Assert.True(await NeedsCode("attendance.example.com"));
-        var r = await http.SendAsync(new(HttpMethod.Post, "/api/auth/setup") { Headers = { Host = "attendance.example.com" }, Content = JsonContent.Create(new { company = "Test", displayName = "Someone", name = "someone", password = "a long test sentence", code = "123456" }) });
+        var r = await http.SendAsync(new(HttpMethod.Post, "/api/auth/setup") { Headers = { Host = "attendance.example.com" }, Content = JsonContent.Create(new { displayName = "Someone", name = "someone", password = "a long test sentence", code = "123456" }) });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.False(await server.InDb((db, _) => db.Users.AnyAsync()));
+        // nobody is asked for a company: the top units give the name until one is entered
+        await server.InDb(async (db, _) =>
+        {
+            var type = (await db.UnitTypes.FirstAsync()).Id;
+            var top = new Unit { Code = "B", Name = "Beta Mills", TypeId = type };
+            db.Units.AddRange(top, new Unit { Code = "A", Name = "Alpha Mills", TypeId = type }, new Unit { Code = "C", Name = "Below", TypeId = type, Parent = top });
+            return await db.SaveChangesAsync();
+        });
+        Assert.Equal("Alpha Mills, Beta Mills", (await http.GetFromJsonAsync<JsonElement>("/api/auth/state")).GetProperty("company").GetString());
     }
 }

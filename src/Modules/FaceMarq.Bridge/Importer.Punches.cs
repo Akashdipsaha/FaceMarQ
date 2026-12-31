@@ -44,7 +44,7 @@ internal sealed partial class Importer
         await Actions(null);
     }
 
-    /// <summary>Puts punches into the table in one go. Those that are known already keep what was done to them in FaceMarq.</summary>
+    /// <summary>Puts punches into the table in one go. Those that are known already keep what was done to them in FaceMarQ.</summary>
     /// <param name="faults">Gets all punches and returns the minutes to add, by position.</param>
     public async Task<List<StoredPunch>> Store(IAsyncEnumerable<OldPunch> punches, Func<List<ClockMark>, Dictionary<int, int>> faults, bool fixClock)
     {
@@ -188,7 +188,7 @@ internal sealed partial class Importer
         }
     }
 
-    /// <summary>Photos of the last weeks. Older ones would be deleted by FaceMarq soon anyway.</summary>
+    /// <summary>Photos of the last weeks. Older ones would be deleted by FaceMarQ soon anyway.</summary>
     public async Task Photos()
     {
         var keep = settings.Int("faces.keepPhotos");

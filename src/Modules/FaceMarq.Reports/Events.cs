@@ -20,7 +20,7 @@ internal sealed class PunchReport : Report<PunchReport.Row>
         new("delay", "Arrived after", ReportCell.Minutes, x => x.Delay > 2 ? x.Delay : null, 100) { On = false, Help = "Minutes between the punch and its arrival here, for example after a network fault" }, new("note", "Note", ReportCell.Text, x => x.Note, 220) { On = false },
     ];
 
-    public static string SourceName(PunchSource s) => s switch { PunchSource.Terminal => "Terminal", PunchSource.Kiosk => "FaceMarq terminal", PunchSource.Phone => "Phone", PunchSource.Manual => "By hand", _ => "Import" };
+    public static string SourceName(PunchSource s) => s switch { PunchSource.Terminal => "Terminal", PunchSource.Kiosk => "FaceMarQ terminal", PunchSource.Phone => "Phone", PunchSource.Manual => "By hand", _ => "Import" };
 
     protected override async Task<Found<Row>> Find(Desk desk, Choices c)
     {
@@ -90,7 +90,7 @@ internal sealed class CorrectionReport : Report<CorrectionReport.Row>
         q = c.Show switch { "added" => q.Where(x => x.Action == CorrectionAction.Added), "moved" => q.Where(x => x.Action == CorrectionAction.Moved), "removed" => q.Where(x => x.Action == CorrectionAction.Removed), _ => q };
         var list = await q.OrderBy(x => x.Date).ThenBy(x => x.Id).Select(x => new { x.EmployeeId, x.Date, x.Action, x.OldAt, x.NewAt, x.Reason, By = x.CreatedBy!.DisplayName, x.CreatedAt, x.RequestId }).ToListAsync();
         var people = await desk.People(list.Select(x => x.EmployeeId));
-        var rows = list.ConvertAll(x => new Row(people[x.EmployeeId], desk.UnitName(people[x.EmployeeId].UnitId), x.Date, x.Action, x.OldAt, x.NewAt, x.Reason, x.By ?? "FaceMarq", desk.Clock.ToLocal(x.CreatedAt), x.RequestId != null));
+        var rows = list.ConvertAll(x => new Row(people[x.EmployeeId], desk.UnitName(people[x.EmployeeId].UnitId), x.Date, x.Action, x.OldAt, x.NewAt, x.Reason, x.By ?? "FaceMarQ", desk.Clock.ToLocal(x.CreatedAt), x.RequestId != null));
         return new Found<Row>(rows)
         {
             Figures = [new("Corrections", rows.Count, ReportCell.Number, null, null), new("Punches added", rows.Count(r => r.Action == CorrectionAction.Added), ReportCell.Number, null, null), new("Moved", rows.Count(r => r.Action == CorrectionAction.Moved), ReportCell.Number, null, null),

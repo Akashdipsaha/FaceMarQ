@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace FaceMarq.Bridge;
 
 /// <summary>
-/// Everything FaceMarq ever asks the old system's database. The list is fixed: nobody outside this class can make a query,
+/// Everything FaceMarQ ever asks the old system's database. The list is fixed: nobody outside this class can make a query,
 /// and each one has to pass <see cref="Check"/> before it can exist.
 /// </summary>
 internal sealed partial class OldQuery
@@ -100,7 +100,7 @@ internal sealed partial class OldQuery
     public static IReadOnlyList<OldQuery> All { get; } = [.. typeof(OldQuery).GetFields(BindingFlags.Static | BindingFlags.Public).Where(f => f.FieldType == typeof(OldQuery)).Select(f => (OldQuery)f.GetValue(null)!)];
 
     /// <summary>
-    /// Lets one plain SELECT through and nothing else. Every table must be read without locks, so the old system never waits for FaceMarq.
+    /// Lets one plain SELECT through and nothing else. Every table must be read without locks, so the old system never waits for FaceMarQ.
     /// Values come as parameters only, which is why quotes are not allowed at all.
     /// </summary>
     public static string Check(string sql)

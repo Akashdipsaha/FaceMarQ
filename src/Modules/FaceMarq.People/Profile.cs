@@ -69,7 +69,7 @@ internal static class Profile
             db.Employees.Add(e);
             await db.SaveChangesAsync();
             if (x.SendToTerminals) await links.Send(e, await links.Of(unit.Id));
-            // earlier months are not filled with absences of someone FaceMarq did not know
+            // earlier months are not filled with absences of someone FaceMarQ did not know
             var month = new DateOnly(clock.Today.Year, clock.Today.Month, 1);
             await work.Finish([e.Id], joined > month ? joined : month);
             return new Created(e.Id);

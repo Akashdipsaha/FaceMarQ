@@ -61,7 +61,7 @@ export function Service(p: Props) {
           </>
         }
       >
-        <TextField label="Service code" value={code} onChange={(v) => (setError(undefined), setCode(v))} error={error} hint="Six digits. They are shown in FaceMarq under Terminals, Kiosks." inputMode="numeric" autoComplete="off" maxLength={6} autoFocus />
+        <TextField label="Service code" value={code} onChange={(v) => (setError(undefined), setCode(v))} error={error} hint="Six digits. They are shown in FaceMarQ under Terminals, Kiosks." inputMode="numeric" autoComplete="off" maxLength={6} autoFocus />
       </Dialog>
     )
   return <Health {...p} />

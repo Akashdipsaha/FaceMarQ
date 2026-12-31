@@ -19,6 +19,12 @@ public sealed class Me
     public FrozenSet<string> Permissions { get; internal set; } = [];
     /// <summary>Null means every unit.</summary>
     public int[]? Units { get; internal set; }
+    /// <summary>The units this person really may see, whatever the page is narrowed to. Null means every unit.</summary>
+    public int[]? OwnUnits { get; internal set; }
+    /// <summary>The unit this request is narrowed to, with those below it. Null when it is not.</summary>
+    public int[]? FocusUnits { get; internal set; }
+    /// <summary>The name of the unit this request is narrowed to, see <see cref="Platform.Focus"/>.</summary>
+    public string? Focus { get; internal set; }
     public string SessionId { get; internal set; } = "";
     public bool SignedIn => UserId != 0;
     public bool Can(string permission) => IsAdmin || Permissions.Contains(permission);
@@ -67,6 +73,7 @@ public sealed class SessionMiddleware(RequestDelegate next)
             if (me.MustChangePassword && !http.Request.Path.StartsWithSegments("/api/auth")) throw new Problem("Please choose a new password first.", "password", 403);
             if (access is { AnyOf.Length: > 0 } && !access.AnyOf.Any(me.Can)) throw new Problem("You are not allowed to do this. Ask your administrator if you need it.", status: 403);
         }
+        if (me.SignedIn) await Focus.Apply(http, db, me);
         await next(http);
     }
 
@@ -81,6 +88,7 @@ public sealed class SessionMiddleware(RequestDelegate next)
         (me.IsAdmin, me.RoleName) = (user.Role!.IsAdmin, user.Role.Name);
         me.Permissions = user.Role.Permissions.ToFrozenSet();
         me.Units = me.IsAdmin ? null : [.. user.Units.Where(u => !u.WithSubUnits).Select(u => u.UnitId), .. await UnitTree.Below(db, user.Units.Where(u => u.WithSubUnits).Select(u => u.UnitId))];
+        me.OwnUnits = me.Units;
         db.VisibleUnits = me.Units;
         db.Actor = new Actor(user.Id, user.DisplayName, http.Connection.RemoteIpAddress?.ToString());
         db.ChangeTracker.Clear();

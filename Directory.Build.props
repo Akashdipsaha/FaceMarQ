@@ -7,8 +7,8 @@
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory)$([MSBuild]::ValueOrDefault($(FACEMARQ_ARTIFACTS), .artifacts))</ArtifactsPath>
     <Version>1.0.0</Version>
-    <Product>FaceMarq</Product>
-    <Company>FaceMarq</Company>
+    <Product>FaceMarQ</Product>
+    <Company>FaceMarQ</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 </Project>

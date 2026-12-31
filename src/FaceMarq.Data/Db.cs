@@ -11,7 +11,7 @@ namespace FaceMarq.Data;
 /// <summary>Who is changing something, for the audit trail.</summary>
 public sealed record Actor(int? UserId, string Name, string? Address = null)
 {
-    public static readonly Actor System = new(null, "FaceMarq");
+    public static readonly Actor System = new(null, "FaceMarQ");
 }
 
 /// <remarks>

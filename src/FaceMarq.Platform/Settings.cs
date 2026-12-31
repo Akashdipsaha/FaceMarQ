@@ -17,7 +17,7 @@ public static class SettingList
 {
     public static readonly IReadOnlyList<SettingInfo> All =
     [
-        new("company.name", "Company", "Company name", "Shown at the top of reports.", SettingType.Text, "FaceMarq"),
+        new("company.name", "Company", "Company name", "Shown at the top of reports. As long as this says FaceMarQ, the names of your top units are shown instead.", SettingType.Text, "FaceMarQ"),
         new("company.zone", "Company", "Time zone", "Applies after a restart.", SettingType.Text, "Asia/Kolkata"),
 
         new("time.overtime", "Working time", "What counts as overtime", "The first choice counts early arrival for people paid from first to last punch, and late stay for people paid by pairs.", SettingType.Choice, nameof(OvertimeBasis.ByHoursMode), Options: Enum.GetNames<OvertimeBasis>()),

@@ -37,7 +37,7 @@ internal sealed partial class Importer
                 if (e is null && _links.Of("person", p.Id) is not null)
                 {
                     _report.Count("People", read: 1, left: 1);
-                    _report.Note("deleted", "Deleted in FaceMarq", "These records were imported before and then deleted here. They were not brought back.", false, who);
+                    _report.Note("deleted", "Deleted in FaceMarQ", "These records were imported before and then deleted here. They were not brought back.", false, who);
                     continue;
                 }
                 if (e is null && placed.Count == 0)
@@ -151,7 +151,7 @@ internal sealed partial class Importer
         {
             (rest, var others) = Mapping.Rest(r.Weekdays, r.OtherOffs);
             if (mode == ShiftMode.Fixed && others.Where(o => o.Shift != shift).ToList() is { Count: > 0 } odd && active)
-                _report.Note("weekdayshift", "Another shift on certain weekdays", "FaceMarq plans one shift per person; other days belong into the roster. They got their main shift.", true, who, string.Join(", ", odd.Select(o => $"{o.Shift} on {System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetDayName((DayOfWeek)(o.Day % 7))}")));
+                _report.Note("weekdayshift", "Another shift on certain weekdays", "FaceMarQ plans one shift per person; other days belong into the roster. They got their main shift.", true, who, string.Join(", ", odd.Select(o => $"{o.Shift} on {System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetDayName((DayOfWeek)(o.Day % 7))}")));
         }
         catch (FormatException)
         {
@@ -212,7 +212,7 @@ internal sealed partial class Importer
                 if (person.State == EmployeeState.Left)
                 {
                     _report.Count("People on terminals", read: 1, left: 1);
-                    if (terminal.RetiredAt is null) _report.Note("ghosts", "Left, but still stored on a terminal", "They could still punch there. Remove them at the terminal, or let FaceMarq do it after the switch-over.", true, $"{person.EmpNo} · {person.Name}", terminal.Name, $"/people/{p}");
+                    if (terminal.RetiredAt is null) _report.Note("ghosts", "Left, but still stored on a terminal", "They could still punch there. Remove them at the terminal, or let FaceMarQ do it after the switch-over.", true, $"{person.EmpNo} · {person.Name}", terminal.Name, $"/people/{p}");
                     continue;
                 }
                 if (person.UnitId != terminal.UnitId) visitors[(person.UnitId, t)] = visitors.GetValueOrDefault((person.UnitId, t)) + 1;
@@ -274,7 +274,7 @@ internal sealed partial class Importer
                     {
                         if (data is null) continue;
                         any = true;
-                        // a face taken by FaceMarq in the meantime is newer than this one
+                        // a face taken by FaceMarQ in the meantime is newer than this one
                         var before = here.Where(t => t.EmployeeId == e.Id && t.Family == family).ToList();
                         if (before.Exists(t => t.CreatedAt > Moment(info.CreatedOn))) continue;
                         db.DeviceTemplates.RemoveRange(before);

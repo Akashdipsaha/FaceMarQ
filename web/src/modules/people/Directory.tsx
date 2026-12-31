@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { PeopleSummary, PersonRow } from '@/api/people'
 import type { Choices } from '@/api/platform'
-import { call, file, url, useApi, useChoices, useSend } from '@/app/api'
+import { call, file, url, useApi, useSend } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { useSession } from '@/app/session'
 import { firstOf, monthOf, showDay, today } from '@/lib/dates'
 import { Avatar, BulkBar, Button, Checkbox, type Column, Combobox, Dialog, Drawer, Empty, IconButton, Menu, Page, Panel, Person, Pill, Popover, Search, Segmented, SelectField, Skeleton, Switch, Table, count } from '@/ui'
@@ -93,7 +94,7 @@ export default function Directory() {
   const go = useNavigate()
   const { search } = useLocation()
   const { can } = useSession()
-  const choices = useChoices()
+  const choices = useListChoices()
   const { filters, change, page, size, grid } = useFilters()
   const [q, setQ] = useState(filters.q ?? '')
   const [more, setMore] = useState(false)
@@ -173,9 +174,11 @@ export default function Directory() {
       <Strip summary={summary} filters={filters} change={change} />
       <div className="filters people-tools">
         <Search value={q} onChange={setQ} placeholder="Name, number, card or phone" width={290} />
-        <div className="filter-wide">
-          <Combobox multiple noun="units" aria-label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={filters.unit} onChange={(unit) => change({ unit })} />
-        </div>
+        {choices?.units.length !== 1 && (
+          <div className="filter-wide">
+            <Combobox multiple noun="units" aria-label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={filters.unit} onChange={(unit) => change({ unit })} />
+          </div>
+        )}
         <div className="filter-wide wide-only">
           <Combobox multiple noun="departments" aria-label="Department" placeholder="All departments" options={itemOptions(choices?.departments)} value={filters.department} onChange={(department) => change({ department })} />
         </div>

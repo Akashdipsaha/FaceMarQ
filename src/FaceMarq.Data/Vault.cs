@@ -27,7 +27,7 @@ public static class Vault
             using (var f = new StreamWriter(new FileStream(file, FileMode.CreateNew))) f.Write(Convert.ToBase64String(fresh));
             _key = fresh;
         }
-        if (_key.Length != 32) throw new InvalidOperationException($"{file} is not a FaceMarq key");
+        if (_key.Length != 32) throw new InvalidOperationException($"{file} is not a FaceMarQ key");
     }
 
     public static byte[] Seal(ReadOnlySpan<byte> plain)

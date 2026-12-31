@@ -60,11 +60,11 @@ export default function Install() {
             </div>
             {family === 'Kiosk' ? (
               <Note action={pairing && can(...(pairing.needs ?? [])) && <Button kind="primary" size="sm" to={`/${pairing.path}`}>{pairing.title}</Button>}>
-                A tablet, phone or PC needs no serial number and no ports. {pairing ? 'Open FaceMarq on it and pair it with a code.' : 'The pages for pairing are not part of this installation.'} Once paired it appears in the list of terminals.
+                A tablet, phone or PC needs no serial number and no ports. {pairing ? 'Open FaceMarQ on it and pair it with a code.' : 'The pages for pairing are not part of this installation.'} Once paired it appears in the list of terminals.
               </Note>
             ) : (
               <form onSubmit={(e) => (e.preventDefault(), void next())} className="stack" noValidate>
-                <TextField label="Serial number" value={serial} onChange={(v) => (setSerial(v), setMissing(undefined))} placeholder="Digits as shown on the device" hint="On a sticker on the back, and in the device's menu under its information. Not sure about the kind? Pick one; FaceMarq corrects it at the first contact." error={missing ?? fieldError(install.error, 'serial')} autoFocus autoComplete="off" />
+                <TextField label="Serial number" value={serial} onChange={(v) => (setSerial(v), setMissing(undefined))} placeholder="Digits as shown on the device" hint="On a sticker on the back, and in the device's menu under its information. Not sure about the kind? Pick one; FaceMarQ corrects it at the first contact." error={missing ?? fieldError(install.error, 'serial')} autoFocus autoComplete="off" />
                 <div className="row end">
                   <Button kind="primary" submit iconEnd="arrow-right">
                     Continue
@@ -159,7 +159,7 @@ function Connect({ id }: { id: number }) {
               <dd>At once, or "real time" on some models</dd>
               <dt>Date and time</dt>
               <dd>
-                Set them right; FaceMarq compares and can correct them later
+                Set them right; FaceMarQ compares and can correct them later
               </dd>
             </dl>
           )}
@@ -177,7 +177,7 @@ function Connect({ id }: { id: number }) {
                       It holds {d.memory.faces == null ? 'an unknown number of faces' : `${count(d.memory.faces)} ${d.memory.faces === 1 ? 'face' : 'faces'}`}. {d.terminal.openJobs > 0 ? `${plural(d.terminal.openJobs, 'job is', 'jobs are')} on the way.` : `${people(d.terminal.people)} can be found on it.`}
                     </>
                   ) : (
-                    'FaceMarq is now asking which people it already knows, then sends the rest by itself.'
+                    'FaceMarQ is now asking which people it already knows, then sends the rest by itself.'
                   )}
                 </p>
                 <div className="row wrap" style={{ justifyContent: 'center' }}>

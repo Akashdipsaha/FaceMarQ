@@ -2,6 +2,7 @@ import { QueryClient, useMutation, type UseMutationOptions, useQuery } from '@ta
 import type { Choices } from '@/api/platform'
 import { useEffect } from 'react'
 import { toast } from '@/ui'
+import { useFocusKey } from './focus-store'
 
 /** An answer from the server that says what is wrong. `field` names the input it belongs to. */
 export class ApiError extends Error {
@@ -55,8 +56,10 @@ export const queries = new QueryClient({
 /** Reads from the API. The first part of the path is the key: after a change, refresh('people') reloads all of them. */
 export function useApi<T>(path: string | null, params: Params = {}, options: { every?: number; keep?: boolean } = {}) {
   const address = path == null ? '' : url(path, params)
+  const area = path?.split('/')[0]
+  const focus = useFocusKey(area)
   return useQuery<T, ApiError>({
-    queryKey: [path?.split('/')[0] === 'auth' ? path : path?.split('/')[0], address],
+    queryKey: [area === 'auth' ? path : area, address, focus],
     queryFn: () => call<T>('GET', address),
     enabled: path != null,
     refetchInterval: options.every,

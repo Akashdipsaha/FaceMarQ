@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { RegisterPage, RegisterRow, RegisterState } from '@/api/time'
-import { file, refresh, url, useChoices } from '@/app/api'
+import { file, refresh, url } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { useLive } from '@/app/live'
 import { useSession } from '@/app/session'
 import { showDay, today } from '@/lib/dates'
@@ -36,7 +37,7 @@ const watchRoom = (f: () => void) => {
 export default function Register() {
   const me = useSession()
   const a = useAddress()
-  const lists = useChoices()
+  const lists = useListChoices()
   const people = usePeopleFilters()
   const date = a.get('date') ?? today()
   const now = date === today()

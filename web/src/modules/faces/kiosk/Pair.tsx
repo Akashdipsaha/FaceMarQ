@@ -35,7 +35,7 @@ export function Pair({ queued }: { queued: number }) {
       >
         <Logo size={44} />
         <h1>Make this device a terminal</h1>
-        <p className="muted">In FaceMarq, open Terminals, then Kiosks. Add a kiosk there and type its pairing code here.</p>
+        <p className="muted">In FaceMarQ, open Terminals, then Kiosks. Add a kiosk there and type its pairing code here.</p>
         <label className="fc-codefield" data-wrong={!!error || undefined}>
           <span className="sr">Pairing code</span>
           <input

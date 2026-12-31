@@ -66,7 +66,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
 
     private async Task<CopyFound> Look(IOldSource old, CancellationToken cancel) => (await old.Read(OldQuery.Summary, r => new CopyFound(clock.Utc, r.Int("Units") ?? 0, r.Int("People") ?? 0, r.Int("Active") ?? 0, r.Int("Terminals") ?? 0, r.Long("Punches") ?? 0, r.Time("FirstPunch"), r.Time("LastPunch")), cancel))[0];
 
-    private static Problem Busy() => new("FaceMarq is reading from the old system at this moment. Try again when it has finished.", status: 409);
+    private static Problem Busy() => new("FaceMarQ is reading from the old system at this moment. Try again when it has finished.", status: 409);
 
     public async Task Forget()
     {
@@ -90,7 +90,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         }
         else
         {
-            // from now on only what a terminal tells FaceMarq itself counts as contact
+            // from now on only what a terminal tells FaceMarQ itself counts as contact
             foreach (var (id, seen) in now.Contact) await db.Terminals.Where(t => t.Id == id && t.LastSeen == seen).ExecuteUpdateAsync(s => s.SetProperty(t => t.LastSeen, (DateTimeOffset?)null));
             now = now with { On = false, Minutes = minutes, Contact = [], Problem = null, Failures = 0 };
             await alerts.Resolve(AwayAlert);
@@ -186,7 +186,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         }
     }
 
-    /// <summary>The first day FaceMarq works out by itself.</summary>
+    /// <summary>The first day FaceMarQ works out by itself.</summary>
     public static DateOnly OpenFrom(CopyChoices x, DateOnly from) => x.Days && x.KeepUntil.AddMonths(1) is var open && open > from ? open : from;
 
     public void Stop() => (gate.Run ?? throw new Problem("No import is running.", status: 409)).Stop();

@@ -1,7 +1,7 @@
 using System.Globalization;
 using FaceMarq.Simulator;
 
-// Plays face terminals against a FaceMarq server, for tests without a device. It follows the same description of the
+// Plays face terminals against a FaceMarQ server, for tests without a device. It follows the same description of the
 // protocol as the server does, so it proves that the two fit together, not how a real terminal behaves.
 if (args.Contains("--help") || args.Contains("-h"))
 {

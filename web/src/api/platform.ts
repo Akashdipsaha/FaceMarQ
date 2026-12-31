@@ -61,7 +61,6 @@ export interface PersonChoice {
 }
 
 export interface SetupInput {
-  company: string
   displayName: string
   name: string
   password: string

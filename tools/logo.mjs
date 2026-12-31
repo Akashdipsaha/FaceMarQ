@@ -1,5 +1,5 @@
 /**
- * Draws the FaceMarq mark: a Q made of a face in profile, a ring that closes around it, and a tail.
+ * Draws the FaceMarQ mark: a Q made of a face in profile, a ring that closes around it, and a tail.
  * Every gap has the same width. Writes the SVGs, the app icons and web/src/ui/Logo.tsx.
  *   node tools/logo.mjs
  */
@@ -29,7 +29,7 @@ const colours = {
   dark: { blue: ['#7ab6ff', '#3474e4'], green: ['#5ff0c0', '#12b886'] },
 }
 const inner = ({ blue, green }) => `<defs><linearGradient id="b" x1="8" y1="6" x2="28" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="${blue[0]}"/><stop offset="1" stop-color="${blue[1]}"/></linearGradient><linearGradient id="g" x1="28" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="${green[0]}"/><stop offset="1" stop-color="${green[1]}"/></linearGradient></defs><path fill="url(#b)" d="${HEAD}"/><path fill="url(#g)" d="${RING}"/><path d="${TAIL}" stroke="url(#g)" stroke-width="${W}" stroke-linecap="round"/>`
-const svg = (c, box = '0 0 48 48', before = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" role="img" aria-label="FaceMarq">${before}${inner(c)}</svg>\n`
+const svg = (c, box = '0 0 48 48', before = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" role="img" aria-label="FaceMarQ">${before}${inner(c)}</svg>\n`
 
 writeFileSync('design/logo.svg', svg(colours.light))
 writeFileSync('design/logo-dark.svg', svg(colours.dark))
@@ -42,7 +42,7 @@ import { useId } from 'react'
 const HEAD = '${HEAD}'
 const RING = '${RING}'
 
-/** The FaceMarq mark. Follows the theme; \`tone="white"\` is for coloured grounds. */
+/** The FaceMarQ mark. Follows the theme; \`tone="white"\` is for coloured grounds. */
 export function Mark({ size = 30, tone = 'color' }: { size?: number; tone?: 'color' | 'white' }) {
   const id = useId()
   const white = tone === 'white'
@@ -74,7 +74,7 @@ export function Logo({ size = 30 }: { size?: number }) {
     <>
       <Mark size={size} />
       <span className="word">
-        Face<b>Marq</b>
+        Face<b>MarQ</b>
       </span>
     </>
   )

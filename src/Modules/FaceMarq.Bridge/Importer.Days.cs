@@ -10,7 +10,7 @@ internal sealed partial class Importer
 
     /// <summary>
     /// Copies the days of closed months exactly as the old system had worked them out, because wages were paid on them, and closes
-    /// these months. Months that were copied before and opened again in FaceMarq since are left alone.
+    /// these months. Months that were copied before and opened again in FaceMarQ since are left alone.
     /// </summary>
     /// <param name="before">Months copied by earlier imports.</param>
     public async Task<(List<MonthCheck> Months, List<DateOnly> Copied)> Days(DateOnly from, DateOnly lastMonth, IReadOnlyCollection<DateOnly> before)
@@ -22,7 +22,7 @@ internal sealed partial class Importer
         var months = Enumerable.Range(0, Math.Max(0, (until.Year - first.Year) * 12 + until.Month - first.Month)).Select(first.AddMonths).ToList();
         // a unit added later has no closed months of its own yet, so one closed unit is enough
         var opened = months.Where(m => before.Contains(m) && units.TrueForAll(u => !locks.Contains((u, m)))).ToHashSet();
-        foreach (var m in opened) _report.Note("opened", "Months opened again in FaceMarq", "Their days belong to FaceMarq now and were not copied again.", false, m.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var m in opened) _report.Note("opened", "Months opened again in FaceMarQ", "Their days belong to FaceMarQ now and were not copied again.", false, m.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture));
 
         var people = _links.OfKind("person").ToDictionary(l => long.Parse(l.Old, System.Globalization.CultureInfo.InvariantCulture), l => l.New);
         var homes = await db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.UnitId, _cancel);
@@ -191,7 +191,7 @@ internal sealed partial class Importer
                     total++;
                     var n = fresh.GetValueOrDefault((o.EmployeeId, o.Date));
                     if (Difference(o, n) is not { } what) { same++; continue; }
-                    var example = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{o.Employee!.EmpNo}, {o.Date:d MMM}: {Brief(o)}, FaceMarq {(n is null ? "has no day" : Brief(n))}");
+                    var example = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{o.Employee!.EmpNo}, {o.Date:d MMM}: {Brief(o)}, FaceMarQ {(n is null ? "has no day" : Brief(n))}");
                     differences[what] = differences.TryGetValue(what, out var d) ? (d.Count + 1, d.Example) : (1, example);
                 }
                 await transaction.RollbackAsync(_cancel);

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { BalanceImport, BalancePage, BalanceRow, CarryInput, CarryResult, GrantInput, LeaveLedger, LeaveTypeHead } from '@/api/requests'
 import { call, fieldError, file, url, useApi, useChoices, useSend } from '@/app/api'
+import { useFocus } from '@/app/focus-store'
 import { useSession } from '@/app/session'
 import { Avatar, BulkBar, Button, type Column, Combobox, confirm, Dialog, Drawer, Empty, FileDrop, Icon, IconButton, Menu, Meter, Note, NumberField, Panel, Person, Pill, Segmented, SelectField, Skeleton, Table, Tag } from '@/ui'
 import { Filters, gap, Loading, PeoplePicker, useAddress, useFilters, usePages, usePreview, Words } from './parts'
@@ -274,8 +275,9 @@ function GrantDialog({ people, year, years, types, onClose, onDone }: { people: 
 
 function CarryDialog({ years, year, types, onClose }: { years: { year: number; name: string }[]; year: number; types: LeaveTypeHead[]; onClose: () => void }) {
   const lists = useChoices()
+  const focus = useFocus()
   const past = years.slice(0, -1)
-  const [x, set] = useState<CarryInput>({ fromYear: past.some((y) => y.year === year) ? year : (past.at(-1)?.year ?? year), leaveTypeId: types[0]?.id ?? null, atMost: null, unitIds: [], preview: true })
+  const [x, set] = useState<CarryInput>({ fromYear: past.some((y) => y.year === year) ? year : (past.at(-1)?.year ?? year), leaveTypeId: types[0]?.id ?? null, atMost: null, unitIds: focus ? [focus] : [], preview: true })
   const look = usePreview<CarryResult>('requests/leave/carry', x.leaveTypeId ? x : null)
   const send = useSend(() => call<CarryResult>('POST', 'requests/leave/carry', { ...x, preview: false }), { areas: ['requests', 'me'], done: (r) => `${days(r.days)} carried over for ${peopleWord(r.people)}`, after: onClose })
   const change = (part: Partial<CarryInput>) => (set({ ...x, ...part }), send.reset())

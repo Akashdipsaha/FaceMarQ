@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import type { ClosingEvent, ClosingMonth, ClosingRow, Counted, TaskStarted } from '@/api/time'
 import type { TaskInfo } from '@/api/platform'
-import { call, fieldError, useApi, useSend } from '@/app/api'
+import { call, fieldError, useApi, useChoices, useSend } from '@/app/api'
+import { useFocus } from '@/app/focus-store'
 import { screens } from '@/app/screens'
 import { useSession } from '@/app/session'
 import { addDays, addMonths, firstOf, lastOf, monthOf, showDay, showMonth, today } from '@/lib/dates'
 import { BulkBar, Button, Combobox, Dialog, Drawer, Empty, Icon, Meter, MonthStepper, Note, Page, Panel, Pill, type Range, RangeField, Skeleton, Table, TextArea, count } from '@/ui'
-import { peopleWord, ReasonField, TaskBar, useAddress, usePreview, useUnits, when } from './parts.tsx'
+import { peopleWord, ReasonField, TaskBar, useAddress, tree, usePreview, when } from './parts.tsx'
 
 const open = (u: ClosingRow) => u.requests + u.issues + u.waiting + u.single + u.silent.length
 
@@ -76,7 +77,7 @@ export default function Closing() {
                         Closed
                       </Pill>
                       <span className="sm faint">
-                        {u.closedBy ?? 'FaceMarq'}, {when(u.closedAt)}
+                        {u.closedBy ?? 'FaceMarQ'}, {when(u.closedAt)}
                       </span>
                     </span>
                   ) : (
@@ -251,11 +252,14 @@ function History({ unit, month, onClose }: { unit: ClosingRow; month: string; on
 }
 
 function Recalculate({ month }: { month: string }) {
-  const units = useUnits()
+  // a form that changes things knows every unit, so that "All units" is true
+  const lists = useChoices()
+  const units = useMemo(() => tree(lists?.units ?? []), [lists])
   const end = lastOf(month) < today() ? lastOf(month) : today()
   const [range, setRange] = useState<Range | null>(null)
   const period = range ?? { from: firstOf(month), to: end }
-  const [chosen, setChosen] = useState<number[]>([])
+  const focus = useFocus()
+  const [chosen, setChosen] = useState<number[]>(focus ? [focus] : [])
   const body = { from: period.from, to: period.to, unitIds: chosen.length ? chosen : null, shiftId: null, autoGroupId: null, calendarIds: null }
   const { data } = usePreview<Counted>('time/recalculate/count', body)
   const [task, setTask] = useState<number | null>(null)

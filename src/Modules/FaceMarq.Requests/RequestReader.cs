@@ -37,7 +37,8 @@ internal sealed class RequestReader(Db db, Me me, Clock clock, LeaveBalances bal
     {
         var (mine, wide, units) = (await Mine(), SeesUnits, me.Units);
         // the usual unit filter is replaced by this wider rule
-        return db.Requests.IgnoreQueryFilters().Where(r => wide && (units == null || units.Contains(r.Employee!.UnitId)) || mine.Contains(r.EmployeeId));
+        var all = db.Requests.IgnoreQueryFilters().Where(r => wide && (units == null || units.Contains(r.Employee!.UnitId)) || mine.Contains(r.EmployeeId));
+        return me.FocusUnits is { } chosen ? all.Where(r => chosen.Contains(r.Employee!.UnitId)) : all;
     }
 
     public async Task<bool> SeesPerson(int employee) => await (await People()).AnyAsync(e => e.Id == employee);

@@ -1,9 +1,11 @@
+import { useFocusKey } from '@/app/focus-store'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { PersonChoice } from '@/api/platform'
 import type { RequestStepRow } from '@/api/requests'
-import { type ApiError, call, url, useApi, useChoices } from '@/app/api'
+import { type ApiError, call, url, useApi } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { type Choice, Combobox, Icon, Search, Skeleton, TextArea, type Tone, Button, told } from '@/ui'
 import './requests.css'
 import { STEPS, unitTree, when } from './words'
@@ -32,7 +34,7 @@ export function useAddress() {
 /** Name, unit and department above a list. */
 export function Filters({ children }: { children?: ReactNode }) {
   const a = useAddress()
-  const lists = useChoices()
+  const lists = useListChoices()
   const units = useMemo(() => unitTree(lists?.units), [lists])
   const [text, setText] = useState(a.get('q') ?? '')
   const sent = useRef(text)
@@ -83,8 +85,9 @@ export function useFilters() {
 /** Reads a long list part by part. Call `more` when its end comes into view. */
 export function usePages<P extends { rows: unknown[]; total: number }>(path: string, params: Parameters<typeof url>[1], size = 50) {
   const address = url(path, { ...params, take: size })
+  const focus = useFocusKey(path.split('/')[0])
   const q = useInfiniteQuery<P, ApiError>({
-    queryKey: [path.split('/')[0], 'pages', address],
+    queryKey: [path.split('/')[0], 'pages', address, focus],
     queryFn: ({ pageParam }) => call<P>('GET', `${address}&skip=${pageParam as number}`),
     initialPageParam: 0,
     getNextPageParam: (last, all) => {

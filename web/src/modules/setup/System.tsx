@@ -67,7 +67,7 @@ export default function System() {
                   </span>
                 ),
               },
-              { key: 'by', head: 'Started by', width: 140, phone: 'hide', cell: (t) => t.startedBy ?? 'FaceMarq' },
+              { key: 'by', head: 'Started by', width: 140, phone: 'hide', cell: (t) => t.startedBy ?? 'FaceMarQ' },
               { key: 'at', head: 'Started', width: 150, cell: (t) => <span className="nowrap">{moment(t.startedAt)}</span> },
               { key: 'state', head: 'State', width: 110, phone: 'end', cell: (t) => <Pill tone={STATES[t.state]?.tone} live={t.state === 'Running'}>{STATES[t.state]?.label ?? t.state}</Pill> },
             ]}
@@ -75,10 +75,10 @@ export default function System() {
           />
         </Panel>
         <div className="stack" style={{ gap: 20 }}>
-          <Panel title="Backup" sub="FaceMarq cannot check your backups, so please look after them">
+          <Panel title="Backup" sub="FaceMarQ cannot check your backups, so please look after them">
             <div className="stack">
               <p className="muted">On Windows, run this once in an administrator window, with the letter of another disk. Windows then makes a copy every night:</p>
-              <Copyable text="powershell -ExecutionPolicy Bypass -File C:\FaceMarq\facemarq.ps1 backup -To E:\Backups -Daily" />
+              <Copyable text="powershell -ExecutionPolicy Bypass -File C:\FaceMarQ\facemarq.ps1 backup -To E:\Backups -Daily" />
               <p className="muted">With Docker a copy is written to the folder backups every day. Copy it to another machine.</p>
               <Note tone="late">
                 Keep the file <b>facemarq.key</b> as well, apart from the backups. Without it faces, photos and identity numbers cannot be read any more.

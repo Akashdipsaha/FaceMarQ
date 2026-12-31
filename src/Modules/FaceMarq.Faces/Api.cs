@@ -2,7 +2,7 @@ namespace FaceMarq.Faces.Api;
 
 // ------------------------------------------------------------------ enrolment
 
-/// <summary>Who still needs a face. OnWall: a wall terminal knows the face, but FaceMarq has none of its own.</summary>
+/// <summary>Who still needs a face. OnWall: a wall terminal knows the face, but FaceMarQ has none of its own.</summary>
 public sealed record FaceSummary(int People, int Enrolled, int Missing, int OnWall, int Withdrawn);
 public enum FaceState { Missing, OnWall, Enrolled, Withdrawn }
 public sealed record FacePersonRow(int Id, string Name, string EmpNo, string Unit, string? Department, Guid? PhotoId, FaceState State, int Faces, DateTimeOffset? Since, string? Source);

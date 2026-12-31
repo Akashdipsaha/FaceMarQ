@@ -6,7 +6,7 @@ public enum TerminalFamily
     Fa,
     /// <summary>Newer face terminals that speak JSON: VF100X and relatives.</summary>
     Vf,
-    /// <summary>A tablet, phone or PC running the FaceMarq terminal page.</summary>
+    /// <summary>A tablet, phone or PC running the FaceMarQ terminal page.</summary>
     Kiosk,
 }
 

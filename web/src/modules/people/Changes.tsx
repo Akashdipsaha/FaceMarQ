@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { ChangeRow, ChangesSummary } from '@/api/people'
-import { file, url, useApi, useChoices } from '@/app/api'
+import { file, url, useApi } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { addDays, addMonths, daysBetween, firstOf, lastOf, monthOf, showDay, showMonth, showRange, today } from '@/lib/dates'
 import { Button, Columns, Combobox, DateField, Empty, type IconName, Note, NumberField, Page, Panel, Person, SelectField, Skeleton, Stat, Table, Tabs } from '@/ui'
 import './people.css'
@@ -34,7 +35,7 @@ const periods = () => {
 /** Who came, went and moved, and whose day is coming up. */
 export default function Changes() {
   const go = useNavigate()
-  const choices = useChoices()
+  const choices = useListChoices()
   const [params, setParams] = useSearchParams()
   const set = (patch: Record<string, string | number[] | null>) =>
     setParams(
@@ -97,9 +98,11 @@ export default function Changes() {
             </div>
           </>
         )}
-        <div className="filter-wide">
-          <Combobox multiple noun="units" label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={unit} onChange={(u) => set({ unit: u })} />
-        </div>
+        {choices?.units.length !== 1 && (
+          <div className="filter-wide">
+            <Combobox multiple noun="units" label="Unit" icon="buildings" placeholder="All units" options={unitOptions(choices?.units)} value={unit} onChange={(u) => set({ unit: u })} />
+          </div>
+        )}
         {kind === 'retiring' && (
           <div style={{ width: 170 }}>
             <NumberField label="Retirement age" min={40} max={80} suffix="years" value={age} onChange={(a) => a != null && a >= 40 && a <= 80 && set({ age: a === 60 ? null : String(a) })} />

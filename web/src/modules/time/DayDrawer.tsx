@@ -217,7 +217,7 @@ const Figure = ({ name, value }: { name: string; value: ReactNode }) => (
   </div>
 )
 
-const sourceName = (p: PunchRow) => ({ Terminal: 'Terminal', Kiosk: 'FaceMarq terminal', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' })[p.source]
+const sourceName = (p: PunchRow) => ({ Terminal: 'Terminal', Kiosk: 'FaceMarQ terminal', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' })[p.source]
 const STATES = { Counted: null, Removed: 'Removed', Waiting: 'Waiting for approval', Refused: 'Refused' } as const
 const VERIFIED = { Unknown: null, Face: 'by face', Card: 'by card', Finger: 'by finger', Pin: 'by PIN' } as const
 
@@ -314,7 +314,7 @@ export function CorrectionList({ rows, withDay, onDay }: { rows: CorrectionRow[]
             </b>
             <span className="muted">. {c.reason}</span>
             <span className="faint sm" style={{ display: 'block' }}>
-              {c.by ?? 'FaceMarq'}, {when(c.createdAt)}
+              {c.by ?? 'FaceMarQ'}, {when(c.createdAt)}
               {c.requestId ? ', from a request' : ''}
             </span>
           </span>

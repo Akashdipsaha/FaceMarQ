@@ -1,11 +1,13 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { Fragment, type ReactNode, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { AlertRow } from '@/api/platform'
 import { showDay, today } from '@/lib/dates'
-import { Avatar, Dialog, Empty, Icon, IconButton, Logo, Menu, Popover, toast } from '@/ui'
+import { Avatar, beingEdited, Dialog, Empty, Icon, IconButton, Logo, Menu, Popover, toast } from '@/ui'
 import { call, file, refresh, useApi, useSend } from './api'
 import { Finder } from './Finder'
+import { FocusSwitch } from './focus'
+import { useFocus } from './focus-store'
 import { closeLive, useLive } from './live'
 import { type Area, areas, menuOf, screens } from './screens'
 import { useSession } from './session'
@@ -19,6 +21,10 @@ const setTheme = (t: 'light' | 'dark' | 'auto') => {
 export function Shell({ children }: { children: ReactNode }) {
   const me = useSession()
   const here = useLocation().pathname.slice(1)
+  const focus = useFocus()
+  // a form somebody is filling in stays as it is, only its figures follow
+  const [drawnFor, setDrawnFor] = useState(focus)
+  if (drawnFor !== focus && !beingEdited()) setDrawnFor(focus)
   const [slim, setSlim] = useState(localStorage.getItem('fm-rail') === 'slim')
   const [finding, setFinding] = useState(false)
   const [more, setMore] = useState(false)
@@ -78,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="app" data-rail={slim ? 'slim' : undefined}>
       <aside className="rail">
-        <Link to="/" className="rail-brand" aria-label="FaceMarq, to the start page" style={slim ? { padding: '0 14px' } : undefined}>
+        <Link to="/" className="rail-brand" aria-label="FaceMarQ, to the start page" style={slim ? { padding: '0 14px' } : undefined}>
           <Logo size={32} />
         </Link>
         <nav className="rail-nav" aria-label="Main">
@@ -141,7 +147,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="main">
         <div className="topbar no-print">
-          <button type="button" className="search-button" onClick={() => setFinding(true)}>
+          <FocusSwitch />
+          <button type="button" className="search-button" aria-label="Find a page or person" onClick={() => setFinding(true)}>
             <Icon name="magnifying-glass" size={18} />
             <span>Find a page or person</span>
             <kbd className="kbd">Ctrl K</kbd>
@@ -153,7 +160,8 @@ export function Shell({ children }: { children: ReactNode }) {
           {me.can('today.view', 'terminals.view') && <Bell />}
           {account}
         </div>
-        {children}
+        {/* drawn anew for another unit: nobody who is not shown may stay ticked */}
+        <Fragment key={drawnFor}>{children}</Fragment>
       </div>
 
       <nav className="tabbar" aria-label="Main">

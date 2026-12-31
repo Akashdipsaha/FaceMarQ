@@ -181,7 +181,7 @@ export function readTime(text: string): number | null {
 
 /**
  * Time of day held as minutes after midnight, the unit used by shifts and rules everywhere.
- * Always 24 hours, like every time FaceMarq shows. The browser's own field follows the language of the browser, and there 22:00 cannot be typed.
+ * Always 24 hours, like every time FaceMarQ shows. The browser's own field follows the language of the browser, and there 22:00 cannot be typed.
  */
 export function TimeField({ value, onChange, error, ...rest }: Omit<TextProps, 'type' | 'value' | 'onChange'> & { value: number | null; onChange: (minutes: number | null) => void }) {
   const show = (v: number | null) => (v == null ? '' : `${pad(Math.floor(v / 60) % 24)}:${pad(v % 60)}`)

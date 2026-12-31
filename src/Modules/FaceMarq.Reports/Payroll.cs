@@ -107,7 +107,7 @@ internal static class Payroll
             var csv = input.Format == "csv";
             var name = $"Payroll {pay.Key} {layout.Name}";
             var file = csv ? Book.Csv(sheet, layout.Heads, layout.Separator switch { "semicolon" => ';', "tab" => '\t', _ => ',' }, false, layout.DateFormat)
-                : Book.Excel(sheet, new Cover(settings.Text("company.name"), name, Periods.Words(pay.First, pay.Last), [], me.DisplayName, desk.Clock.Now, [Shared.Paid, Shared.Work, Shared.Overtime]), true, layout.Heads);
+                : Book.Excel(sheet, new Cover(me.Focus ?? await Company.Name(desk.Db, settings), name, Periods.Words(pay.First, pay.Last), [], me.DisplayName, desk.Clock.Now, [Shared.Paid, Shared.Work, Shared.Overtime]), true, layout.Heads);
             desk.Db.Audit("Exported", "Payroll", $"payroll {pay.First.ToString("MMMM yyyy", CultureInfo.InvariantCulture)}, {layout.Name}", pay.Key,
                 new Noted(pay.Key, pay.Scope, pay.UnitNames, layout.Name, csv ? "CSV" : "Excel", people.Count, people.Sum(p => p.T.Paid), open, Print(people)));
             await desk.Db.SaveChangesAsync();
@@ -125,7 +125,7 @@ internal static class Payroll
     private static async Task<List<(PayrollExportRow? Row, Noted Noted)>> History(Db db, Me me, string? month)
     {
         var list = await db.AuditEntries.AsNoTracking().Where(a => a.Entity == "Payroll" && a.Action == "Exported" && (month == null || a.EntityId == month)).OrderByDescending(a => a.Id).Take(500).ToListAsync();
-        return [.. list.Select(a => (a, Noted: JsonSerializer.Deserialize<Noted>(a.Changes ?? "{}")!)).Where(x => me.Units is null || x.Noted.Units is { } units && units.All(u => me.Units.Contains(u)))
+        return [.. list.Select(a => (a, Noted: JsonSerializer.Deserialize<Noted>(a.Changes ?? "{}")!)).Where(x => (me.OwnUnits is null || x.Noted.Units is { } units && units.All(u => me.OwnUnits.Contains(u))) && (me.FocusUnits is null || x.Noted.Units is null || x.Noted.Units.Any(u => me.FocusUnits.Contains(u))))
             .Select(x => ((PayrollExportRow?)new PayrollExportRow(x.a.Id, x.a.At, x.a.UserName, x.Noted.Month, x.Noted.UnitNames, x.Noted.Layout, x.Noted.Format, x.Noted.People, x.Noted.PaidDays, x.Noted.Warnings), x.Noted))];
     }
 
@@ -162,6 +162,8 @@ internal sealed class Pay
             pay.UnitNames = string.Join(", ", units.Distinct().Select(u => desk.Units[u].Name).Order(Order.Text));
         }
         else (pay._units, pay.UnitNames) = (desk.Db.VisibleUnits, desk.Db.VisibleUnits is null ? "All units" : string.Join(", ", desk.Units.Values.Select(u => u.Name).Order(Order.Text)));
+        // the top company with everything below it is the same as all units
+        if (me.OwnUnits is null && pay._units is { } some && !await desk.Db.Units.IgnoreQueryFilters().AnyAsync(u => !some.Contains(u.Id))) (pay._units, pay.UnitNames) = (null, "All units");
         return pay;
     }
 

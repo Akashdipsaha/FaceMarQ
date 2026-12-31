@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { FacePersonRow, FaceState, FaceSummary } from '@/api/faces'
-import { file, useApi, useChoices } from '@/app/api'
+import { file, useApi } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { Button, Combobox, count, Empty, Meter, Page, Panel, Person, Pill, Search, Table, Tabs } from '@/ui'
 import { EnrolDialog } from './Enrol'
 import { dayOf, type Paged, Retry, states, unitTree, useAddress } from './parts'
@@ -16,7 +17,7 @@ export default function Faces() {
   const page = Number(at.get('page') ?? 0)
   const [q, setQ] = useState(at.get('q') ?? '')
   const typed = useDeferredValue(q)
-  const choices = useChoices()
+  const choices = useListChoices()
   const summary = useApi<FaceSummary>('faces/summary', { unit: units })
   const { data, error, refetch, isPlaceholderData } = useApi<Paged<FacePersonRow>>('faces/people', { state, unit: units, q: typed, page })
   const [person, setPerson] = useState<number | null>(null)
@@ -37,7 +38,7 @@ export default function Faces() {
   const more = (data?.rows ?? []).some((r) => r.id !== person && r.state !== 'Enrolled')
   const pages = Math.ceil((data?.total ?? 0) / SIZE)
   return (
-    <Page title="Faces" lead="A stored face lets people punch at every FaceMarq kiosk of their unit.">
+    <Page title="Faces" lead="A stored face lets people punch at every FaceMarQ kiosk of their unit.">
       <Panel>
         <div className="fc-progress">
           <div>
@@ -49,9 +50,11 @@ export default function Faces() {
       </Panel>
       <div className="filters">
         <Search value={q} onChange={setQ} placeholder="Name or number" />
-        <div style={{ width: 240 }}>
-          <Combobox aria-label="Units" multiple noun="units" allLabel="All units" options={unitTree(choices?.units)} value={units} onChange={(v) => at.set({ unit: v, page: null })} />
-        </div>
+        {choices?.units.length !== 1 && (
+          <div style={{ width: 240 }}>
+            <Combobox aria-label="Units" multiple noun="units" allLabel="All units" options={unitTree(choices?.units)} value={units} onChange={(v) => at.set({ unit: v, page: null })} />
+          </div>
+        )}
       </div>
       <Tabs
         label="State of the face"

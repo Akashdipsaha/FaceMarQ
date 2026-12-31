@@ -6,7 +6,7 @@ import { Icon, type IconName } from './Icon.tsx'
 
 export function Page({ title, lead, actions, children, back, wide }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; children: ReactNode; back?: { to: string; label: string }; wide?: boolean }) {
   useEffect(() => {
-    if (typeof title === 'string') document.title = `${title} · FaceMarq`
+    if (typeof title === 'string') document.title = `${title} · FaceMarQ`
   }, [title])
   return (
     <div className="page" style={wide ? { maxWidth: 'none' } : undefined}>

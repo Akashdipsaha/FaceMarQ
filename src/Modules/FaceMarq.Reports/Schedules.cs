@@ -68,13 +68,13 @@ internal sealed class Post(Db db, Desk desk, Clock clock, Settings settings, Fac
         desk.Can = Can;
         var plan = Plan.Read(s.Options);
         var ran = await Runner.Run(desk, s.Report, plan.Query, day);
-        var cover = Runner.Cover(ran, desk, owner.DisplayName);
+        var cover = Runner.Cover(ran, desk, owner.DisplayName, await Company.Name(db, desk.Settings));
         var csv = plan.Format == "csv";
         var file = new Attachment($"{Runner.FileName(ran, desk)}.{(csv ? "csv" : "xlsx")}", csv ? Book.Csv(ran.Sheet) : Book.Excel(ran.Sheet, cover));
         if (file.Content.Length > MostBytes) throw new Problem("The file is too large to send. Choose fewer units or a shorter period.");
         var figures = ran.Sheet.Figures.Select(f => $"{f.Label}: {Words(f)}{(f.Detail is { } d ? $" {d}" : "")}");
         string[] head = [cover.Company, cover.Title, cover.Period, .. cover.Filters];
-        var text = $"{string.Join('\n', head.Where(h => h != ""))}\n\n{string.Join('\n', figures)}\n\n{(ran.Sheet.Count == 0 ? "There is nothing to list for this period." : $"The attached file has {ran.Sheet.Count.ToString("N0", CultureInfo.InvariantCulture)} {(ran.Sheet.Count == 1 ? "line" : "lines")}.")}\n\nSent by FaceMarq for {owner.DisplayName}.\n";
+        var text = $"{string.Join('\n', head.Where(h => h != ""))}\n\n{string.Join('\n', figures)}\n\n{(ran.Sheet.Count == 0 ? "There is nothing to list for this period." : $"The attached file has {ran.Sheet.Count.ToString("N0", CultureInfo.InvariantCulture)} {(ran.Sheet.Count == 1 ? "line" : "lines")}.")}\n\nSent by FaceMarQ for {owner.DisplayName}.\n";
         return new Letter($"{s.Name}, {cover.Period}", text, file, ran.Sheet.Count);
 
         static string Words(ReportFigure f) => f.Type is ReportCell.Hours or ReportCell.Minutes ? Clocks.Hours((int)f.Value) : f.Value.ToString("#,0.##", CultureInfo.InvariantCulture);
@@ -162,7 +162,7 @@ internal sealed class Postman(IServiceScopeFactory scopes, Clock clock, ILogger<
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<Db>().ReportSchedules.Where(s => s.LastError == Post.OnItsWay).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastError, "FaceMarq was stopped while this was being sent, so it may or may not have arrived."), stop);
+            await scope.ServiceProvider.GetRequiredService<Db>().ReportSchedules.Where(s => s.LastError == Post.OnItsWay).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastError, "FaceMarQ was stopped while this was being sent, so it may or may not have arrived."), stop);
         }
         catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Interrupted reports could not be marked"); }
 

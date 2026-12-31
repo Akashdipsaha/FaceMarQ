@@ -32,7 +32,7 @@ export default function Profile() {
   const back = { to: `/people${state?.list ?? ''}`, label: 'People' }
   const name = d?.row.name
   useEffect(() => {
-    if (name) document.title = `${name} · FaceMarq`
+    if (name) document.title = `${name} · FaceMarQ`
   }, [name])
   if (query.error || !Number.isInteger(id))
     return (
@@ -121,7 +121,7 @@ export default function Profile() {
                   onSelect: () =>
                     void confirm({
                       title: `Erase the personal data of ${p.name}?`,
-                      body: `Name, photo, face, phone, private details and documents are deleted for good. The attendance of the past stays under the number ${p.empNo}. This cannot be undone, also not from FaceMarq's history.`,
+                      body: `Name, photo, face, phone, private details and documents are deleted for good. The attendance of the past stays under the number ${p.empNo}. This cannot be undone, also not from FaceMarQ's history.`,
                       action: 'Erase for good',
                       danger: true,
                       type: p.empNo,

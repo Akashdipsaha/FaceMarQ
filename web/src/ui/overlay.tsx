@@ -276,6 +276,10 @@ export function confirm(ask: Ask): Promise<boolean> {
 
 const leaving: Ask = { title: 'Leave without saving?', body: 'What you changed here will be lost.', action: 'Discard changes', danger: true }
 
+let editing = 0
+/** Somebody has typed something that is not saved, or works in a dialog. */
+export const beingEdited = () => editing > 0 || !!document.querySelector('dialog[open]')
+
 /** For pages with a form of their own: asks before somebody goes elsewhere, reloads or closes the window with unsaved input. */
 export function useUnsaved(unsaved: boolean) {
   // filters in the address leave the form where it is, another tab of the page does not
@@ -288,7 +292,11 @@ export function useUnsaved(unsaved: boolean) {
     if (!unsaved) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    editing++
+    return () => {
+      editing--
+      window.removeEventListener('beforeunload', warn)
+    }
   }, [unsaved])
 }
 

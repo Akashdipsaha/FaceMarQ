@@ -23,7 +23,7 @@ export default function PersonMonth() {
   const link = (n: { id: number }) => `/time/person/${n.id}?month=${month}${view === 'table' ? '&view=table' : ''}`
   const range = rangeOf(data?.days ?? [])
   useEffect(() => {
-    document.title = `${p?.name ?? 'Attendance'} · FaceMarq`
+    document.title = `${p?.name ?? 'Attendance'} · FaceMarQ`
   }, [p?.name])
 
   return (

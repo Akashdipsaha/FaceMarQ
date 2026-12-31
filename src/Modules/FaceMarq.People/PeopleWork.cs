@@ -27,7 +27,7 @@ public sealed class PeopleWork(Db db, DayKeeper days, Clock clock, Tasks tasks, 
     {
         await db.SaveChangesAsync();
         if (from is not { } start || ids.Count == 0) return null;
-        // nothing is made for years before FaceMarq had any attendance
+        // nothing is made for years before FaceMarQ had any attendance
         var first = await db.Days.IgnoreQueryFilters().MinAsync(d => (DateOnly?)d.Date) ?? Today;
         if (start < first) start = first;
         if (start > Today) return null;

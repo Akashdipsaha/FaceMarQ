@@ -37,7 +37,7 @@ public sealed class BridgeModule : IModule
         bridge.MapPost("/follow/now", async (Follower follower, Bridge b, CancellationToken cancel) =>
         {
             if ((await b.State()).Follow is not { On: true }) throw new Problem("Following is switched off.", status: 409);
-            if (!await follower.Round(cancel, TimeSpan.FromSeconds(45))) throw new Problem("FaceMarq is reading from the old system at this moment. Try again when it has finished.", status: 409);
+            if (!await follower.Round(cancel, TimeSpan.FromSeconds(45))) throw new Problem("FaceMarQ is reading from the old system at this moment. Try again when it has finished.", status: 409);
             return (await b.State()).Follow;
         }).Needs(Permissions.SetupSystem);
     }

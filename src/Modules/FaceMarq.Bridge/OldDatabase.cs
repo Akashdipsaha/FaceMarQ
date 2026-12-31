@@ -70,7 +70,7 @@ internal sealed class OldDatabase(OldLogin login) : IOldSource
         _connection = new SqlConnection(new SqlConnectionStringBuilder
         {
             DataSource = login.Server, InitialCatalog = login.Database, UserID = login.User, Password = login.Password,
-            ApplicationIntent = ApplicationIntent.ReadOnly, ApplicationName = "FaceMarq (reads only)", ConnectTimeout = 15, ConnectRetryCount = 0, Pooling = false,
+            ApplicationIntent = ApplicationIntent.ReadOnly, ApplicationName = "FaceMarQ (reads only)", ConnectTimeout = 15, ConnectRetryCount = 0, Pooling = false,
             // the network between the two servers can be a public one, so the traffic is always encrypted
             Encrypt = SqlConnectionEncryptOption.Mandatory, TrustServerCertificate = !login.CheckCertificate, PersistSecurityInfo = false,
         }.ConnectionString);

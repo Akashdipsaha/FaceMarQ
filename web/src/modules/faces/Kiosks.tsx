@@ -216,7 +216,7 @@ function PairDialog({ code, name, paired, onAgain, onClose }: { code: PairingCod
             </li>
           </ol>
         )}
-        {!done && here && !code.address && <Note tone="late">This address works on this computer only. Other devices can be paired once FaceMarq is installed for the network.</Note>}
+        {!done && here && !code.address && <Note tone="late">This address works on this computer only. Other devices can be paired once FaceMarQ is installed for the network.</Note>}
         {!done && !here && location.protocol !== 'https:' && <Note tone="late">Browsers allow the camera only on secure addresses. Set up https first, as the installation guide shows.</Note>}
       </div>
     </Dialog>

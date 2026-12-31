@@ -15,7 +15,7 @@ internal sealed class Draft(int row, Dictionary<string, string> cells)
     public string Action => Errors.Count > 0 ? "Wrong" : Person is null ? "Add" : Values.Count == 0 ? "Same" : "Update";
 }
 
-/// <summary>A department or other list entry that the file names and FaceMarq does not know yet.</summary>
+/// <summary>A department or other list entry that the file names and FaceMarQ does not know yet.</summary>
 internal sealed record NewItem(ListKind Kind, string Name)
 {
     public override string ToString() => Name;

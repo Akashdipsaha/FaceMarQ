@@ -230,7 +230,7 @@ function useEngine() {
 const cameraWords = {
   denied: ['The browser may not use the camera', 'Allow the camera for this address in the browser, then try again.'],
   missing: ['No camera found', 'Connect one, or close the program that is using it. You can also use photos.'],
-  insecure: ['The camera needs a secure address', 'Open FaceMarq with https. Photos work without it.'],
+  insecure: ['The camera needs a secure address', 'Open FaceMarQ with https. Photos work without it.'],
 } as const
 
 function CameraShots({ onDone }: { onDone: (shots: Shot[]) => void }) {

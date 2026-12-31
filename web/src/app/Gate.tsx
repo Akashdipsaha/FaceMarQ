@@ -54,16 +54,16 @@ export function SignIn({ state }: { state: SignInState }) {
 
 /** The very first visit: nobody can sign in yet, so the first person makes the administrator account. */
 export function FirstAccount({ state }: { state: SignInState }) {
-  const [f, setF] = useState({ company: '', displayName: '', name: 'admin', password: '', again: '', code: '' })
+  const [f, setF] = useState({ displayName: '', name: 'admin', password: '', again: '', code: '' })
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v })
   const send = useSend(() => call('POST', 'auth/setup', { ...f, code: f.code || null }), { areas: ['auth/state'] })
   const differs = f.again !== '' && f.again !== f.password
   const err = (k: string) => fieldError(send.error, k)
   return (
     <Frame>
-      <h1>Welcome to FaceMarq</h1>
+      <h1>Welcome to FaceMarQ</h1>
       <p className="muted" style={{ margin: '4px 0 24px' }}>
-        Create the administrator account. You can add everybody else afterwards.
+        Create the administrator account. It sees and manages every company and unit. You can add everybody else afterwards.
       </p>
       <form
         className="stack"
@@ -72,8 +72,7 @@ export function FirstAccount({ state }: { state: SignInState }) {
           if (!differs) send.mutate()
         }}
       >
-        <TextField label="Company or group" hint="Only the name printed on reports. Your units are not affected, and you can change it later." value={f.company} onChange={set('company')} error={err('company')} autoFocus required />
-        <TextField label="Your name" value={f.displayName} onChange={set('displayName')} error={err('displayName')} autoComplete="name" required />
+        <TextField label="Your name" value={f.displayName} onChange={set('displayName')} error={err('displayName')} autoComplete="name" autoFocus required />
         <TextField label="User name" value={f.name} onChange={set('name')} error={err('name')} autoComplete="username" autoCapitalize="none" required />
         <TextField label="Password" hint="At least 10 characters. A short sentence works well." type="password" value={f.password} onChange={set('password')} error={err('password')} autoComplete="new-password" required />
         <TextField label="Password again" type="password" value={f.again} onChange={set('again')} error={differs ? 'The two passwords are different.' : undefined} autoComplete="new-password" required />

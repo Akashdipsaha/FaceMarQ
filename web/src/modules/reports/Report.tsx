@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import type { ReportInfo, ReportPage, ReportPerson } from '@/api/reports'
 import { call, fieldError, useApi, useChoices, useSend } from '@/app/api'
+import { useFocus } from '@/app/focus-store'
 import { useSession } from '@/app/session'
 import { monthOf, showDay, showRange, today } from '@/lib/dates'
 import { Button, Checkbox, Columns, Combobox, DefList, Dialog, Empty, type IconName, Menu, Note, NumberField, Page, Panel, Popover, RangeField, SelectField, Skeleton, Stat, Switch, TextField, type Tone, count, toast } from '@/ui'
@@ -47,6 +48,7 @@ export const clean = (q: URLSearchParams) => {
 }
 
 function One({ info, star, company }: { info: ReportInfo; star: boolean; company: string }) {
+  const focus = useFocus()
   const a = useAddress()
   const { can, displayName } = useSession()
   const go = useNavigate()
@@ -74,6 +76,8 @@ function One({ info, star, company }: { info: ReportInfo; star: boolean; company
     }
   }
   const save = (format: string) => void file.get(`/api/reports/run/${info.key}/file?format=${format}${query ? `&${query}` : ''}`)
+  // what is kept for later must not depend on what is chosen at the top by then
+  const kept = focus && !new URLSearchParams(query).has('unit') ? `${query ? `${query}&` : ''}unit=${focus}` : query
   const linkTo = can('time.view') ? (id: number, date: string | null) => `/time/person/${id}?month=${monthOf(date ?? data?.to ?? today())}` : can('people.view') ? (id: number) => `/people/${id}` : undefined
 
   return (
@@ -86,7 +90,7 @@ function One({ info, star, company }: { info: ReportInfo; star: boolean; company
         <>
           <Star report={info.key} title={info.title} on={star} />
           {can('reports.schedule') && (
-            <Button icon="paper-plane-tilt" to={`/reports/schedules?new=${info.key}&q=${encodeURIComponent(query)}`}>
+            <Button icon="paper-plane-tilt" to={`/reports/schedules?new=${info.key}&q=${encodeURIComponent(kept)}`}>
               Send regularly
             </Button>
           )}
@@ -158,7 +162,7 @@ function One({ info, star, company }: { info: ReportInfo; star: boolean; company
           </Panel>
         </>
       )}
-      {saving && <SaveView report={info.key} query={query} onClose={() => setSaving(false)} />}
+      {saving && <SaveView report={info.key} query={kept} onClose={() => setSaving(false)} />}
       {paper && <ReportPaper company={company} title={info.title} period={period} page={paper.page} split={paper.split} madeBy={displayName} onDone={() => setPaper(null)} />}
     </Page>
   )

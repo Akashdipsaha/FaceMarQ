@@ -19,7 +19,7 @@ export default function Jobs() {
   const range = from && to ? { from, to } : null
   const filtered = !!(terminal || kind || from || at.text('q'))
   return (
-    <Page title="Jobs" lead="Everything FaceMarq asked of the terminals, and what came of it. A job waits until its terminal calls in.">
+    <Page title="Jobs" lead="Everything FaceMarQ asked of the terminals, and what came of it. A job waits until its terminal calls in.">
       <LinkOff link={list.data?.link} />
       <div className="filters tm-filters">
         <Search value={q} onChange={setQ} placeholder="Name or employee number" />

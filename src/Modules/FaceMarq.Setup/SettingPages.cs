@@ -54,7 +54,7 @@ internal static class SettingPages
         {
             var to = (input.To ?? "").Trim();
             if (!UnitParts.Mail(to)) throw new Problem("Enter an e-mail address.", "to");
-            try { await mail.Send([to], "Test from FaceMarq", $"This is a test. If you can read it, FaceMarq of {settings.Text("company.name")} can send e-mail."); }
+            try { await mail.Send([to], "Test from FaceMarQ", $"This is a test. If you can read it, FaceMarQ of {await Company.Name(db, settings)} can send e-mail."); }
             catch (Exception e) when (e is not Problem)
             {
                 throw new Problem(e switch

@@ -1,6 +1,6 @@
-# Working on FaceMarq
+# Working on FaceMarQ
 
-FaceMarq is one server (ASP.NET Core on .NET 10, PostgreSQL 18) and one web app (React). The server is a
+FaceMarQ is one server (ASP.NET Core on .NET 10, PostgreSQL 18) and one web app (React). The server is a
 modular monolith: every area is a class library that plugs into the host.
 
 ```
@@ -62,5 +62,5 @@ Screens are panes of frosted glass over one still sky. It must feel calm, so the
 
 ## The Windows download
 
-`bash tools/package.sh` (Git Bash on 64-bit Windows, .NET 10 SDK, Node 26, after `npm ci`) builds `dist/FaceMarq`, about 320 MB: server, web pages, database,
-the double-click files and the printed guide. Copy the whole folder to the computer where FaceMarq is to run.
+`bash tools/package.sh` (Git Bash on 64-bit Windows, .NET 10 SDK, Node 26, after `npm ci`) builds `dist/FaceMarQ`, about 320 MB: server, web pages, database,
+the double-click files and the printed guide. Copy the whole folder to the computer where FaceMarQ is to run.

@@ -85,6 +85,17 @@
       padding: 26px 22px 28px;
     }
   }
+  .focus-switch {
+    flex: 0 1 250px;
+    min-width: 0;
+  }
+  .focus-switch[data-on] .input {
+    border-color: var(--brand);
+    background: var(--brand-wash);
+  }
+  .focus-switch[data-on] input {
+    font-weight: 600;
+  }
   .search-button {
     display: flex;
     align-items: center;
@@ -161,6 +172,18 @@
   @media (max-width: 860px) {
     .wide-only,
     .search-button .kbd {
+      display: none;
+    }
+    /* room for the unit: the search shrinks to its sign */
+    .focus-switch {
+      flex: 1 1 auto;
+    }
+    .focus-switch ~ .search-button {
+      flex: none;
+      width: 38px;
+    }
+    .focus-switch ~ .search-button span,
+    .focus-switch ~ .search-button + div {
       display: none;
     }
   }

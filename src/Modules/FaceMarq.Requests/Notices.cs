@@ -22,7 +22,7 @@ internal sealed class Notices(Db db, Live live, Alerts alerts, Mail mail, Clock 
         {
             var employees = now.Select(p => p.EmployeeId).OfType<int>().ToArray();
             var to = await db.Employees.IgnoreQueryFilters().Where(e => employees.Contains(e.Id) && e.Email != null && e.State == EmployeeState.Active).Select(e => e.Email!).ToListAsync();
-            Send(to, $"{r.Employee.Name} asks for {Words(r)}", $"{r.Employee.Name} ({r.Employee.EmpNo}) asks for {Words(r)}.\n\nPlease decide in FaceMarq under Requests.");
+            Send(to, $"{r.Employee.Name} asks for {Words(r)}", $"{r.Employee.Name} ({r.Employee.EmpNo}) asks for {Words(r)}.\n\nPlease decide in FaceMarQ under Requests.");
         }
     }
 
@@ -34,7 +34,7 @@ internal sealed class Notices(Db db, Live live, Alerts alerts, Mail mail, Clock 
         Tell(r, users);
         await Bell(r.Employee!.UnitId, false);
         var what = r.State switch { RequestState.Approved => "is approved", RequestState.Rejected => "was rejected", RequestState.SentBack => "came back with a question", RequestState.Revoked => "is no longer approved", _ => null };
-        if (mail.Ready && what is not null && users.Count > 0 && r.Employee.Email is { } to) Send([to], $"Your request for {Words(r)} {what}", $"Your request for {Words(r)} {what}.\n\nOpen My requests in FaceMarq to see the details.");
+        if (mail.Ready && what is not null && users.Count > 0 && r.Employee.Email is { } to) Send([to], $"Your request for {Words(r)} {what}", $"Your request for {Words(r)} {what}.\n\nOpen My requests in FaceMarQ to see the details.");
     }
 
     private void Tell(Request r, IEnumerable<int> users)
@@ -70,7 +70,7 @@ internal sealed class Notices(Db db, Live live, Alerts alerts, Mail mail, Clock 
         var waiting = await db.Requests.AsNoTracking().Where(r => r.State == RequestState.Waiting).Select(r => new { r.EmployeeId, r.Employee!.DepartmentId, r.Employee.UnitId, r.Level, Since = r.Steps.OrderByDescending(s => s.Id).Select(s => (DateTimeOffset?)s.At).FirstOrDefault() ?? r.CreatedAt }).ToListAsync();
         var late = waiting.Where(r => clock.Utc - r.Since > Late).SelectMany(r => Deciders.Now(deciders.For(new Who(r.EmployeeId, r.DepartmentId, r.UnitId)), r.Level)?.People ?? []).Where(p => p.EmployeeId is not null).GroupBy(p => p.EmployeeId!.Value).ToDictionary(g => g.Key, g => g.Count());
         var addresses = await db.Employees.AsNoTracking().Where(e => late.Keys.Contains(e.Id) && e.Email != null && e.State == EmployeeState.Active).Select(e => new { e.Id, e.Email }).ToListAsync();
-        foreach (var a in addresses) Send([a.Email!], $"{(late[a.Id] == 1 ? "1 request waits" : $"{late[a.Id]} requests wait")} for your decision", "They have waited for more than two days. After five days the next level may decide as well.\n\nPlease open FaceMarq under Requests.");
+        foreach (var a in addresses) Send([a.Email!], $"{(late[a.Id] == 1 ? "1 request waits" : $"{late[a.Id]} requests wait")} for your decision", "They have waited for more than two days. After five days the next level may decide as well.\n\nPlease open FaceMarQ under Requests.");
     }
 
     /// <summary>In the background: a slow mail server must not hold up a decision.</summary>

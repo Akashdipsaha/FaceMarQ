@@ -1,9 +1,11 @@
+import { useFocusKey } from '@/app/focus-store'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { TaskInfo } from '@/api/platform'
 import type { Counted, DayRow, DayTotals, RecalculateInput, TaskStarted } from '@/api/time'
-import { type ApiError, call, fieldError, url, useApi, useChoices, useSend } from '@/app/api'
+import { type ApiError, call, fieldError, url, useApi, useSend } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { type Day, addDays, daysBetween, getZone, nowMinutes, showDay, showRange, today as dayNow } from '@/lib/dates'
 import { Button, Checkbox, Combobox, DateField, DayStrip, Dialog, hhmm, Meter, Note, Popover, Search, type Span, type Tick, TimeField, type Tone, count, told } from '@/ui'
 import './time.css'
@@ -161,7 +163,7 @@ export function usePeopleFilters(): PeopleFilters {
 /** One row of filters: unit, department and search, and the less common ones behind a button. */
 export function FilterBar({ children }: { children?: ReactNode }) {
   const a = useAddress()
-  const lists = useChoices()
+  const lists = useListChoices()
   const [text, setText] = useState(a.get('q') ?? '')
   const sent = useRef(text)
   useEffect(() => {
@@ -233,7 +235,7 @@ export function UnitFilter() {
   ) : null
 }
 export function useUnits() {
-  const lists = useChoices()
+  const lists = useListChoices()
   return useMemo(() => tree(lists?.units ?? []), [lists])
 }
 
@@ -253,8 +255,9 @@ export function tree(units: readonly { id: number; name: string; parentId: numbe
 /** Reads a long list part by part. Call `more` when its end comes into view. */
 export function usePages<P extends { rows: unknown[]; total: number }>(path: string | null, params: Parameters<typeof url>[1], size = 100, every?: number) {
   const address = path == null ? '' : url(path, { ...params, take: size })
+  const focus = useFocusKey('time')
   const q = useInfiniteQuery<P, ApiError>({
-    queryKey: ['time', 'pages', address],
+    queryKey: ['time', 'pages', address, focus],
     queryFn: ({ pageParam }) => call<P>('GET', `${address}&skip=${pageParam as number}`),
     initialPageParam: 0,
     getNextPageParam: (last, all) => {

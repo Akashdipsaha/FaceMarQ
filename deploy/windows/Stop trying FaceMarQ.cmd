@@ -1,5 +1,5 @@
 @echo off
-title FaceMarq
+title FaceMarQ
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0facemarq.ps1" stop -Trial
 echo.
 pause

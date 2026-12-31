@@ -8,7 +8,7 @@ public sealed record CopyConnect(string? Server, string? Database, string? User,
 public sealed record CopyFound(DateTimeOffset At, int Units, int People, int Active, int Terminals, long Punches, DateTime? FirstPunch, DateTime? LastPunch);
 
 /// <param name="From">Punches and days before this date stay behind. Empty: everything.</param>
-/// <param name="KeepUntil">First day of the last month whose days are copied as the old system worked them out, and closed. Later days are worked out by FaceMarq.</param>
+/// <param name="KeepUntil">First day of the last month whose days are copied as the old system worked them out, and closed. Later days are worked out by FaceMarQ.</param>
 /// <param name="FixClock">Put punches right that were stored hours too early.</param>
 public sealed record CopyChoices(DateOnly? From, DateOnly KeepUntil, bool Faces, bool Punches, bool FixClock, bool Days, bool Users, bool Photos);
 
@@ -28,7 +28,7 @@ public sealed record ImportNote(string Key, string Title, string Meaning, bool D
 public sealed record MonthSums(int Days, int Present, int Absent, int OnePunch, int Late, int Early, long WorkMinutes, long OvertimeMinutes);
 public sealed record MonthCheck(DateOnly Month, MonthSums Old, MonthSums Here);
 public sealed record AgreementLine(string What, int Days, string? Example);
-/// <summary>Days of closed months worked out again by FaceMarq from the punches, next to what the old system had stored. Nothing of it is kept.</summary>
+/// <summary>Days of closed months worked out again by FaceMarQ from the punches, next to what the old system had stored. Nothing of it is kept.</summary>
 public sealed record Agreement(DateOnly From, DateOnly To, int People, int Days, int Same, IReadOnlyList<AgreementLine> Differences);
 public sealed record CopyResult(ImportState State, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string? Message, IReadOnlyList<ImportCount> Counts, IReadOnlyList<MonthCheck> Months, Agreement? Agreement, IReadOnlyList<ImportNote> Notes);
 

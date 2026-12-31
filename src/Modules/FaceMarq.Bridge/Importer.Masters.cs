@@ -27,7 +27,7 @@ internal sealed partial class Importer
         {
             Dictionary<string, UnitType> typesHere = [];
             await Sync("unittype", "Unit types", Tree(types, t => t.Id, t => t.ParentId), t => t.Id, t => t.Name, db.UnitTypes, t => t.Id, (o, t) => Like(o.Name, t.Name), o => new UnitType { Name = Cut(o.Name, 60) },
-                // the ones FaceMarq starts with are spelled more nicely
+                // the ones FaceMarQ starts with are spelled more nicely
                 (t, o) => { if (!Like(t.Name, o.Name)) t.Name = Cut(o.Name, 60); if (o.ParentId is { } p && typesHere.TryGetValue($"{p}", out var parent) && parent != t) t.Parent = parent; }, typesHere);
 
             Dictionary<string, Contact> contactsHere = [];

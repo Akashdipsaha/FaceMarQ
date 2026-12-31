@@ -18,7 +18,7 @@ public static class Sheets
     public static byte[] Excel<T>(IEnumerable<T> rows, IReadOnlyList<Column<T>> columns, string? title = null)
     {
         using var book = new XLWorkbook();
-        var sheet = book.AddWorksheet("FaceMarq");
+        var sheet = book.AddWorksheet("FaceMarQ");
         var r = 1;
         if (title is not null) { sheet.Cell(r, 1).SetValue(title).Style.Font.SetBold().Font.SetFontSize(13); r += 2; }
         for (var c = 0; c < columns.Count; c++)

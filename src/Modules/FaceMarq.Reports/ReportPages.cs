@@ -17,7 +17,7 @@ internal static class Runner
         return new Ran(report, info, choices, await report.Build(desk, choices), await choices.Words(desk, info));
     }
 
-    public static Cover Cover(Ran ran, Desk desk, string madeBy) => new(desk.Settings.Text("company.name"), ran.Info.Title, PeriodWords(ran.Info, ran.Choices, desk), ran.Filters, madeBy, desk.Clock.Now, ran.Info.Notes);
+    public static Cover Cover(Ran ran, Desk desk, string madeBy, string company) => new(company, ran.Info.Title, PeriodWords(ran.Info, ran.Choices, desk), ran.Filters, madeBy, desk.Clock.Now, ran.Info.Notes);
     public static string PeriodWords(ReportInfo info, Choices c, Desk desk) => info.Period is null ? $"As of {desk.Clock.Today.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}" : Periods.Words(c.From, c.To);
 
     /// <summary>A name that sorts well in a folder: "Late and early 2026-05-01 to 2026-05-31".</summary>
@@ -100,10 +100,10 @@ internal static class ReportPages
 
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapGet("", (Shelf shelf, Me me, Settings settings) =>
+        api.MapGet("", async (Shelf shelf, Me me, Settings settings, Db db) =>
         {
             var known = Catalogue.All.Select(r => r.Key).ToHashSet();
-            return new ReportGallery([.. Catalogue.All.Select(r => r.Info(me.Can))], [.. shelf.Favourites(me.UserId).Where(known.Contains)], [.. shelf.Recent(me.UserId).Where(known.Contains)], [.. shelf.Views(me.UserId).Where(v => known.Contains(v.Report)).OrderBy(v => v.Name, Order.Text)], settings.Text("company.name"));
+            return new ReportGallery([.. Catalogue.All.Select(r => r.Info(me.Can))], [.. shelf.Favourites(me.UserId).Where(known.Contains)], [.. shelf.Recent(me.UserId).Where(known.Contains)], [.. shelf.Views(me.UserId).Where(v => known.Contains(v.Report)).OrderBy(v => v.Name, Order.Text)], me.Focus ?? await Company.Name(db, settings));
         }).Needs(Permissions.ReportsView);
 
         // the other names in the address are the choices themselves, as Choices reads them
@@ -124,7 +124,7 @@ internal static class ReportPages
             desk.Can = me.Can;
             var ran = await Runner.Run(desk, key, http.QueryString.Value, desk.Clock.Today);
             var csv = format == "csv";
-            var cover = Runner.Cover(ran, desk, me.DisplayName);
+            var cover = Runner.Cover(ran, desk, me.DisplayName, me.Focus ?? await Company.Name(desk.Db, desk.Settings));
             var file = csv ? Book.Csv(ran.Sheet) : Book.Excel(ran.Sheet, cover);
             desk.Db.Audit("Exported", "Report", $"{cover.Title}, {cover.Period}", key, new { Format = csv ? "CSV" : "Excel", Lines = ran.Sheet.Count, Filters = string.Join("; ", cover.Filters) });
             await desk.Db.SaveChangesAsync();

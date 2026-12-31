@@ -191,7 +191,7 @@ export function DocumentsTab({ id }: { id: number }) {
     </Button>
   )
   return (
-    <Panel title="Documents" sub="FaceMarq reminds you 30 days before one of them ends" flush actions={!!query.data?.length && add}>
+    <Panel title="Documents" sub="FaceMarQ reminds you 30 days before one of them ends" flush actions={!!query.data?.length && add}>
       {query.error || !query.data?.length ? (
         <div className="panel-body">
           <Shown of={query} empty={<Empty icon="file-text" title="No documents yet" action={add}>Medical checks, police verification, safety training, licences: enter until when they are valid, and you are reminded in time.</Empty>}>

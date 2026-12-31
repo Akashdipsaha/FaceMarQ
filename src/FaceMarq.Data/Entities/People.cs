@@ -33,7 +33,7 @@ public sealed class Employee : IAudited
     public int? CategoryId { get; set; }
     public ListItem? Category { get; set; }
     public bool MayPunchByPhone { get; set; }
-    /// <summary>Hashed. Used on FaceMarq terminals when the face is not recognised.</summary>
+    /// <summary>Hashed. Used on FaceMarQ terminals when the face is not recognised.</summary>
     [MaxLength(200)] public string? PinHash { get; set; }
     public Guid? PhotoId { get; set; }
     public EmployeeState State { get; set; }

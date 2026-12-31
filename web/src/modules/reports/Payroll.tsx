@@ -45,9 +45,11 @@ export default function Payroll() {
       back={{ to: '/reports', label: 'Reports' }}
       actions={
         <>
-          <div style={{ width: 220 }}>
-            <Combobox multiple aria-label="Units" allLabel="All units" noun="units" options={units} value={unit} onChange={(v) => a.set({ unit: v })} />
-          </div>
+          {units.length !== 1 && (
+            <div style={{ width: 220 }}>
+              <Combobox multiple aria-label="Units" allLabel="All units" noun="units" options={units} value={unit} onChange={(v) => a.set({ unit: v })} />
+            </div>
+          )}
           <MonthStepper value={month} onChange={(m) => a.set({ month: m === usual ? null : m })} />
         </>
       }

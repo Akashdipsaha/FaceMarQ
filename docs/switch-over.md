@@ -1,21 +1,21 @@
-# Moving from SmartFace to FaceMarq
+# Moving from SmartFace to FaceMarQ
 
 The face terminals stay on the wall and keep their own software. **Nothing is installed on them.** A terminal only knows the address of
-the server it reports to. Today that is the old server. You change this one address, and the terminal belongs to FaceMarq.
+the server it reports to. Today that is the old server. You change this one address, and the terminal belongs to FaceMarQ.
 
 ```
 before   terminal ──▶ SmartFace server
-after    terminal ──▶ FaceMarq server
+after    terminal ──▶ FaceMarQ server
 ```
 
 Do it in this order. Nothing is lost at any step, and each step can be taken back.
 
-> **Status:** FaceMarq's terminal connection was built from the messages these terminals exchange and tested with a simulator, not yet with a
+> **Status:** FaceMarQ's terminal connection was built from the messages these terminals exchange and tested with a simulator, not yet with a
 > real terminal. Start with **one** terminal and let it run for some days next to the old system before moving the others.
 
 ## 1. Before you start
 
-- [ ] FaceMarq is installed on a computer that is always on ([how](install.md)) and you can sign in.
+- [ ] FaceMarQ is installed on a computer that is always on ([how](install.md)) and you can sign in.
 - [ ] The terminal can reach that computer: same network or VPN, TCP port 8000 and UDP port 8001 open.
 - [ ] Take a photo of every settings page of the terminal. That is your way back.
 - [ ] You know the administrator ID and passcode of the terminal. The company that installed it has them.
@@ -23,8 +23,8 @@ Do it in this order. Nothing is lost at any step, and each step can be taken bac
 
 ## 2. Bring your data over
 
-In FaceMarq: **Setup, Import old records**. Enter the address and login of the SmartFace database, press **Test connection**, then **Import**.
-FaceMarq only reads there. It never writes, changes or deletes anything in SmartFace, and it does not need SmartFace afterwards.
+In FaceMarQ: **Setup, Import old records**. Enter the address and login of the SmartFace database, press **Test connection**, then **Import**.
+FaceMarQ only reads there. It never writes, changes or deletes anything in SmartFace, and it does not need SmartFace afterwards.
 When you are done, press **Disconnect**: the login is deleted.
 
 Units, people, shifts, holidays, terminals, stored faces, punches and past months come over. Compare the numbers on the result page with SmartFace.
@@ -42,9 +42,9 @@ On the terminal:
 
 Never choose *default settings*, *clear* or *initialise* on the terminal. That deletes the people and their faces.
 
-## 4. Point one terminal to FaceMarq
+## 4. Point one terminal to FaceMarQ
 
-In FaceMarq: open **Terminals, Install a terminal**, enter the 16-digit serial number (on the back or bottom of the device, or under **Menu, System Info, Product Info**) and the unit.
+In FaceMarQ: open **Terminals, Install a terminal**, enter the 16-digit serial number (on the back or bottom of the device, or under **Menu, System Info, Product Info**) and the unit.
 The page shows the values to enter.
 
 On the terminal:
@@ -53,12 +53,12 @@ On the terminal:
 2. Leave the terminal's own IP address as it is.
 3. Open **Push to Server**. Some versions call it *Server* or *Real-time*.
    - Switch: **On**
-   - Server IP: the address of the FaceMarq computer
+   - Server IP: the address of the FaceMarQ computer
    - Command port: **8000**
    - Heartbeat port: **8001**
 4. Save, and restart the terminal if it asks for it.
 
-Usually within a minute the FaceMarq page changes to **Connected**. The names of the menus differ a little between versions; the photos from step 1 show where the old address is.
+Usually within a minute the FaceMarQ page changes to **Connected**. The names of the menus differ a little between versions; the photos from step 1 show where the old address is.
 
 **It stays offline?**
 
@@ -72,9 +72,9 @@ Usually within a minute the FaceMarq page changes to **Connected**. The names of
 ## 5. Try it for a week
 
 - [ ] Someone punches in: it appears in **Today** within seconds, with the right name and time.
-- [ ] The terminal's clock is right. FaceMarq warns from two minutes on, and keeps punches aside when it is more than 10 minutes off.
-- [ ] In FaceMarq, on the terminal's page, press **Read punches again** for the last weeks. Missing punches come in, none twice.
-- [ ] Add a new person in FaceMarq and send them to the terminal. They can punch.
+- [ ] The terminal's clock is right. FaceMarQ warns from two minutes on, and keeps punches aside when it is more than 10 minutes off.
+- [ ] In FaceMarQ, on the terminal's page, press **Read punches again** for the last weeks. Missing punches come in, none twice.
+- [ ] Add a new person in FaceMarQ and send them to the terminal. They can punch.
 - [ ] At the end of the week compare the register with the paper list or the old system.
 
 **Way back:** enter the old server address again. The terminal goes on as before.
@@ -85,11 +85,11 @@ One unit per day, at a quiet hour and not in the last days of a pay month. Repea
 
 ## 7. Switch the old software off
 
-Only when every terminal reports to FaceMarq and one payroll month has been closed with it.
+Only when every terminal reports to FaceMarQ and one payroll month has been closed with it.
 
 On the old server:
 
-1. In FaceMarq run the import a last time, then turn **Keep following** off.
+1. In FaceMarQ run the import a last time, then turn **Keep following** off.
 2. Back up the SmartFace database in SQL Server Management Studio: right-click the database, **Tasks**, **Back Up**. Copy the file to another disk and keep it. Attendance records have to be kept for years.
 3. Copy the website's folder and the folder of its scheduler service to the same place.
 4. **Services**: find the SmartFace services, stop each one and set **Startup type** to **Disabled**.

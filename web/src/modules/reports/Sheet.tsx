@@ -1,3 +1,4 @@
+import { useFocusKey } from '@/app/focus-store'
 import { useQueries } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { type CSSProperties, type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react'
@@ -57,9 +58,10 @@ export function Sheet({ label, first, address, sort, onSort, linkTo, stale }: Pr
     const list = [...need].filter((n) => n > 0)
     return list.length === 2 ? Array.from({ length: list[1]! - list[0]! + 1 }, (_, i) => list[0]! + i) : list
   }, [items[0]?.index, items.at(-1)?.index, starts, first.total])
+  const focus = useFocusKey('reports')
   const more = useQueries({
     queries: parts.map((n) => ({
-      queryKey: ['reports', 'lines', address, n],
+      queryKey: ['reports', 'lines', address, n, focus],
       queryFn: () => call<ReportPage>('GET', `${address}${address.includes('?') ? '&' : '?'}skip=${n * PART}&take=${PART}`),
       staleTime: 60_000,
       enabled: !stale,

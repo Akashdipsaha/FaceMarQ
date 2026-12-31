@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs FaceMarq on Windows. Everything it needs is in this folder; nothing is downloaded.
+  Runs FaceMarQ on Windows. Everything it needs is in this folder; nothing is downloaded.
 
 .EXAMPLE
   .\facemarq.ps1 check
@@ -8,7 +8,7 @@
 
 .EXAMPLE
   .\facemarq.ps1 start
-  Tries FaceMarq on this computer only. No administrator rights needed. Opens http://localhost:5080
+  Tries FaceMarQ on this computer only. No administrator rights needed. Opens http://localhost:5080
 
 .EXAMPLE
   .\facemarq.ps1 install
@@ -20,7 +20,7 @@
 
 .EXAMPLE
   .\facemarq.ps1 backup -To E:\Backups
-  Copies the database, photos and key. Stops FaceMarq for about a minute; terminals keep their punches meanwhile.
+  Copies the database, photos and key. Stops FaceMarQ for about a minute; terminals keep their punches meanwhile.
   With -Daily, Windows does this every night at 02:30 and keeps the last 14 copies.
 
 .EXAMPLE
@@ -30,7 +30,7 @@
 .NOTES
   start      starts it, also after it was installed
   stop       ends it until the next start
-  status     shows whether FaceMarq is running
+  status     shows whether FaceMarQ is running
   uninstall  removes the services and firewall rules. The data folder stays.
 #>
 param(
@@ -46,7 +46,7 @@ param(
   [switch]$Daily,
   [switch]$NewCertificate,
   [switch]$NoBrowser,
-  # "stop" from the trial folder must never end the installed FaceMarq
+  # "stop" from the trial folder must never end the installed FaceMarQ
   [switch]$Trial,
   # the window of a double-click stays open until somebody has read it
   [switch]$Pause
@@ -62,26 +62,26 @@ trap {
 }
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$installed = Get-Service FaceMarq -ErrorAction SilentlyContinue
+$installed = Get-Service FaceMarQ -ErrorAction SilentlyContinue
 $given = $PSBoundParameters
 $web = 'http://127.0.0.1:5080' # "localhost" costs two seconds each time, because Windows asks for the IPv6 address first
 
 # Where it was installed. The service knows it too, should the entry in the registry be missing.
 function Get-InstalledFolder {
-  $entry = (Get-ItemProperty 'HKLM:\SOFTWARE\FaceMarq' -ErrorAction SilentlyContinue).Folder
+  $entry = (Get-ItemProperty 'HKLM:\SOFTWARE\FaceMarQ' -ErrorAction SilentlyContinue).Folder
   if ($entry) { return $entry }
-  $path = (Get-CimInstance Win32_Service -Filter "Name='FaceMarq'").PathName
-  if ($path -match '^"?(.+)\\server\\FaceMarq\.Server\.exe') { return $Matches[1] }
-  throw 'FaceMarq is installed, but its folder was not found. Install it again with 3 Install FaceMarq.'
+  $path = (Get-CimInstance Win32_Service -Filter "Name='FaceMarQ'").PathName
+  if ($path -match '^"?(.+)\\server\\FaceMarQ\.Server\.exe') { return $Matches[1] }
+  throw 'FaceMarQ is installed, but its folder was not found. Install it again with 3 Install FaceMarQ.'
 }
 
 $root = $here
 if ($Action -eq 'install' -or $installed) {
-  $root = if ($installed) { Get-InstalledFolder } else { "$env:SystemDrive\FaceMarq" }
+  $root = if ($installed) { Get-InstalledFolder } else { "$env:SystemDrive\FaceMarQ" }
   if ($Action -eq 'install' -and $Folder) {
     $wanted = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
-    if ($wanted -match '^[A-Za-z]:$') { throw 'Choose a folder and not a whole drive, for example: -Folder D:\FaceMarq' }
-    if ($installed -and $wanted -ne $root) { throw "FaceMarq is installed in $root already. Leave out -Folder to update it there." }
+    if ($wanted -match '^[A-Za-z]:$') { throw 'Choose a folder and not a whole drive, for example: -Folder D:\FaceMarQ' }
+    if ($installed -and $wanted -ne $root) { throw "FaceMarQ is installed in $root already. Leave out -Folder to update it there." }
     $root = $wanted
   }
 }
@@ -169,7 +169,7 @@ function Wait-Server {
     Start-Sleep -Seconds 1
   }
   $log = if ($Action -eq 'install' -or $installed) { 'Event Viewer, Windows Logs, Application' } else { "$data\server.log and $data\server-errors.log" }
-  throw "FaceMarq did not answer at http://localhost:5080. The reason is in: $log"
+  throw "FaceMarQ did not answer at http://localhost:5080. The reason is in: $log"
 }
 
 # The addresses this computer has in the network, the one that leads to the other computers first.
@@ -185,7 +185,7 @@ function Get-Addresses {
 function Select-Port([string]$Parameter, [int]$Wanted, [int]$Other, [switch]$Udp) {
   if (Test-PortFree $Wanted -Udp:$Udp) { return $Wanted }
   if ($given.ContainsKey($Parameter) -or -not (Test-PortFree $Other -Udp:$Udp)) { throw "Port $Wanted is used by another program. Choose another one, for example: -$Parameter $($Other + 10)" }
-  Write-Host "Port $Wanted is used by another program, so FaceMarq takes $Other." -ForegroundColor Yellow
+  Write-Host "Port $Wanted is used by another program, so FaceMarQ takes $Other." -ForegroundColor Yellow
   $Other
 }
 
@@ -220,7 +220,7 @@ function New-DataFolder {
 }
 
 function Set-DataAccess {
-  icacls $data /grant 'NT SERVICE\FaceMarq:(OI)(CI)M' /Q | Out-Null
+  icacls $data /grant 'NT SERVICE\FaceMarQ:(OI)(CI)M' /Q | Out-Null
   icacls "$data\db" /grant '*S-1-5-20:(OI)(CI)F' /T /Q | Out-Null
 }
 
@@ -229,15 +229,15 @@ function Copy-Folder([string]$Source, [string]$Target, [string[]]$Options) {
   if ($LASTEXITCODE -ge 8) { throw "Copying $Source to $Target failed. Is the disk full, or is a file open?" }
 }
 
-function Start-Installed { Start-Service FaceMarqDatabase; Start-Service FaceMarq }
-function Stop-Installed { foreach ($s in 'FaceMarq', 'FaceMarqDatabase') { if (Get-Service $s -ErrorAction SilentlyContinue) { Stop-Service $s } } }
+function Start-Installed { Start-Service FaceMarQDatabase; Start-Service FaceMarQ }
+function Stop-Installed { foreach ($s in 'FaceMarQ', 'FaceMarQDatabase') { if (Get-Service $s -ErrorAction SilentlyContinue) { Stop-Service $s } } }
 
 # Windows marks files from a download or an e-mail and then asks about each program
 function Unlock-Files { Get-ChildItem $here -Recurse -File -Include *.exe, *.dll, *.ps1, *.cmd | Unblock-File -ErrorAction SilentlyContinue }
 
 function Assert-Complete {
   foreach ($f in 'server\FaceMarq.Server.exe', 'server\wwwroot\index.html', 'postgres\bin\postgres.exe', 'postgres\share') {
-    if (-not (Test-Path (Join-Path $here $f))) { throw "$f is missing. Copy the whole FaceMarq folder again. If it came as a zip file, right-click it, choose 'Extract All' and start from the extracted folder." }
+    if (-not (Test-Path (Join-Path $here $f))) { throw "$f is missing. Copy the whole FaceMarQ folder again. If it came as a zip file, right-click it, choose 'Extract All' and start from the extracted folder." }
   }
 }
 
@@ -246,7 +246,7 @@ function Start-Trial {
   Unlock-Files
   if (-not (Test-PortFree 5080) -and -not (Test-Server)) { throw 'Another program uses port 5080. End it, or restart the computer, and try again.' }
   $DatabasePort = Get-DatabasePort
-  Write-Host 'Starting FaceMarq. The first time takes about a minute.'
+  Write-Host 'Starting FaceMarQ. The first time takes about a minute.'
   $password = Initialize-Database
   & "$pg\pg_ctl.exe" -D "$data\db" status | Out-Null
   if ($LASTEXITCODE -ne 0) {
@@ -287,20 +287,20 @@ switch ($Action) {
     }
     $os = Get-CimInstance Win32_OperatingSystem
     Write-Host ''
-    Write-Host "Is $env:COMPUTERNAME ready for FaceMarq?"
-    Show ([Environment]::Is64BitOperatingSystem -and [Environment]::OSVersion.Version.Build -ge 17763) $os.Caption 'FaceMarq needs 64-bit Windows 10, Windows 11, or Windows Server 2019 or newer.'
+    Write-Host "Is $env:COMPUTERNAME ready for FaceMarQ?"
+    Show ([Environment]::Is64BitOperatingSystem -and [Environment]::OSVersion.Version.Build -ge 17763) $os.Caption 'FaceMarQ needs 64-bit Windows 10, Windows 11, or Windows Server 2019 or newer.'
     Show ($os.TotalVisibleMemorySize -gt 3.5MB) ('{0:N0} GB of memory' -f ($os.TotalVisibleMemorySize / 1MB)) 'At least 4 GB are needed.'
-    if ($here -match '^\\\\') { Show $false 'This folder is on another computer' 'Copy the FaceMarq folder to a disk of this computer and start from there.' }
+    if ($here -match '^\\\\') { Show $false 'This folder is on another computer' 'Copy the FaceMarQ folder to a disk of this computer and start from there.' }
     # it is tried in this folder, and installed on the drive of Windows
     foreach ($drive in @($root, $(if ($Folder) { $Folder } else { $env:SystemDrive })) -match '^[A-Za-z]:' -replace ':.*$', '' | Select-Object -Unique) {
       $free = (Get-PSDrive $drive).Free
       Show ($free -gt 20GB) ('{0:N0} GB free on drive {1}' -f ($free / 1GB), $drive.ToUpper()) 'At least 20 GB should be free.'
     }
     $whole = $true; try { Assert-Complete } catch { $whole = $false; $why = $_.Exception.Message }
-    Show $whole 'FaceMarq folder complete' $why
-    if ($installed) { Write-Host '  FaceMarq is installed here. Its ports are in use by itself.' }
+    Show $whole 'FaceMarQ folder complete' $why
+    if ($installed) { Write-Host '  FaceMarQ is installed here. Its ports are in use by itself.' }
     else {
-      Show (Test-PortFree 5080) 'Port 5080 for this computer' 'Another program uses it, or you are trying FaceMarq right now: then double-click Stop trying FaceMarq and check again. FaceMarq cannot do without this port.'
+      Show (Test-PortFree 5080) 'Port 5080 for this computer' 'Another program uses it, or you are trying FaceMarQ right now: then double-click Stop trying FaceMarQ and check again. FaceMarQ cannot do without this port.'
       Show (Test-PortFree $Port) "Port $Port for browsers" 'Often IIS or another website. The installer takes 5443 by itself, and the address then ends in :5443'
       Show (Test-PortFree $TerminalPort) "Port $TerminalPort for wall terminals" 'Often the old attendance software. The installer takes 8100 by itself; enter that number on the terminals.'
       Show (Test-PortFree $HeartbeatPort -Udp) "Port $HeartbeatPort for the heartbeat of wall terminals" 'Often the old attendance software. The installer takes 8101 by itself; enter that number on the terminals.'
@@ -317,24 +317,24 @@ switch ($Action) {
   'start' {
     if ($installed) {
       if (-not (Test-Server)) { Assert-Admin; Start-Installed; Wait-Server }
-      Write-Host 'FaceMarq is installed on this computer and running at http://localhost:5080'
+      Write-Host 'FaceMarQ is installed on this computer and running at http://localhost:5080'
     }
     else {
       Start-Trial
-      Write-Host 'FaceMarq is running at http://localhost:5080 (this computer only). You can close this window.'
-      Write-Host 'To end FaceMarq, double-click Stop trying FaceMarq.'
+      Write-Host 'FaceMarQ is running at http://localhost:5080 (this computer only). You can close this window.'
+      Write-Host 'To end FaceMarQ, double-click Stop trying FaceMarQ.'
     }
     if (-not $NoBrowser) { Start-Process 'http://localhost:5080' }
   }
 
   'stop' {
-    if ($installed -and $Trial) { Write-Host 'FaceMarq is installed here and goes on running. There is nothing to stop.' }
+    if ($installed -and $Trial) { Write-Host 'FaceMarQ is installed here and goes on running. There is nothing to stop.' }
     elseif ($installed) { Assert-Admin; Stop-Installed; Write-Host 'Stopped. It starts again with the computer, or with: facemarq.ps1 start' }
     else { Stop-Trial $root; Write-Host 'Stopped. The data stays in the data folder.' }
   }
 
   'status' {
-    if ($installed) { Get-Service FaceMarq, FaceMarqDatabase | Format-Table Name, Status, StartType -AutoSize }
+    if ($installed) { Get-Service FaceMarQ, FaceMarQDatabase | Format-Table Name, Status, StartType -AutoSize }
     elseif (Test-Server) { 'Running at http://localhost:5080' } else { 'Not running' }
   }
 
@@ -354,7 +354,7 @@ switch ($Action) {
     }
     else {
       Stop-Installed
-      if (-not (Test-PortFree 5080)) { throw 'Port 5080 is used by another program. FaceMarq needs it on this computer.' }
+      if (-not (Test-PortFree 5080)) { throw 'Port 5080 is used by another program. FaceMarQ needs it on this computer.' }
       $Port = Select-Port Port $Port 5443
       $TerminalPort = Select-Port TerminalPort $TerminalPort 8100
       $HeartbeatPort = Select-Port HeartbeatPort $HeartbeatPort 8101 -Udp
@@ -364,7 +364,7 @@ switch ($Action) {
     if ($names -and $before -and ($names -join ',') -ne ($oldNames -join ',')) { $NewCertificate = $true }
     if (-not $names) { $names = $oldNames }
 
-    if ($installed -and $before) { Write-Host 'FaceMarq is installed already. The program is replaced, the data and settings stay.' }
+    if ($installed -and $before) { Write-Host 'FaceMarQ is installed already. The program is replaced, the data and settings stay.' }
     Stop-Installed
     try {
       New-Item -ItemType Directory -Force $root | Out-Null
@@ -372,7 +372,7 @@ switch ($Action) {
       if ($here -ne $root) {
         New-DataFolder
         if (-not (Test-Path "$data\db") -and (Test-Path "$here\data\db")) {
-          Write-Host 'Bringing along what you entered while trying FaceMarq.'
+          Write-Host 'Bringing along what you entered while trying FaceMarQ.'
           Copy-Folder "$here\data" $data '/E', '/XF', 'server.pid', '*.log'
         }
         foreach ($part in 'server', 'postgres', 'guides') { Copy-Folder "$here\$part" "$root\$part" '/MIR', '/XF', 'appsettings.Local.json' }
@@ -383,22 +383,22 @@ switch ($Action) {
       $DatabasePort = Get-DatabasePort
       $password = Initialize-Database
 
-      New-Item -Force 'HKLM:\SOFTWARE\FaceMarq' | Out-Null
-      Set-ItemProperty 'HKLM:\SOFTWARE\FaceMarq' Folder $root
-      if (-not (Get-Service FaceMarqDatabase -ErrorAction SilentlyContinue)) {
-        Invoke-Checked "$pg\pg_ctl.exe" @('register', '-N', 'FaceMarqDatabase', '-U', 'NT AUTHORITY\NetworkService', '-D', "$data\db", '-S', 'auto', '-o', "-p $DatabasePort -c listen_addresses=127.0.0.1")
+      New-Item -Force 'HKLM:\SOFTWARE\FaceMarQ' | Out-Null
+      Set-ItemProperty 'HKLM:\SOFTWARE\FaceMarQ' Folder $root
+      if (-not (Get-Service FaceMarQDatabase -ErrorAction SilentlyContinue)) {
+        Invoke-Checked "$pg\pg_ctl.exe" @('register', '-N', 'FaceMarQDatabase', '-U', 'NT AUTHORITY\NetworkService', '-D', "$data\db", '-S', 'auto', '-o', "-p $DatabasePort -c listen_addresses=127.0.0.1")
       }
-      if (-not (Get-Service FaceMarq -ErrorAction SilentlyContinue)) {
-        New-Service -Name FaceMarq -DisplayName 'FaceMarq' -Description 'Face attendance: web application and terminal link' -BinaryPathName "`"$exe`"" -StartupType Automatic -DependsOn FaceMarqDatabase | Out-Null
+      if (-not (Get-Service FaceMarQ -ErrorAction SilentlyContinue)) {
+        New-Service -Name FaceMarQ -DisplayName 'FaceMarQ' -Description 'Face attendance: web application and terminal link' -BinaryPathName "`"$exe`"" -StartupType Automatic -DependsOn FaceMarQDatabase | Out-Null
       }
-      foreach ($order in @('config', 'FaceMarq', 'obj=', 'NT SERVICE\FaceMarq'), @('failure', 'FaceMarq', 'reset=', '86400', 'actions=', 'restart/5000/restart/30000/restart/60000')) {
+      foreach ($order in @('config', 'FaceMarQ', 'obj=', 'NT SERVICE\FaceMarQ', 'DisplayName=', 'FaceMarQ'), @('failure', 'FaceMarQ', 'reset=', '86400', 'actions=', 'restart/5000/restart/30000/restart/60000')) {
         & "$env:SystemRoot\System32\sc.exe" $order | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "Windows did not accept the service FaceMarq (code $LASTEXITCODE)." }
+        if ($LASTEXITCODE -ne 0) { throw "Windows did not accept the service FaceMarQ (code $LASTEXITCODE)." }
       }
       # without its own name in the event log, Windows would drop what the service has to say
       if (-not [Diagnostics.EventLog]::SourceExists('FaceMarq.Server')) { [Diagnostics.EventLog]::CreateEventSource('FaceMarq.Server', 'Application') }
       Set-DataAccess
-      icacls "$root\server" /grant 'NT SERVICE\FaceMarq:(OI)(CI)RX' /Q | Out-Null
+      icacls "$root\server" /grant 'NT SERVICE\FaceMarQ:(OI)(CI)RX' /Q | Out-Null
       icacls "$root\postgres" /grant '*S-1-5-20:(OI)(CI)RX' /Q | Out-Null
 
       # cameras and location only work over https, so the server gets its own certificate
@@ -407,11 +407,11 @@ switch ($Action) {
       if ($NewCertificate -or -not $key -or -not (Test-Path $pfx)) {
         $all = $(if ($names) { $names } else { @($env:COMPUTERNAME) + @(Get-Addresses) }) + 'localhost' | Select-Object -Unique
         $list = ($all | ForEach-Object { if ($_ -as [Net.IPAddress]) { "IPAddress=$_" } else { "DNS=$_" } }) -join '&'
-        $cert = New-SelfSignedCertificate -Subject "CN=FaceMarq on $env:COMPUTERNAME" -TextExtension "2.5.29.17={text}$list", '2.5.29.19={text}CA=true&pathlength=0' -KeyUsage DigitalSignature, CertSign, KeyEncipherment -NotAfter (Get-Date).AddMonths(24) -CertStoreLocation Cert:\LocalMachine\My
+        $cert = New-SelfSignedCertificate -Subject "CN=FaceMarQ on $env:COMPUTERNAME" -TextExtension "2.5.29.17={text}$list", '2.5.29.19={text}CA=true&pathlength=0' -KeyUsage DigitalSignature, CertSign, KeyEncipherment -NotAfter (Get-Date).AddMonths(24) -CertStoreLocation Cert:\LocalMachine\My
         $key = New-Secret
         Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $key -AsPlainText -Force) | Out-Null
-        Export-Certificate -Cert $cert -FilePath (Join-Path $root 'FaceMarq certificate.cer') | Out-Null
-        Import-Certificate -FilePath (Join-Path $root 'FaceMarq certificate.cer') -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+        Export-Certificate -Cert $cert -FilePath (Join-Path $root 'FaceMarQ certificate.cer') | Out-Null
+        Import-Certificate -FilePath (Join-Path $root 'FaceMarQ certificate.cer') -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
         Remove-Item "Cert:\LocalMachine\My\$($cert.Thumbprint)"
         if ($before) { Write-Host 'A new certificate was made. Install it on the other computers, phones and tablets.' -ForegroundColor Yellow }
       }
@@ -427,19 +427,19 @@ switch ($Action) {
         Kestrel = @{ Endpoints = @{ Local = @{ Url = 'http://127.0.0.1:5080' }; Https = @{ Url = "https://*:$Port"; Certificate = @{ Path = $pfx; Password = $key } } } }
       }
       if (-not (Test-Path $settingsFile)) { New-Item -ItemType File $settingsFile | Out-Null }
-      icacls $settingsFile /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' 'NT SERVICE\FaceMarq:R' /Q | Out-Null
+      icacls $settingsFile /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' 'NT SERVICE\FaceMarQ:R' /Q | Out-Null
       [IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 8))
 
-      Remove-NetFirewallRule -Group FaceMarq -ErrorAction SilentlyContinue
-      foreach ($rule in @('FaceMarq web', 'TCP', $Port), @('FaceMarq terminals', 'TCP', $TerminalPort), @('FaceMarq terminal heartbeat', 'UDP', $HeartbeatPort)) {
-        New-NetFirewallRule -Group FaceMarq -DisplayName $rule[0] -Direction Inbound -Protocol $rule[1] -LocalPort $rule[2] -Action Allow | Out-Null
+      Remove-NetFirewallRule -Group FaceMarQ -ErrorAction SilentlyContinue
+      foreach ($rule in @('FaceMarQ web', 'TCP', $Port), @('FaceMarQ terminals', 'TCP', $TerminalPort), @('FaceMarQ terminal heartbeat', 'UDP', $HeartbeatPort)) {
+        New-NetFirewallRule -Group FaceMarQ -DisplayName $rule[0] -Direction Inbound -Protocol $rule[1] -LocalPort $rule[2] -Action Allow | Out-Null
       }
 
       $suffix = if ($Port -eq 443) { '' } else { ":$Port" }
       $ip = @(Get-Addresses)[0]
       $address = "https://$(if ($names) { $names[0] } else { $ip })$suffix"
       $card = @"
-FaceMarq on $env:COMPUTERNAME
+FaceMarQ on $env:COMPUTERNAME
 
 On this computer        http://localhost:5080
 On all other computers  $address
@@ -447,16 +447,16 @@ On the wall terminals   Server IP $ip   Command port $TerminalPort   Heartbeat p
 On a tablet             $address/kiosk
 
 Certificate for other computers and tablets
-  $root\FaceMarq certificate.cer
+  $root\FaceMarQ certificate.cer
 Keep a copy of this file in a safe place. Faces and identity numbers cannot be read without it
   $data\facemarq.key
 "@
-      [IO.File]::WriteAllText("$root\My FaceMarq addresses.txt", ($card -replace "`r?`n", "`r`n"))
-      Start-Service FaceMarqDatabase
+      [IO.File]::WriteAllText("$root\My FaceMarQ addresses.txt", ($card -replace "`r?`n", "`r`n"))
+      Start-Service FaceMarQDatabase
       # Windows gives a service 30 seconds to start, and a new database can take longer
       Write-Host 'Preparing the database.'
       Invoke-Quiet $exe @('prepare') "$data\prepare.log"
-      Start-Service FaceMarq
+      Start-Service FaceMarQ
     }
     catch {
       # an update that breaks off should not leave the gates without a server
@@ -465,24 +465,24 @@ Keep a copy of this file in a safe place. Faces and identity numbers cannot be r
     }
     Wait-Server
     Write-Host ''
-    Write-Host 'FaceMarq is installed and starts with the computer.' -ForegroundColor Green
+    Write-Host 'FaceMarQ is installed and starts with the computer.' -ForegroundColor Green
     Write-Host ''
     Write-Host $card
     Write-Host ''
-    Write-Host "These lines are also in $root\My FaceMarq addresses.txt"
+    Write-Host "These lines are also in $root\My FaceMarQ addresses.txt"
     if (-not $NoBrowser) { Start-Process 'http://localhost:5080' }
   }
 
   'uninstall' {
     Assert-Admin
-    $database = Get-Service FaceMarqDatabase -ErrorAction SilentlyContinue
-    if (-not $installed -and -not $database) { throw 'FaceMarq is not installed as a service here.' }
+    $database = Get-Service FaceMarQDatabase -ErrorAction SilentlyContinue
+    if (-not $installed -and -not $database) { throw 'FaceMarQ is not installed as a service here.' }
     Stop-Installed
-    if ($installed) { & "$env:SystemRoot\System32\sc.exe" delete FaceMarq | Out-Null }
-    if ($database) { Invoke-Checked "$pg\pg_ctl.exe" @('unregister', '-N', 'FaceMarqDatabase') }
-    Remove-NetFirewallRule -Group FaceMarq -ErrorAction SilentlyContinue
-    Remove-Item 'HKLM:\SOFTWARE\FaceMarq' -ErrorAction SilentlyContinue
-    Unregister-ScheduledTask 'FaceMarq backup' -Confirm:$false -ErrorAction SilentlyContinue
+    if ($installed) { & "$env:SystemRoot\System32\sc.exe" delete FaceMarQ | Out-Null }
+    if ($database) { Invoke-Checked "$pg\pg_ctl.exe" @('unregister', '-N', 'FaceMarQDatabase') }
+    Remove-NetFirewallRule -Group FaceMarQ -ErrorAction SilentlyContinue
+    Remove-Item 'HKLM:\SOFTWARE\FaceMarQ' -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask 'FaceMarQ backup' -Confirm:$false -ErrorAction SilentlyContinue
     if ([Diagnostics.EventLog]::SourceExists('FaceMarq.Server')) { [Diagnostics.EventLog]::DeleteEventSource('FaceMarq.Server') }
     Write-Host "Removed. All data is still in $data. Delete that folder yourself when you no longer need it."
   }
@@ -494,12 +494,12 @@ Keep a copy of this file in a safe place. Faces and identity numbers cannot be r
     New-Item -ItemType Directory -Force $To | Out-Null
     $To = (Resolve-Path $To).ProviderPath
     if ($Daily) {
-      if (-not $installed) { throw 'Daily backups need FaceMarq to be installed first.' }
+      if (-not $installed) { throw 'Daily backups need FaceMarQ to be installed first.' }
       # a single backslash before the closing quote would swallow the quote
       $what = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$root\facemarq.ps1`" backup -To `"$($To -replace '\\$', '\\')`""
       $when = New-ScheduledTaskTrigger -Daily -At '02:30'
-      Register-ScheduledTask 'FaceMarq backup' -Action $what -Trigger $when -User 'SYSTEM' -RunLevel Highest -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) -Force | Out-Null
-      Write-Host "Windows now copies FaceMarq to $To every night at 02:30. Making the first copy now."
+      Register-ScheduledTask 'FaceMarQ backup' -Action $what -Trigger $when -User 'SYSTEM' -RunLevel Highest -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) -Force | Out-Null
+      Write-Host "Windows now copies FaceMarQ to $To every night at 02:30. Making the first copy now."
     }
     # only copies this script made itself are ever deleted
     $made = '^facemarq-\d{4}-\d\d-\d\d-\d{4}'
@@ -542,9 +542,9 @@ Keep a copy of this file in a safe place. Faces and identity numbers cannot be r
         [IO.File]::WriteAllText($settingsFile, ($now | ConvertTo-Json -Depth 8))
         if (Test-Path "$old\https.pfx") { Copy-Item "$old\https.pfx" $data -Force }
         Set-DataAccess
-        Start-Service FaceMarqDatabase
+        Start-Service FaceMarQDatabase
         Invoke-Quiet $exe @('prepare') "$data\prepare.log"
-        Start-Service FaceMarq
+        Start-Service FaceMarQ
         Wait-Server
       }
       else { Start-Trial }
@@ -561,7 +561,7 @@ Keep a copy of this file in a safe place. Faces and identity numbers cannot be r
         Rename-Item $old $data
       }
       if ($installed) { Start-Installed } else { Start-Trial }
-      throw "$why`nThe backup was not brought back. FaceMarq runs with the data from before."
+      throw "$why`nThe backup was not brought back. FaceMarQ runs with the data from before."
     }
     Write-Host "Restored from $From. The data from before is in $old"
   }

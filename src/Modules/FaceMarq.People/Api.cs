@@ -61,7 +61,7 @@ public sealed record ImportNew(string Field, string Name, int People, bool Allow
 public sealed record ImportRow(int Row, string Action, string? EmpNo, string? Name, IReadOnlyDictionary<string, string> Cells, IReadOnlyDictionary<string, string> Errors, IReadOnlyList<string> Changes);
 public sealed record ImportCheck(IReadOnlyList<ImportColumn> Columns, int Rows, int Adds, int Updates, int Same, int Wrong, IReadOnlyList<ImportNew> NewValues, IReadOnlyList<ImportRow> Preview);
 /// <param name="Mode">Both, Add or Update.</param>
-/// <param name="Columns">Heading to field. Null lets FaceMarq match them.</param>
+/// <param name="Columns">Heading to field. Null lets FaceMarQ match them.</param>
 /// <param name="DefaultRule">For new people whose row names no shift: flexible, s and a shift, or g and a group.</param>
 /// <param name="Create">List entries to add, written as field|name.</param>
 public sealed record ImportOptions(string Mode, IReadOnlyDictionary<string, string?>? Columns, string DefaultRule, IReadOnlyList<string> Create, bool SkipWrong, bool SendToTerminals);

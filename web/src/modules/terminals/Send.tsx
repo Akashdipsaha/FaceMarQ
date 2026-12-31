@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SendInput, SendPersonRow, SendResult, SendWhat, TerminalList } from '@/api/terminals'
-import { call, file, url, useApi, useChoices, useSend } from '@/app/api'
+import { call, file, url, useApi, useSend } from '@/app/api'
+import { useListChoices } from '@/app/focus'
 import { BulkBar, Button, Combobox, Empty, Icon, Note, Page, Panel, Person, Search, Segmented, Table, confirm, count } from '@/ui'
 import { LinkOff, Pager, Retry, useAddress, useFresh, useSlow } from './parts'
 import { familyShort, people, plural, sentWords, unitTree } from './words'
@@ -11,7 +12,7 @@ type Need = 'all' | 'missing' | 'face' | 'none'
 export default function Send() {
   const at = useAddress()
   useFresh()
-  const choices = useChoices()
+  const choices = useListChoices()
   const list = useApi<TerminalList>('terminals')
   const terminals = useMemo(() => (list.data?.terminals ?? []).filter((t) => t.family !== 'Kiosk' && t.state !== 'Retired'), [list.data])
   const [q, setQ] = useSlow(at.text('q'), (v) => at.set({ q: v }))
@@ -37,7 +38,7 @@ export default function Send() {
       <Panel title="1. Choose terminals" sub={chosen.length ? names.join(', ') : 'The list below then shows who is on them.'}>
         {list.data && terminals.length === 0 ? (
           <Empty icon="device-tablet" title="No terminals to send to" action={<Button to="/terminals">Open terminals</Button>}>
-            Tablets, phones and PCs with FaceMarq keep themselves up to date.
+            Tablets, phones and PCs with FaceMarQ keep themselves up to date.
           </Empty>
         ) : (
           <div className="row wrap">
@@ -51,7 +52,9 @@ export default function Send() {
       <h2 className="tm-h2">2. Choose people</h2>
       <div className="filters tm-filters">
         <Search value={q} onChange={setQ} placeholder="Name or number" />
-        <Combobox aria-label="Unit" size="sm" clearable placeholder="All units" options={unitTree(choices?.units)} value={unit} onChange={(v) => at.set({ unit: v })} />
+        {choices?.units.length !== 1 && (
+          <Combobox aria-label="Unit" size="sm" clearable placeholder="All units" options={unitTree(choices?.units)} value={unit} onChange={(v) => at.set({ unit: v })} />
+        )}
         <Combobox aria-label="Department" size="sm" clearable placeholder="All departments" options={(choices?.departments ?? []).map((d) => ({ value: d.id, label: d.name }))} value={department} onChange={(v) => at.set({ department: v })} />
       </div>
       <div className="tm-seg">
@@ -115,7 +118,7 @@ export default function Send() {
           icon="user-minus"
           disabled={!chosen.length || send.isPending}
           onClick={async () => {
-            if (await confirm({ title: `Remove ${people(picked.size)} from ${plural(chosen.length, 'terminal')}?`, body: 'They can no longer punch there. They stay in FaceMarq with all their punches, and are not sent there again by themselves.', action: `Remove ${people(picked.size)}`, danger: true })) send.mutate('Remove')
+            if (await confirm({ title: `Remove ${people(picked.size)} from ${plural(chosen.length, 'terminal')}?`, body: 'They can no longer punch there. They stay in FaceMarQ with all their punches, and are not sent there again by themselves.', action: `Remove ${people(picked.size)}`, danger: true })) send.mutate('Remove')
           }}
         >
           Remove

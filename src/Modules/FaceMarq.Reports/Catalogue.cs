@@ -82,7 +82,7 @@ internal static class Catalogue
         {
             Key = "coverage", Title = "Faces and terminals", Question = Record, About = "Who has no face yet, is on no terminal, or has not punched for a long time.", Icon = "user-focus", Period = null,
             Words = "enrolled not enrolled template missing never punched coverage inactive", Show = [O("problems", "People something is missing for"), O("noface", "No face"), O("noterminal", "On no terminal"), O("nopunch", "No punch for a long time"), O("everybody", "Everybody")], Least = new("No punch for", "days", 30),
-            Notes = [new("Face", "Yes when a face is stored in FaceMarq or on one of the terminals."), new("On no terminal", "People who may punch by phone do not need one."), new("As of", "The list shows how things are now, for people who work here.")],
+            Notes = [new("Face", "Yes when a face is stored in FaceMarQ or on one of the terminals."), new("On no terminal", "People who may punch by phone do not need one."), new("As of", "The list shows how things are now, for people who work here.")],
         },
         new TerminalReport
         {

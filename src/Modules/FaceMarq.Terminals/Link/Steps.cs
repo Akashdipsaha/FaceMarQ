@@ -25,7 +25,7 @@ public sealed record AddName(long Number, string Name, string EmpNo) : Step
 /// <summary>A person with a face. The text family gets back what one of its terminals sent; the JSON family works from a picture.</summary>
 public sealed record SetPerson(long Number, string Name, string EmpNo, string? Template, byte[]? Picture) : Step
 {
-    // identity comes from FaceMarq; what only one device knew is not passed on
+    // identity comes from FaceMarQ; what only one device knew is not passed on
     private static readonly HashSet<string> Ours = ["result", "reason", "notify", "id", "name", "sn", "type", "alg_edition", "dev_id", "password", "holidayex"];
     private static readonly (string Key, string Start)[] Kept = [("authority", "0X0"), ("card_num", "0Xffffffff"), ("calid", "0"), ("check_type", "face"), ("opendoor_type", "face")];
     protected override string Command => "SetEmployee";

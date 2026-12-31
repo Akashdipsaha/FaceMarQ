@@ -123,7 +123,7 @@ function Connected({ s, onChange }: { s: CopyState; onChange: () => void }) {
               icon="link-break"
               busy={forget.isPending}
               onClick={async () => {
-                if (await confirm({ title: 'Delete the login to the old system?', body: 'FaceMarq stops following the old system. Everything that was imported stays. You can connect again at any time.', action: 'Delete the login', danger: true })) forget.mutate()
+                if (await confirm({ title: 'Delete the login to the old system?', body: 'FaceMarQ stops following the old system. Everything that was imported stays. You can connect again at any time.', action: 'Delete the login', danger: true })) forget.mutate()
               }}
             >
               Disconnect
@@ -164,13 +164,13 @@ function Choose({ s }: { s: CopyState }) {
     ['users', `Units, lists, shifts, holidays, terminals and people are copied. ${again ? 'Records that are here already are only updated if they changed in the old system since the last import.' : 'Records with the same number or code that are here already are joined, not doubled.'}`],
     ...(x.punches ? ([['clock', `Punches ${all ? 'from the very first one' : `from ${showDay(x.from)}`} are copied.${x.fixClock ? ' Those from times when the server or a terminal had a wrong clock get their real time and a note.' : ''}`]] as [IconName, string][]) : []),
     ...(x.days ? ([['lock', `The days until ${showDay(lastOf(month))} are copied exactly as the old system worked them out, because wages were paid on them. These months are closed.`]] as [IconName, string][]) : []),
-    ['arrows-clockwise', x.days ? `From ${showDay(firstOf(addMonths(month, 1)))} on, FaceMarq works the days out from the punches.` : 'FaceMarq works all days out from the punches, which can differ from what was paid.'],
+    ['arrows-clockwise', x.days ? `From ${showDay(firstOf(addMonths(month, 1)))} on, FaceMarQ works the days out from the punches.` : 'FaceMarQ works all days out from the punches, which can differ from what was paid.'],
     ...(x.users ? ([['lock-key', 'Accounts come without passwords and stay switched off until you set one.']] as [IconName, string][]) : []),
   ]
   return (
     <Panel
       title={again ? 'Import again' : 'What to bring'}
-      sub={again ? 'Safe to repeat: nothing is there twice afterwards, and changes made in FaceMarq stay.' : 'Units, lists, shifts, holidays, terminals and people always come along, because everything else refers to them.'}
+      sub={again ? 'Safe to repeat: nothing is there twice afterwards, and changes made in FaceMarQ stay.' : 'Units, lists, shifts, holidays, terminals and people always come along, because everything else refers to them.'}
       foot={
         <div className="row between wrap grow">
           <span className="sm faint">{s.found && x.punches ? `About ${count(Math.max(2, Math.round(s.found.punches / 120_000)))} minutes for ${count(s.found.punches)} punches. You can leave this page.` : 'You can leave this page while it works.'}</span>
@@ -179,7 +179,7 @@ function Choose({ s }: { s: CopyState }) {
             icon="download-simple"
             busy={start.isPending}
             onClick={async () => {
-              if (s.before > 0 && !(await confirm({ title: `Import into a FaceMarq that has ${count(s.before)} people?`, body: 'People with the same employee number are joined with those from the old system, and the old system wins. It is best to start with an empty FaceMarq.', action: 'Import anyway' }))) return
+              if (s.before > 0 && !(await confirm({ title: `Import into a FaceMarQ that has ${count(s.before)} people?`, body: 'People with the same employee number are joined with those from the old system, and the old system wins. It is best to start with an empty FaceMarQ.', action: 'Import anyway' }))) return
               start.mutate()
             }}
           >
@@ -282,12 +282,12 @@ const every = [2, 5, 10, 15, 30, 60].map((n) => ({ value: n, label: `Every ${n} 
 
 function Follow({ s }: { s: CopyState }) {
   const f = s.follow
-  const save = useSend((x: { on: boolean; minutes: number }) => call('PUT', 'bridge/follow', x), { areas: ['bridge'], done: (_, x) => (x.on ? 'FaceMarq follows the old system' : 'FaceMarq no longer follows the old system') })
+  const save = useSend((x: { on: boolean; minutes: number }) => call('PUT', 'bridge/follow', x), { areas: ['bridge'], done: (_, x) => (x.on ? 'FaceMarQ follows the old system' : 'FaceMarQ no longer follows the old system') })
   const now = useSend(() => call<CopyState['follow']>('POST', 'bridge/follow/now'), { areas: ['bridge', 'time', 'today', 'people'], done: (r) => (r.problem ? 'The old system did not answer' : 'Up to date with the old system') })
   return (
     <Panel
       title="Follow the old system"
-      sub="Until the switch-over, terminals keep talking to the old system. FaceMarq fetches new punches, people and changes every few minutes, so both show the same."
+      sub="Until the switch-over, terminals keep talking to the old system. FaceMarQ fetches new punches, people and changes every few minutes, so both show the same."
       actions={f.on && <Pill tone={f.problem ? 'late' : 'ok'} live={!f.problem} icon="warning">{f.problem ? 'The old system is away' : 'Following'}</Pill>}
     >
       <div className="stack">
@@ -296,11 +296,11 @@ function Follow({ s }: { s: CopyState }) {
             checked={f.on}
             disabled={save.isPending}
             onChange={async (on) => {
-              if (!on && !(await confirm({ title: 'Stop following the old system?', body: 'Do this on the day of the switch-over, when the terminals talk to FaceMarq. Everything fetched so far stays.', action: 'Stop following' }))) return
+              if (!on && !(await confirm({ title: 'Stop following the old system?', body: 'Do this on the day of the switch-over, when the terminals talk to FaceMarQ. Everything fetched so far stays.', action: 'Stop following' }))) return
               save.mutate({ on, minutes: f.minutes })
             }}
             label="Follow the old system"
-            hint={f.on ? 'Switch this off when the terminals talk to FaceMarq.' : 'Nothing new arrives from the old system while this is off.'}
+            hint={f.on ? 'Switch this off when the terminals talk to FaceMarQ.' : 'Nothing new arrives from the old system while this is off.'}
           />
           <div className="row wrap">
             <SelectField size="sm" aria-label="How often" value={f.minutes} options={every} onChange={(minutes) => save.mutate({ on: f.on, minutes })} />
@@ -311,7 +311,7 @@ function Follow({ s }: { s: CopyState }) {
         </div>
         {f.on && f.problem && (
           <Note tone="late">
-            {f.problem} FaceMarq keeps trying and then fetches what is missing. {f.lastGood ? `Last contact ${moment(f.lastGood)}.` : ''}
+            {f.problem} FaceMarQ keeps trying and then fetches what is missing. {f.lastGood ? `Last contact ${moment(f.lastGood)}.` : ''}
           </Note>
         )}
         {(f.on || f.lastGood) && (

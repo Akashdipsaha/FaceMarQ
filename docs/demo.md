@@ -1,4 +1,4 @@
-# Trying FaceMarq with a made-up company
+# Trying FaceMarQ with a made-up company
 
 ```powershell
 server\FaceMarq.Server.exe demo

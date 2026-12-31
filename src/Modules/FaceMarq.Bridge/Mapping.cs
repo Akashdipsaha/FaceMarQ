@@ -10,7 +10,7 @@ internal sealed record RuleSpec(ShiftMode Mode, string? Shift, string? Group, st
 internal sealed record DayStatus(DayCode Code, bool IsHoliday, bool IsRest, bool Corrected);
 internal sealed record DayTimes(DateTime? In, DateTime? Out, DateTime? Last);
 
-/// <summary>What the old system's codes mean in FaceMarq. Nothing here touches a database.</summary>
+/// <summary>What the old system's codes mean in FaceMarQ. Nothing here touches a database.</summary>
 internal static partial class Mapping
 {
     public static int Minutes(TimeSpan t) => (int)t.TotalMinutes;

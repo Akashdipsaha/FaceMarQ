@@ -120,7 +120,7 @@ internal static class ImportPages
                 }
             }
 
-        string[] steps = ["Fill in one row per person on the sheet “People”. Only the blue headings are needed for new people.", "An employee number that already exists updates that person. A new number adds somebody.", "An empty cell changes nothing. Write - to clear a value.", "You can delete or move columns, but keep the headings in the first row.", "Nothing is saved until you have seen the preview in FaceMarq and started the import."];
+        string[] steps = ["Fill in one row per person on the sheet “People”. Only the blue headings are needed for new people.", "An employee number that already exists updates that person. A new number adds somebody.", "An empty cell changes nothing. Write - to clear a value.", "You can delete or move columns, but keep the headings in the first row.", "Nothing is saved until you have seen the preview in FaceMarQ and started the import."];
         for (var i = 0; i < steps.Length; i++) help.Cell(i + 1, 1).SetValue(steps[i]);
         var line = steps.Length + 2;
         foreach (var (text, c) in new[] { ("Column", 1), ("What to write", 2), ("Part", 3) }) Head(help.Cell(line, c), text);

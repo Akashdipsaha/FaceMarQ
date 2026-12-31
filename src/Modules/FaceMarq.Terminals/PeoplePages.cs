@@ -168,7 +168,7 @@ internal static class PeoplePages
         {
             var (row, w) = (rows.GetValueOrDefault(id), wanted.GetValueOrDefault(id));
             var ready = reach.HasFace(id, t.Family);
-            // a FaceMarq terminal recognises everybody whose face is stored here
+            // a FaceMarQ terminal recognises everybody whose face is stored here
             var place = t.Family == TerminalFamily.Kiosk ? ready ? PlaceOnTerminal.Ready : PlaceOnTerminal.NoFace : row switch
             {
                 null => w is null ? PlaceOnTerminal.LeftOut : PlaceOnTerminal.Missing,

@@ -38,16 +38,15 @@ namespace FaceMarq.Platform
             {
                 var empty = !me.SignedIn && !await db.Users.AnyAsync();
                 if (empty && !Local(http)) http.RequestServices.GetRequiredService<ILogger<PlatformModule>>().LogWarning("Code for setting up the first account: {Code}", SetupCode);
-                return new SignInState(settings.Text("company.name"), settings.Text("company.zone"), empty, empty && !Local(http), me.SignedIn ? await About(db, me) : null);
+                return new SignInState(await Company.Name(db, settings), settings.Text("company.zone"), empty, empty && !Local(http), me.SignedIn ? await About(db, me) : null);
             }).Open();
 
             auth.MapPost("/setup", async (SetupInput input, Db db, Settings settings, HttpContext http) =>
             {
                 await using var t = await db.Database.BeginTransactionAsync();
                 await db.Database.ExecuteSqlAsync($"select pg_advisory_xact_lock(7002)");
-                if (await db.Users.AnyAsync()) throw new Problem("FaceMarq is already set up. Please sign in.", status: 409);
+                if (await db.Users.AnyAsync()) throw new Problem("FaceMarQ is already set up. Please sign in.", status: 409);
                 if (!Local(http) && !string.Equals(input.Code?.Trim(), SetupCode, StringComparison.OrdinalIgnoreCase)) throw new Problem("Enter the setup code from the server's log.", "code");
-                if (string.IsNullOrWhiteSpace(input.Company)) throw new Problem("Enter the company name.", "company");
                 if (string.IsNullOrWhiteSpace(input.DisplayName)) throw new Problem("Enter your name.", "displayName");
                 CheckPassword(settings, input.Password);
                 var user = new User { Name = CleanName(input.Name), DisplayName = input.DisplayName.Trim(), PasswordHash = Passwords.Hash(input.Password), RoleId = (await db.Roles.FirstAsync(r => r.IsAdmin)).Id, CreatedAt = DateTimeOffset.UtcNow, LastSignIn = DateTimeOffset.UtcNow };
@@ -55,7 +54,6 @@ namespace FaceMarq.Platform
                 // the new administrator is signed in right away
                 db.SignIns.Add(new SignIn { Name = user.Name, Succeeded = true, Address = http.Connection.RemoteIpAddress?.ToString(), At = DateTimeOffset.UtcNow });
                 await db.SaveChangesAsync();
-                await settings.Set(db, "company.name", input.Company.Trim());
                 await t.CommitAsync();
                 await Begin(db, http, user, settings);
                 return Results.NoContent();
@@ -90,6 +88,7 @@ namespace FaceMarq.Platform
             {
                 await db.Sessions.Where(s => s.Id == me.SessionId).ExecuteDeleteAsync();
                 http.Response.Cookies.Delete(SessionMiddleware.Cookie);
+                http.Response.Cookies.Delete(Focus.Cookie);
                 return Results.NoContent();
             }).Open();
 
@@ -194,6 +193,8 @@ namespace FaceMarq.Platform
                 Address = http.Connection.RemoteIpAddress?.ToString(), Browser = http.Request.Headers.UserAgent.ToString() is { Length: > 300 } long300 ? long300[..300] : http.Request.Headers.UserAgent.ToString(),
             });
             await db.SaveChangesAsync();
+            // the last person at this computer may have looked at one unit only
+            http.Response.Cookies.Delete(Focus.Cookie);
             http.Response.Cookies.Append(SessionMiddleware.Cookie, key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = http.Request.IsHttps, Path = "/", MaxAge = TimeSpan.FromDays(30) });
         }
 
@@ -254,7 +255,7 @@ namespace FaceMarq.Platform.Api
     public sealed record DayTotals(decimal Worked, int Single, decimal Absent, int WeeklyOff, int Holiday, decimal Leave, int Duty, int Late, int Early, int WorkMinutes, int OvertimeMinutes, decimal Paid);
     public sealed record SignInState(string Company, string Zone, bool NeedsSetup, bool NeedsCode, SignedIn? Me);
     public sealed record SignedIn(int UserId, string Name, string DisplayName, string Role, bool IsAdmin, bool MustChangePassword, int? EmployeeId, Guid? PhotoId, IReadOnlyList<string> Permissions, bool HasUnits);
-    public sealed record SetupInput(string Company, string DisplayName, string Name, string Password, string? Code);
+    public sealed record SetupInput(string DisplayName, string Name, string Password, string? Code);
     public sealed record SignInInput(string? Name, string? Password);
     public sealed record PasswordInput(string? Current, string New);
     public sealed record Choice(int Id, string Name, string? Code);
