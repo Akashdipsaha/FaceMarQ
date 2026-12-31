@@ -117,8 +117,11 @@ It starts by itself after a restart of the server. With Docker Desktop on Window
 
 > **Never** type `docker compose down -v`. The `-v` deletes all data.
 
-**Update:** copy the **contents** of the new folder into the folder on the server, over the old files. Your `.env` and `backups` stay, because they are not in the
-new folder. `my-data` is not needed. Then start it as in step 2. In PowerShell:
+**Update on Windows:** copy the folder `FaceMarQ-update` anywhere onto the server and double-click **Update FaceMarQ** in it. It finds FaceMarQ by itself, saves the
+database to `backups\before-update.dump` first, and brings in the new version. Everybody's data stays. FaceMarQ is away for about a minute.
+Whoever has the source makes the folder with `bash tools/package-docker.sh --update`.
+
+**Update on Linux:** copy the new files over the old ones. Your `.env` and `backups` stay, and `my-data` is not needed. Then start it as in step 2. In PowerShell:
 
 ```powershell
 scp "D:\Attendance App\dist\FaceMarQ-docker\*" admin@192.0.2.10:facemarq/

@@ -11,8 +11,9 @@ using Microsoft.EntityFrameworkCore;
 // facemarq demo                     fill an empty database with a made-up company
 // facemarq import                   copy the old records, see ImportCommand
 // facemarq reset-password <user>    set a new password from the server's console
+// facemarq default-setting <key> <value>   fill in a setting that nobody has chosen yet
 // facemarq types <folder>           write the TypeScript types of the API
-var command = args.FirstOrDefault(a => a is "prepare" or "demo" or "import" or "reset-password" or "types");
+var command = args.FirstOrDefault(a => a is "prepare" or "demo" or "import" or "reset-password" or "default-setting" or "types");
 
 var modules = Directory.GetFiles(AppContext.BaseDirectory, "FaceMarq.*.dll").Select(f => Assembly.Load(Path.GetFileNameWithoutExtension(f)))
     .SelectMany(a => a.GetExportedTypes()).Where(t => typeof(IModule).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false })
@@ -48,6 +49,7 @@ if (command == "prepare") return;
 if (command == "demo") { await Demo.Fill(app.Services); return; }
 if (command == "import") { Environment.ExitCode = await FaceMarq.Bridge.ImportCommand.Run(app.Services, app.Configuration) ? 0 : 1; return; }
 if (command == "reset-password") { await Start.ResetPassword(app.Services, args[^1]); return; }
+if (command == "default-setting") { Environment.ExitCode = await Start.DefaultSetting(app.Services, args[^2], args[^1]) ? 0 : 1; return; }
 
 var hsts = app.Configuration.GetValue<bool>("Hsts");
 app.UseForwardedHeaders();

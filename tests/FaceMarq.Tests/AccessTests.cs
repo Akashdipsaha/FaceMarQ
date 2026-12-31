@@ -306,6 +306,12 @@ public sealed class FirstAccountTests(TestServer server) : IClassFixture<TestSer
             return await db.SaveChangesAsync();
         });
         Assert.Equal("Alpha Mills, Beta Mills", (await http.GetFromJsonAsync<JsonElement>("/api/auth/state")).GetProperty("company").GetString());
+        // the sign-in page can say something else, or nothing
+        foreach (var (line, shown) in new[] { ("Welcome", "Welcome"), ("-", ""), ("", "Alpha Mills, Beta Mills") })
+        {
+            await server.InDb(async (db, s) => { await s.GetRequiredService<FaceMarq.Platform.Settings>().Set(db, "company.signIn", line); return 0; });
+            Assert.Equal(shown, (await http.GetFromJsonAsync<JsonElement>("/api/auth/state")).GetProperty("company").GetString());
+        }
 
         // the only administrator can neither end some day nor be switched off
         var me = await server.InDb(async (db, _) =>

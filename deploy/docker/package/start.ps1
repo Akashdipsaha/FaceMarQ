@@ -35,7 +35,8 @@ try {
   $name = Get-Value FACEMARQ_HOST; $web = Get-Value FACEMARQ_WEB_PORT; $device = Get-Value FACEMARQ_DEVICE_PORT
 
   Write-Host "`nLoading FaceMarQ (about a minute) ..."
-  Invoke-Docker load -q -i images.tar.gz
+  # an update lies beside the first version; the newest is loaded last and counts
+  Get-ChildItem *.tar.gz | Sort-Object LastWriteTime | ForEach-Object { Invoke-Docker load -q -i $_.Name }
   New-Item -ItemType Directory -Force backups, certs | Out-Null
   Invoke-Docker compose up -d --wait db
 

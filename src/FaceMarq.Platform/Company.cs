@@ -5,6 +5,9 @@ namespace FaceMarq.Platform;
 
 public static class Company
 {
+    /// <summary>What the sign-in page says to people who have not signed in yet.</summary>
+    public static async Task<string> Greeting(Db db, Settings settings) => settings.Text("company.signIn").Trim() switch { "" => await Name(db, settings), "-" => "", var line => line };
+
     /// <summary>The name at the top of reports: the one in the settings, or else the companies at the top of the units.</summary>
     public static async Task<string> Name(Db db, Settings settings)
     {

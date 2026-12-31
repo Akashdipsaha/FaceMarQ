@@ -2,11 +2,13 @@
 # Makes dist/FaceMarQ-docker: a folder that runs FaceMarQ on any 64-bit server with Docker, without internet or source code there.
 #   bash tools/package-docker.sh                 program only
 #   bash tools/package-docker.sh --with-data     also takes along the data of the FaceMarQ in dist/FaceMarQ, which has to be running
+#   bash tools/package-docker.sh --update        makes dist/FaceMarQ-update instead: a double-click there brings the new version to a server that runs FaceMarQ
 #   bash tools/package-docker.sh --only-data     only fetches this data again, for example on the day of the move
 # Compiles here and not inside Docker, because that needs far less memory.
 set -e
 cd "$(dirname "$0")/.."
-out=dist/FaceMarQ-docker build=.cache/docker
+out=dist/FaceMarQ-docker build=.cache/docker images='facemarq postgres:18-alpine caddy:2-alpine' files=
+[ "$1" != --update ] || { out=dist/FaceMarQ-update images=facemarq files=files/; rm -rf "$out"; mkdir -p "$out/files"; }
 export MSYS_NO_PATHCONV=1
 if [ "$1" != --only-data ]; then
   number=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
@@ -17,15 +19,16 @@ if [ "$1" != --only-data ]; then
   cp -r web/dist "$build/app/wwwroot"
   docker build -q --platform linux/amd64 -t facemarq -f deploy/docker/package/Dockerfile "$build"
   for i in postgres:18-alpine caddy:2-alpine; do docker image inspect $i >/dev/null 2>&1 || docker pull -q --platform linux/amd64 $i; done
-  docker save facemarq postgres:18-alpine caddy:2-alpine | gzip -1 >"$out/images.tar.gz"
-  cp deploy/docker/{Caddyfile,Caddyfile.http,.env.example} deploy/docker/package/{start.sh,start.ps1,"Start on Windows.cmd"} "$out/"
-  cp docs/docker.md "$out/READ ME FIRST.md"
-  cp docs/device-guide.md "$out/Connect a device.md"
+  docker save $images | gzip -1 >"$out/images.tar.gz"
+  cp deploy/docker/{Caddyfile,Caddyfile.http,.env.example} deploy/docker/package/{start.sh,start.ps1,"Start on Windows.cmd"} "$out/$files"
+  cp docs/docker.md "$out/${files}READ ME FIRST.md"
+  cp docs/device-guide.md "$out/${files}Connect a device.md"
   # the image is ready there, so nothing has to be built
-  sed '/^    build:$/,/^      dockerfile:/d' deploy/docker/compose.yaml >"$out/compose.yaml"
+  sed '/^    build:$/,/^      dockerfile:/d' deploy/docker/compose.yaml >"$out/${files}compose.yaml"
+  [ -z "$files" ] || cp deploy/docker/package/update.ps1 "deploy/docker/package/Update FaceMarQ.cmd" "$out/"
 fi
 
-if [ -n "$1" ]; then
+if [ -n "$1" ] && [ "$1" != --update ]; then
   data=dist/FaceMarQ/data
   mkdir -p "$out/my-data"
   PGPASSWORD=$(tr -d '\r\n' <"$data/database.txt") docker run --rm -e PGPASSWORD postgres:18-alpine \

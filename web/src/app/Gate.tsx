@@ -33,7 +33,7 @@ export function SignIn({ state }: { state: SignInState }) {
   return (
     <Frame>
       <h1>Sign in</h1>
-      <p className="muted" style={{ margin: '4px 0 24px' }}>
+      <p className="muted" style={{ margin: state.company ? '4px 0 24px' : '0 0 18px' }}>
         {state.company}
       </p>
       <form

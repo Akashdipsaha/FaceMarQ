@@ -58,9 +58,9 @@
   }
   .gate-by {
     position: absolute;
-    inset: auto 0 18px;
-    text-align: center;
-    font-size: 12.5px;
+    right: 16px;
+    bottom: 10px;
+    font-size: 10px;
     color: var(--ink-3);
     opacity: 0.7;
   }

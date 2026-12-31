@@ -46,6 +46,16 @@ public static class Start
             .SetProperty(a => a.Text, a => a.Text!.Replace("Punches stay on the terminal and", "Punches stay on the device and")));
     }
 
+    /// <summary>For updates that bring a wish of the customer along. What somebody chose on the settings page stays.</summary>
+    public static async Task<bool> DefaultSetting(IServiceProvider services, string key, string value)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Db>();
+        if (SettingList.All.FirstOrDefault(s => s.Key == key) is not { Type: SettingType.Text or SettingType.Emails }) { Console.WriteLine($"There is no text setting '{key}'."); return false; }
+        if (!await db.Settings.AnyAsync(s => s.Key == key)) await scope.ServiceProvider.GetRequiredService<Settings>().Set(db, key, value);
+        return true;
+    }
+
     public static async Task ResetPassword(IServiceProvider services, string name)
     {
         await using var scope = services.CreateAsyncScope();

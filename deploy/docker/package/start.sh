@@ -31,7 +31,8 @@ value() { sed -n "s/^$1=//p" .env | tr -d '\r'; }
 host=$(value FACEMARQ_HOST) web=$(value FACEMARQ_WEB_PORT) device=$(value FACEMARQ_DEVICE_PORT)
 
 say "Loading FaceMarQ (about a minute) …"
-docker load -q -i images.tar.gz
+# an update lies beside the first version; the newest is loaded last and counts
+for i in $(ls -tr ./*.tar.gz); do docker load -q -i "$i"; done
 mkdir -p backups certs
 [ ! -d my-data ] || chmod -R go-rwx my-data 2>/dev/null || true
 docker compose up -d --wait db

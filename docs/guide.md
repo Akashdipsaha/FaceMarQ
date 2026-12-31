@@ -192,7 +192,8 @@ Keep the order. Each step uses what the step before it made.
 
 2. **Company name** is printed at the top of reports. Type your company, or the name of the group when you have several. When one company or mill is chosen
    at the top of the page, its own name is printed instead. Check the **Time zone**, too. For India the time zone is `Asia/Kolkata`.
-3. If you changed something, click **Save** at the bottom.
+3. **Line on the sign-in page** is what everybody reads who opens the address, also without an account. Empty means the company name, a dash (`-`) means nothing.
+4. If you changed something, click **Save** at the bottom.
 
 You may leave all other settings as they are. FaceMarQ starts with sensible ones.
 
