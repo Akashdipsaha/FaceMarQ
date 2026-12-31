@@ -2,7 +2,7 @@
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=optional --ignore-scripts
+RUN npm ci --ignore-scripts
 COPY web web
 COPY tools tools
 COPY docs docs
