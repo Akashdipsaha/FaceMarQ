@@ -13,8 +13,8 @@ export const states: Record<TerminalState, Look> = {
   Retired: { label: 'Retired', icon: 'archive' },
 }
 export const families: Record<TerminalFamily, { label: string; hint: string; icon: IconName }> = {
-  Fa: { label: 'Classic face terminal (FA)', hint: 'Older models with the FA algorithm. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
-  Vf: { label: 'Newer face terminal (VF)', hint: 'Newer models with the VF algorithm. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
+  Fa: { label: 'Classic face terminal (FA)', hint: 'Hanvon FaceID and FaceGo, for example FT200W and F710X. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
+  Vf: { label: 'Newer face terminal (VF)', hint: 'Newer Hanvon models, for example VF100X. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
   Kiosk: { label: 'Tablet, phone or PC', hint: 'Any device with a camera and a browser becomes a FaceMarq terminal.', icon: 'device-tablet' },
 }
 export const familyShort: Record<TerminalFamily, string> = { Fa: 'FA', Vf: 'VF', Kiosk: 'FaceMarq' }

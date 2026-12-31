@@ -82,10 +82,15 @@ public sealed class Engine(IReadOnlyDictionary<int, ShiftTimes> shifts, Policy? 
                 var end = EndOf(shift, last.Date);
                 return last.IsOpen ? at <= end.AddMinutes(rules.Group?.OutLimits.GetValueOrDefault(shift.Id) ?? 0) : at < end;
             default:
-                // a night shift is closed the next morning
+                // a night shift is closed the next morning, also one worked on a rest day
+                shift ??= RestNight(rules, last);
                 return last.IsOpen && shift is { Timed: true, CrossesMidnight: true } && at <= EndOf(shift, last.Date).AddMinutes(_policy.NightOutLimit);
         }
     }
+
+    /// <summary>Somebody on nights who comes in the evening of a rest day works their usual night, although none was planned.</summary>
+    private ShiftTimes? RestNight(PersonRules rules, DayResult day) =>
+        day.Plan.IsRest && Find(rules.ShiftId) is { Timed: true, CrossesMidnight: true } usual && Clock(day.Punches[0]) >= usual.Start - _policy.NightOutLimit ? usual : null;
 
     /// <summary>A first punch after midnight that means a night shift belongs to the evening before.</summary>
     private DateOnly AutoDate(PersonRules rules, DateTime at)

@@ -57,6 +57,17 @@ public sealed class EngineTests
     }
 
     [Fact]
+    public void A_night_worked_on_the_weekly_off_stays_one_day()
+    {
+        var nights = Fixed with { ShiftId = 3 };
+        var days = Run(nights, d => new(null, d == Mon, false), null, T("21:55"), T("06:05", 1), T("21:58", 1), T("06:01", 2));
+        Assert.Equal([(Mon, 490), (Mon.AddDays(1), 481)], days.Select(d => (d.Date, d.WorkMinutes!.Value)));
+        // the night before ends in the morning of the day off, and somebody who then comes at noon begins that day
+        days = Run(nights, d => new(null, d == Mon, false), null, T("21:55", -1), T("06:02"), T("12:00"), T("17:00"));
+        Assert.Equal([1, 1], days.Select(d => d.Punches.Count / 2));
+    }
+
+    [Fact]
     public void A_night_shift_belongs_to_the_evening_it_started()
     {
         var days = Run(Fixed with { ShiftId = 3 }, null, null, T("22:00"), T("06:00", 1), T("22:05", 1), T("06:02", 2));
