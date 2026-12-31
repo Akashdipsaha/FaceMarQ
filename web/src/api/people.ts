@@ -254,6 +254,7 @@ export interface PersonDay {
   workMinutes: number | null
   overtimeMinutes: number
   corrected: boolean
+  atWork: boolean
 }
 
 export interface PersonDetail {

@@ -87,7 +87,8 @@ Leave, missed punches, duty and shift changes from the phone, to the right appro
 
 ## Start in five minutes
 
-**Windows:** copy the `FaceMarq` folder, double-click **2 Try FaceMarq**, create your account. No administrator rights, no downloads.
+**Windows:** build the `FaceMarq` folder once with `bash tools/package.sh` ([what that needs](docs/developing.md)), or get it from whoever looks after FaceMarq for you.
+Copy it to any PC, double-click **2 Try FaceMarq**, create your account. No administrator rights, no downloads.
 The [step-by-step guide](docs/guide.md) leads you from there to every terminal and every month end.
 
 **Docker:**

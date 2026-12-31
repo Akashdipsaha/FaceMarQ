@@ -25,7 +25,7 @@ public sealed record DuplicateInput(int? Id, string? EmpNo, long? DeviceNo, stri
 /// <param name="Stops">The person cannot be saved like this. Otherwise it is only worth a look.</param>
 public sealed record Duplicate(string Field, string Message, bool Stops, int? PersonId);
 
-public sealed record PersonDay(DateOnly Date, string Symbol, DayCode Code, bool IsRest, bool IsHoliday, string? Leave, decimal LeaveDays, string? Shift, DateTime? FirstIn, DateTime? LastOut, int LateMinutes, int EarlyMinutes, bool Excused, int? WorkMinutes, int OvertimeMinutes, bool Corrected);
+public sealed record PersonDay(DateOnly Date, string Symbol, DayCode Code, bool IsRest, bool IsHoliday, string? Leave, decimal LeaveDays, string? Shift, DateTime? FirstIn, DateTime? LastOut, int LateMinutes, int EarlyMinutes, bool Excused, int? WorkMinutes, int OvertimeMinutes, bool Corrected, bool AtWork);
 public sealed record PersonPunch(DateTime At, Direction Direction, string? Terminal, PunchSource Source, VerifiedBy Verified, PunchState State);
 public sealed record PersonMonth(IReadOnlyList<PersonDay> Days, DayTotals Totals, int LateMinutes, IReadOnlyList<PersonPunch> LastPunches);
 

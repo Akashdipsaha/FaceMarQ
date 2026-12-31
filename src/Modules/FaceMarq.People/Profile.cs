@@ -26,8 +26,8 @@ internal static class Profile
             var from = new DateOnly(month.Year, month.Month, 1);
             var to = from.AddMonths(1).AddDays(-1);
             var days = await db.Days.AsNoTracking().Include(d => d.Shift).Include(d => d.PlannedShift).Include(d => d.LeaveType).Where(d => d.EmployeeId == id && d.Date >= from && d.Date <= to).OrderBy(d => d.Date).ToListAsync();
-            var rows = days.ConvertAll(d => new PersonDay(d.Date, d.Symbol, d.Code, d.IsRest, d.IsHoliday, d.LeaveType?.Name, d.LeaveDays, d.Shift?.Code, d.FirstIn, d.LastOut, d.LateMinutes, d.EarlyMinutes, d.Excused, d.WorkMinutes, d.OvertimeMinutes, d.Corrected));
             var moment = Moment.Of(clock, settings);
+            var rows = days.ConvertAll(d => new PersonDay(d.Date, d.Symbol, d.Code, d.IsRest, d.IsHoliday, d.LeaveType?.Name, d.LeaveDays, d.Shift?.Code, d.FirstIn, d.LastOut, d.LateMinutes, d.EarlyMinutes, d.Excused, d.WorkMinutes, d.OvertimeMinutes, d.Corrected, moment.AtWork(d)));
             var last = await db.Punches.AsNoTracking().Where(p => p.EmployeeId == id && p.State != PunchState.Removed).OrderByDescending(p => p.At).Take(8)
                 .Select(p => new PersonPunch(p.At, p.Direction, db.Terminals.Where(t => t.Id == p.TerminalId).Select(t => t.Name).FirstOrDefault(), p.Source, p.Verified, p.State)).ToListAsync();
             return new PersonMonth(rows, DayFacts.Sum(days.Select(d => DayFacts.Of(d, moment)), moment.Today), rows.Where(d => !d.Excused).Sum(d => d.LateMinutes), last);

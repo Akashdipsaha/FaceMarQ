@@ -212,6 +212,7 @@ const symbols: Record<string, [string, Tone]> = {
 /** Today nobody is absent yet; the day is still running. */
 const about = (d: PersonDay): [name: string, tone: Tone, short: string] => {
   if (d.symbol === 'A' && d.date === today()) return ['Not in yet', 'away', '–']
+  if (d.symbol === 'PX' && d.atWork) return ['At work', 'ok', 'P']
   const [name, tone] = symbols[d.symbol] ?? [d.leave ?? 'Leave', 'leave' as Tone]
   return [d.leave && symbols[d.symbol] ? `${name}, ${d.leave}` : name, tone, d.symbol]
 }

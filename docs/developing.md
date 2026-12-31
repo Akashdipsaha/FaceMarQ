@@ -59,3 +59,8 @@ Screens are panes of frosted glass over one still sky. It must feel calm, so the
 - Animate only `opacity` and `transform`, 120 to 260 ms, never `height`, `width`, `top` or a scale on text. No bouncing. Nothing moves in a loop except a spinner.
 - Nothing may jump. Reserve room for what comes later (images have sizes, messages have a line, numbers use `.num`). Live updates change values in place; new rows never push away what somebody is reading. Moving to another page waits for its first data (`web/src/app/router.tsx`), so load what the first look needs in parallel with `useApi`, not one after the other.
 - `FACEMARQ_USER=admin node tools/smooth.ts <address> [path]` measures it. Every page must be "calm".
+
+## The Windows download
+
+`bash tools/package.sh` (Git Bash on 64-bit Windows, .NET 10 SDK, Node 26, after `npm ci`) builds `dist/FaceMarq`, about 320 MB: server, web pages, database,
+the double-click files and the printed guide. Copy the whole folder to the computer where FaceMarq is to run.
