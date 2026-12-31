@@ -209,10 +209,12 @@ export function DayStrip({ from, to, shift, spans = [], punches = [], now, compa
   const pos = (m: number) => `${Math.max(0, Math.min(100, ((m - from) / len) * 100))}%`
   const size = (a: number, b: number) => `${Math.max(0, ((Math.min(b, to) - Math.max(a, from)) / len) * 100)}%`
   const marks: number[] = []
-  const gap = len > 1000 ? 240 : len > 600 ? 120 : 60
+  const [ref, w] = useWidth<HTMLDivElement>()
+  // the smallest step that leaves room for "00:00" and a little air
+  const gap = [60, 120, 180, 240, 360, 480].find((g) => (g / len) * (w || 640) >= 50) ?? 720
   for (let m = Math.ceil(from / gap) * gap; m <= to; m += gap) marks.push(m)
   return (
-    <div className="strip" data-compact={compact || undefined}>
+    <div ref={ref} className="strip" data-compact={compact || undefined}>
       <div className="strip-track">
         {shift && <span className="strip-shift" style={{ left: pos(shift.from), width: size(shift.from, shift.to) }} title={`${shift.label ?? 'Shift'} ${hhmm(shift.from)} to ${hhmm(shift.to)}`} />}
         {spans.map((s, i) => (

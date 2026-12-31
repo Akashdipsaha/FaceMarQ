@@ -30,12 +30,12 @@ export default function Closing() {
   const check = (n: number, words: [string, string], to?: string) =>
     n ? (
       to ? (
-        <Link className="todo-item" data-stop to={to}>
+        <Link className="time-todo-item" data-stop to={to}>
           <Icon name="warning-circle" size={17} />
           {count(n)} {n === 1 ? words[0] : words[1]}
         </Link>
       ) : (
-        <span className="todo-item">
+        <span className="time-todo-item">
           <Icon name="warning-circle" size={17} />
           {count(n)} {n === 1 ? words[0] : words[1]}
         </span>
@@ -63,7 +63,7 @@ export default function Closing() {
             selected={may ? picked : undefined}
             onSelect={may ? setPicked : undefined}
             columns={[
-              { key: 'unit', head: 'Unit', phone: 'title', width: 220, cell: (u) => <span className="two-lines"><b>{u.unit}</b><span className="sm faint">{peopleWord(u.people)}</span></span> },
+              { key: 'unit', head: 'Unit', phone: 'title', width: 220, cell: (u) => <span className="time-two-lines"><b>{u.unit}</b><span className="sm faint">{peopleWord(u.people)}</span></span> },
               {
                 key: 'state',
                 head: 'State',
@@ -71,7 +71,7 @@ export default function Closing() {
                 width: 210,
                 cell: (u) =>
                   u.closedAt ? (
-                    <span className="two-lines">
+                    <span className="time-two-lines">
                       <Pill tone="brand" icon="lock-key">
                         Closed
                       </Pill>
@@ -88,20 +88,20 @@ export default function Closing() {
                 head: 'Before closing',
                 cell: (u) =>
                   open(u) ? (
-                    <span className="checks-line">
+                    <span className="time-checks-line">
                       {check(u.requests, ['request open', 'requests open'], requests && `/${requests.path}?unit=${u.unitId}`)}
                       {check(u.issues, ['punch not counted', 'punches not counted'], `/time/exceptions?unit=${u.unitId}`)}
                       {check(u.waiting, ['punch to approve', 'punches to approve'], `/time/exceptions?tab=waiting&unit=${u.unitId}`)}
                       {check(u.single, ['day with one punch', 'days with one punch'], `/time/exceptions?tab=single&${range}&unit=${u.unitId}`)}
                       {!!u.silent.length && (
-                        <span className="todo-item" title={u.silent.map((t) => `${t.name}: ${t.lastSeen ? `last heard ${when(t.lastSeen)}` : 'never heard'}`).join('\n')}>
+                        <span className="time-todo-item" title={u.silent.map((t) => `${t.name}: ${t.lastSeen ? `last heard ${when(t.lastSeen)}` : 'never heard'}`).join('\n')}>
                           <Icon name="wifi-slash" size={17} />
                           {u.silent.length === 1 ? `${u.silent[0]!.name} is silent` : `${u.silent.length} terminals are silent`}
                         </span>
                       )}
                     </span>
                   ) : (
-                    <span className="todo-item" data-ok>
+                    <span className="time-todo-item" data-ok>
                       <Icon name="check-circle" size={17} />
                       Everything is done
                     </span>
@@ -217,7 +217,7 @@ function History({ unit, month, onClose }: { unit: ClosingRow; month: string; on
         ) : !data.length ? (
           <p className="muted">This month was never closed here.</p>
         ) : (
-          <ul className="corrections">
+          <ul className="time-corrections">
             {data.map((e) => (
               <li key={e.at}>
                 <Icon name={e.action === 'Closed' ? 'lock-key' : 'lock-open'} size={18} />
@@ -236,7 +236,7 @@ function History({ unit, month, onClose }: { unit: ClosingRow; month: string; on
           <>
             <h3>Silent terminals</h3>
             <p className="muted sm">They may still hold punches of this month.</p>
-            <ul className="why">
+            <ul className="time-why">
               {unit.silent.map((t) => (
                 <li key={t.name}>
                   {t.name}, {t.lastSeen ? `last heard ${when(t.lastSeen)}` : 'never heard'}
@@ -278,7 +278,7 @@ function Recalculate({ month }: { month: string }) {
         <p className="sm faint">Closed months stay as they are.</p>
         {task && <TaskBar id={task} />}
         {!!old.length && (
-          <ul className="corrections">
+          <ul className="time-corrections">
             {old.map((t) => (
               <li key={t.id}>
                 <Icon name={t.state === 'Failed' ? 'warning-circle' : t.state === 'Running' ? 'hourglass' : 'check-circle'} size={18} />

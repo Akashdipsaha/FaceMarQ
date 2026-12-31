@@ -39,14 +39,16 @@ public sealed record DecisionResult(int Done, int PassedOn, IReadOnlyList<Decisi
 /* ---------------------------------------------------------------- leave */
 
 public sealed record AwayBar(int RequestId, RequestKind Kind, DateOnly FirstDay, DateOnly LastDay, bool HalfDay, string Code, string What, bool Waiting);
-public sealed record AwayRow(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, IReadOnlyList<AwayBar> Bars);
+public sealed record AwayLine(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, IReadOnlyList<AwayBar> Bars);
+public sealed record AwayHoliday(DateOnly Date, string Name);
 /// <param name="Counts">People away on each day of the month, over all rows and not only this page.</param>
-public sealed record AwayMonth(DateOnly Month, IReadOnlyList<AwayRow> Rows, int Total, IReadOnlyList<int> Counts, IReadOnlyList<string> Holidays, IReadOnlyList<string> Kinds);
+public sealed record AwayMonth(DateOnly Month, IReadOnlyList<AwayLine> Rows, int Total, IReadOnlyList<int> Counts, IReadOnlyList<AwayHoliday> Holidays);
 
 public sealed record LeaveTypeHead(int Id, string Code, string Name, bool Kept);
 public sealed record LeaveFigure(int TypeId, decimal? Given, decimal Taken, decimal Waiting, decimal? Left);
 public sealed record BalanceRow(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, IReadOnlyList<LeaveFigure> Figures);
-public sealed record BalancePage(int Year, string YearName, IReadOnlyList<LeaveTypeHead> Types, IReadOnlyList<BalanceRow> Rows, int Total);
+public sealed record LeaveYearChoice(int Year, string Name);
+public sealed record BalancePage(int Year, IReadOnlyList<LeaveYearChoice> Years, IReadOnlyList<LeaveTypeHead> Types, IReadOnlyList<BalanceRow> Rows, int Total);
 public sealed record GrantRow(int Id, int TypeId, string Code, decimal Days, string? Note);
 public sealed record TakenRow(int RequestId, string Code, DateOnly FirstDay, DateOnly LastDay, decimal Days, bool Waiting, string Reason);
 public sealed record LeaveLedger(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, int Year, string YearName, IReadOnlyList<LeaveTypeHead> Types, IReadOnlyList<LeaveFigure> Figures, IReadOnlyList<YearlyRow> Yearly, IReadOnlyList<GrantRow> Grants, IReadOnlyList<TakenRow> Taken);
@@ -55,6 +57,8 @@ public sealed record YearlyRow(int TypeId, string Code, decimal Days);
 /// <param name="Days">Negative takes days away, such as when they are paid out.</param>
 public sealed record GrantInput(IReadOnlyList<int> EmployeeIds, int? LeaveTypeId, int Year, decimal? Days, string? Note);
 public sealed record CarryInput(int FromYear, int? LeaveTypeId, decimal? AtMost, IReadOnlyList<int>? UnitIds, bool Preview);
+/// <param name="Capped">People who had more left than may be carried over.</param>
+/// <param name="Already">People whose days were carried over before. They are left alone.</param>
 public sealed record CarryResult(int People, decimal Days, int Capped, int Already);
 public sealed record BalanceImportRow(int Line, string EmpNo, string? Name, IReadOnlyList<BalanceImportValue> Values, string? Problem);
 public sealed record BalanceImportValue(string Code, decimal? Before, decimal After);
@@ -85,7 +89,7 @@ public sealed record MyPunchMark(DateTime At, Direction Direction, PunchSource S
 /// <param name="Plan">For days that have not come yet: the shift that is planned.</param>
 public sealed record MyDay(DateOnly Date, string? Symbol, string? Shift, int? ShiftStart, int? ShiftEnd, bool Timed, bool IsRest, string? Holiday, string? Leave, bool OnDuty, IReadOnlyList<MyPunchMark> Punches,
     int Late, int Early, bool Excused, int? Work, int Overtime, bool Corrected, bool AtWork, bool Employed);
-public sealed record MyTotals(decimal Present, decimal Absent, decimal Leave, int Off, int Late, int OnePunch, int WorkMinutes, int OvertimeMinutes, decimal Paid);
+public sealed record MyTotals(decimal Present, decimal Absent, decimal Leave, int Duty, int Off, int Late, int OnePunch, int WorkMinutes, int OvertimeMinutes, decimal Paid);
 /// <param name="SoFar">Minutes at work until <paramref name="Now"/>; the page counts on from there.</param>
 public sealed record MyToday(MyDay Day, int? SoFar, DateTime Now);
 public sealed record MyMonth(DateOnly Month, string Name, bool MayPunch, bool Closed, MyToday Today, IReadOnlyList<MyDay> Days, MyTotals Totals, int ToDecide);
@@ -97,7 +101,7 @@ public sealed record MyRequestsPage(IReadOnlyList<MyRequest> Rows, int Total, IR
 public sealed record MyNote(string? Note);
 
 public sealed record MyPunchState(bool May, bool Consent, string? Blocked, string Unit, bool HasArea, int? Radius, DateTime Now, IReadOnlyList<MyPunchMark> Today);
-public sealed record MyPunchDone(bool Counted, DateTime At, string Message);
+public sealed record MyPunchDone(bool Counted, DateTime At, string? Why);
 
 public sealed record MyDetails(string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, string? Designation, string? Grade, string? Category, DateOnly? JoinDate, DateOnly? BirthDate, string? Phone, string? Email,
     string? FatherName, string? Address, string? EmergencyContact, string? PfNo, string? EsiNo, string? Uan, string? PanNo, string? AadhaarLast4, string? BloodGroup);

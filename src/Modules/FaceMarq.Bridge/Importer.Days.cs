@@ -104,7 +104,7 @@ internal sealed partial class Importer
             var closed = await db.Database.ExecuteSqlAsync($"""
                 insert into month_locks (unit_id, month, locked_at, locked_by_id) select u.id, m, now(), {db.Actor.UserId}::int from units u cross join unnest({closing}) m on conflict (unit_id, month) do nothing
                 """, _cancel);
-            if (closed > 0) db.Audit("Closed", "MonthLock", $"{closing.Length} months of {units.Count} units, copied from SmartFace", null, new { From = closing[0], Until = closing[^1] });
+            if (closed > 0) db.Audit("Closed", "MonthLock", $"{closing.Length} months of {units.Count} units, copied from the old records", null, new { From = closing[0], Until = closing[^1] });
             await db.SaveChangesAsync(_cancel);
             await Run("truncate smf_day");
             await transaction.CommitAsync(_cancel);

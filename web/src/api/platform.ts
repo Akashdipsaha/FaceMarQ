@@ -70,6 +70,7 @@ export interface SignInInput {
 
 export interface SignInState {
   company: string
+  zone: string
   needsSetup: boolean
   needsCode: boolean
   me: SignedIn | null

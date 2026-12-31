@@ -205,7 +205,7 @@ export function Table<T>(p: Props<T>) {
         <tbody>
           {loading && !rows
             ? Array.from({ length: 8 }, (_, i) => (
-                <tr key={i} aria-hidden>
+                <tr key={`wait-${i}`} aria-hidden>
                   {onSelect && <td />}
                   {columns.map((c, n) => (
                     <td key={c.key} data-align={c.align} data-phone={c.phone}>

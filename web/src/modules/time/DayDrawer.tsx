@@ -113,7 +113,7 @@ export function DayDrawer({ id, date, onDate, onClose }: { id: number; date: Day
                   </div>
                   <DayStrip {...rangeOf([day])} shift={line.shift} spans={line.spans} punches={line.punches} now={line.now} />
                 </div>
-                <dl className="figures">
+                <dl className="time-figures">
                   <Figure name="Worked" value={hours(day.workMinutes)} />
                   <Figure name="Late" value={day.lateMinutes ? span(day.lateMinutes) : '–'} />
                   <Figure name="Early" value={day.earlyMinutes ? span(day.earlyMinutes) : '–'} />
@@ -137,7 +137,7 @@ export function DayDrawer({ id, date, onDate, onClose }: { id: number; date: Day
                 )}
               </div>
               {!data.punches.length && !edits.length && <p className="muted">{date === today() ? 'No punch yet today.' : 'No punch on this day.'}</p>}
-              <ul className="punches">
+              <ul className="time-punches">
                 {data.punches.map((p) => {
                   const e = editOf(p.id)
                   return (
@@ -162,7 +162,7 @@ export function DayDrawer({ id, date, onDate, onClose }: { id: number; date: Day
                         ))
                       )}
                       {e?.kind === 'move' && (
-                        <div className="punch-edit">
+                        <div className="time-punch-edit">
                           <PunchTime label="Move to" value={e.at} night={night} autoFocus onChange={(at) => setEdits(edits.map((x) => (x === e ? { ...e, at } : x)))} />
                         </div>
                       )}
@@ -172,7 +172,7 @@ export function DayDrawer({ id, date, onDate, onClose }: { id: number; date: Day
                 {edits.map((e) =>
                   e.kind === 'add' ? (
                     <li key={e.key} data-edited>
-                      <div className="punch-edit grow">
+                      <div className="time-punch-edit grow">
                         <PunchTime label="New punch at" value={e.at} night={night} autoFocus onChange={(at) => setEdits(edits.map((x) => (x === e ? { ...e, at } : x)))} />
                       </div>
                       <IconButton icon="x" size="sm" label="Do not add it" onClick={() => setEdits(edits.filter((x) => x !== e))} />
@@ -183,7 +183,7 @@ export function DayDrawer({ id, date, onDate, onClose }: { id: number; date: Day
             </section>
 
             {!!edits.length && (
-              <section className="stack change-box" aria-live="polite">
+              <section className="stack time-change-box" aria-live="polite">
                 <h3>What it changes</h3>
                 {preview.error ? <Note tone="absent">{preview.error.message}</Note> : preview.last ? <Outcome result={preview.last} date={date} busy={preview.busy} /> : <p className="muted">{changes.length ? 'Working it out' : 'Enter a time to see the result.'}</p>}
                 <ReasonField value={reason} onChange={setReason} error={fieldError(save.error, 'reason')} />
@@ -226,17 +226,17 @@ function PunchLine({ punch: p, day, onPhoto, note }: { punch: PunchRow; day: Day
   return (
     <>
       {p.photoId ? (
-        <button type="button" className="punch-photo" aria-label="Show the picture" onClick={onPhoto}>
+        <button type="button" className="time-punch-photo" aria-label="Show the picture" onClick={onPhoto}>
           <img src={file(p.photoId)!} alt="" loading="lazy" />
         </button>
       ) : (
-        <span className="punch-photo">
+        <span className="time-punch-photo">
           <Icon name={p.source === 'Manual' ? 'pencil-simple' : p.source === 'Phone' ? 'device-mobile' : 'device-tablet'} size={18} />
         </span>
       )}
-      <span className="punch-main">
+      <span className="time-punch-main">
         <span className="row" style={{ gap: 8 }}>
-          <b className="num punch-at">
+          <b className="num time-punch-at">
             <Clock day={day} at={p.at} />
           </b>
           {p.state === 'Counted' && p.direction !== 'None' && <span className="muted">{p.direction}</span>}
@@ -255,7 +255,7 @@ function Outcome({ result, date, busy }: { result: CorrectionResult; date: Day; 
   const show = (f: DayFigures | null): [string, string][] => [
     ['Result', f ? symbolInfo(f.symbol).name : 'No day'],
     ['In', f?.firstIn ? f.firstIn.slice(11, 16) : '–'],
-    ['Out', f?.lastPunch ? f.lastPunch.slice(11, 16) : '–'],
+    ['Last punch', f?.lastPunch ? f.lastPunch.slice(11, 16) : '–'],
     ['Worked', hours(f?.workMinutes)],
     ['Late', f?.lateMinutes ? span(f.lateMinutes) : '–'],
     ['Early', f?.earlyMinutes ? span(f.earlyMinutes) : '–'],
@@ -266,7 +266,7 @@ function Outcome({ result, date, busy }: { result: CorrectionResult; date: Day; 
   const [a, b] = [show(main?.before ?? null), show(main?.after ?? null)]
   return (
     <div className={busy ? 'stack stale' : 'stack'} style={{ '--gap': '10px' } as React.CSSProperties}>
-      <table className="outcome">
+      <table className="time-outcome">
         <thead>
           <tr>
             <th />
@@ -299,7 +299,7 @@ function Outcome({ result, date, busy }: { result: CorrectionResult; date: Day; 
 
 export function CorrectionList({ rows, withDay, onDay }: { rows: CorrectionRow[]; withDay?: boolean; onDay?: (d: Day) => void }) {
   return (
-    <ul className="corrections">
+    <ul className="time-corrections">
       {rows.map((c) => (
         <li key={c.id}>
           <Icon name={c.action === 'Removed' ? 'x-circle' : c.action === 'Moved' ? 'clock' : c.oldAt ? 'arrow-counter-clockwise' : 'plus-circle'} size={18} />
@@ -350,6 +350,7 @@ function Why({ data }: { data: DayDetail }) {
   } else if (firstIn != null && rule && !rule.lateApplies) says.push('Late and early are not counted for this person.')
 
   if (day.code === 'OnePunch') says.push(day.atWork ? 'The way out is still open, so there are no hours yet.' : `Only one punch, so the hours are unknown${day.pay === 0 ? ' and the day is not paid until someone corrects it' : ''}.`)
+  if (day.punches.length > 2 && day.punches.length % 2 && !day.atWork) says.push(`The punch at ${hhmm(last!)} has no way out after it, so the time from then on is not known.`)
   if (day.workMinutes != null && rule) says.push(`${hours(day.workMinutes)} hours: ${{ FirstInToLastOut: 'from the first in to the last out, breaks included', EveryPair: 'every in to the next out, breaks left out', FirstToLastPunch: 'from the first punch to the last, breaks included' }[rule.hours]}${firstIn != null && timed && firstIn < shift.startsAt && !rule.earlyArrivalCounts ? '. Time before the shift does not count' : ''}.`)
   if (rule && day.workMinutes != null) says.push(!rule.overtimeApplies ? 'Overtime is not counted for this person.' : day.overtimeMinutes ? `${hours(day.overtimeMinutes)} hours count as overtime.` : 'There was no overtime.')
   if (!day.punches.length && day.code === 'Absent' && !day.isRest && !day.isHoliday && !data.allowances.length) says.push(day.date === today() ? 'No punch has arrived yet.' : 'No punch and no approved leave, so the day counts as absent.')
@@ -357,7 +358,7 @@ function Why({ data }: { data: DayDetail }) {
   return (
     <section className="stack" style={{ '--gap': '8px' } as React.CSSProperties}>
       <h3>Why this result</h3>
-      <ul className="why">
+      <ul className="time-why">
         {says.map((s) => (
           <li key={s}>{s}</li>
         ))}

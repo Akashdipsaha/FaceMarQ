@@ -104,11 +104,11 @@ internal sealed class RequestDesk(Db db, Me me, Clock clock, LeaveBalances balan
 
     public async Task<int> Ask(int employee, RequestInput x, bool approve = false)
     {
-        var reason = Reason(x.Reason);
         await using var t = await db.Database.BeginTransactionAsync();
         await DayKeeper.Lock(db, [employee]);
-        var r = new Request { EmployeeId = employee, Reason = reason, CreatedAt = clock.Utc };
+        var r = new Request { EmployeeId = employee, Reason = "", CreatedAt = clock.Utc };
         var (plan, _, _) = await Fill(r, x);
+        r.Reason = Reason(x.Reason); // asked for last, as it is the last field of the form
         r.Level = (await reader.Rules()).For(Whose(plan.Person)).FirstOrDefault()?.Number ?? 1;
         Step(r, Actions.Asked, null);
         db.Requests.Add(r);
@@ -134,8 +134,8 @@ internal sealed class RequestDesk(Db db, Me me, Clock clock, LeaveBalances balan
         var r = await Own(employee, id);
         if (r.State is not (RequestState.SentBack or RequestState.Waiting)) throw new Problem("This request is decided and can no longer be changed.", status: 409);
         if (r.Kind != x.Kind) throw new Problem("Withdraw this request and make a new one instead.");
-        var reason = Reason(x.Reason);
         await Fill(r, x);
+        var reason = Reason(x.Reason);
         (r.Reason, r.State) = (reason, RequestState.Waiting);
         Step(r, Actions.Answered, null);
         await db.SaveChangesAsync();

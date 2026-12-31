@@ -111,7 +111,7 @@ internal static class LeaveSetup
         if (new[] { "P", "A", "WO", "HO", "WOP", "HOP", "HD", "PX", "OD", "LT", "EE", "LE" }.Contains(code)) throw new Problem($"{code} already means something else in registers. Choose another code.", "code");
         if (await db.LeaveTypes.AnyAsync(t => t.Id != type.Id && t.Code == code)) throw new Problem("This code is already used.", "code");
         if (await db.LeaveTypes.AnyAsync(t => t.Id != type.Id && t.Name.ToLower() == name.ToLower())) throw new Problem("This name is already used.", "name");
-        if (x.DaysPerYear is < 0 or > 366 || x.DaysPerYear * 2 % 1 != 0) throw new Problem("Enter 0 to 366 days, in steps of a half.", "daysPerYear");
+        if (x.DaysPerYear is { } yearly && (yearly is < 0 or > 366 || yearly * 2 % 1 != 0)) throw new Problem("Enter 0 to 366 days, in steps of a half.", "daysPerYear");
         (type.Code, type.Name, type.Paid, type.DaysPerYear) = (code, name, x.Paid, x.DaysPerYear);
         type.ArchivedAt = x.Archived ? type.ArchivedAt ?? DateTimeOffset.UtcNow : null;
     }

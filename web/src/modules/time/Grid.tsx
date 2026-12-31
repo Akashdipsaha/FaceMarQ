@@ -118,7 +118,7 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
   return (
     <div
       ref={scroller}
-      className="tgrid"
+      className="time-tgrid"
       role="grid"
       aria-label={p.label}
       aria-rowcount={(rows?.length ?? 0) + 1}
@@ -131,8 +131,8 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
       style={{ ...columns, maxHeight: p.height }}
       onKeyDown={key}
     >
-      <div className="tgrid-row tgrid-head" role="row">
-        <div className="tgrid-name" role="columnheader">
+      <div className="time-tgrid-row time-tgrid-head" role="row">
+        <div className="time-tgrid-name" role="columnheader">
           Person
         </div>
         {days.map((d, c) => {
@@ -143,17 +143,17 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
             </>
           )
           return onBlock ? (
-            <button key={d} type="button" role="columnheader" tabIndex={-1} className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined} title="Select this day for everybody" onClick={() => rows && onBlock({ r0: 0, c0: c, r1: rows.length - 1, c1: c })}>
+            <button key={d} type="button" role="columnheader" tabIndex={-1} className="time-tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined} title="Select this day for everybody" onClick={() => rows && onBlock({ r0: 0, c0: c, r1: rows.length - 1, c1: c })}>
               {head}
             </button>
           ) : (
-            <div key={d} role="columnheader" className="tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined}>
+            <div key={d} role="columnheader" className="time-tgrid-day" data-sunday={weekday(d) === 0 || undefined} data-today={d === now || undefined}>
               {head}
             </div>
           )
         })}
         {totals.map((t) => (
-          <div key={t.key} role="columnheader" className="tgrid-sum" title={t.help}>
+          <div key={t.key} role="columnheader" className="time-tgrid-sum" title={t.help}>
             {t.head}
           </div>
         ))}
@@ -172,12 +172,12 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
             const row = rows[i.index]!
             const inside = sel && i.index >= sel.top && i.index <= sel.bottom ? sel : null
             const made = (
-              <div key={row.employeeId} role="row" aria-rowindex={i.index + 2} className="tgrid-row" style={{ transform: `translateY(${i.start}px)` }}>
+              <div key={row.employeeId} role="row" aria-rowindex={i.index + 2} className="time-tgrid-row" style={{ transform: `translateY(${i.start}px)` }}>
                 <button
                   type="button"
                   role="rowheader"
                   tabIndex={-1}
-                  className="tgrid-name"
+                  className="time-tgrid-name"
                   title={onBlock ? 'Select all days of this person' : `${row.name}, ${row.empNo}`}
                   onClick={(e) => (onBlock ? onBlock({ r0: e.shiftKey && block ? block.r0 : i.index, c0: 0, r1: i.index, c1: days.length - 1 }) : p.onPerson?.(row))}
                 >
@@ -201,7 +201,7 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
                   />
                 ))}
                 {totals.map((t) => (
-                  <div key={t.key} role="gridcell" className="tgrid-sum num">
+                  <div key={t.key} role="gridcell" className="time-tgrid-sum num">
                     {t.cell(row)}
                   </div>
                 ))}
@@ -213,19 +213,19 @@ export function Grid<T extends GridPerson>(p: Props<T>) {
         </div>
       )}
       {!!rows && !!foot.length && (
-        <div className="tgrid-foot" role="rowgroup">
+        <div className="time-tgrid-foot" role="rowgroup">
           {foot.map((f) => (
-            <div key={f.label} className="tgrid-row" role="row">
-              <div className="tgrid-name" role="rowheader">
+            <div key={f.label} className="time-tgrid-row" role="row">
+              <div className="time-tgrid-name" role="rowheader">
                 {f.label}
               </div>
               {days.map((d, c) => (
-                <div key={d} role="gridcell" className="tgrid-count num">
+                <div key={d} role="gridcell" className="time-tgrid-count num">
                   {f.cell(c)}
                 </div>
               ))}
               {totals.map((t) => (
-                <div key={t.key} className="tgrid-sum" />
+                <div key={t.key} className="time-tgrid-sum" />
               ))}
             </div>
           ))}
@@ -240,7 +240,7 @@ type CellProps = { id: string; data: GridCell | null; picked: boolean; active: b
 const Cell = memo(
   function Cell({ id, data, picked, active, sunday, r, c, act }: CellProps) {
     return (
-      <div id={id} role="gridcell" aria-selected={picked} aria-label={data?.title} title={data?.title} className="tgrid-cell num" data-tone={data?.tone} data-quiet={data?.quiet || undefined} data-mark={data?.mark || undefined} data-locked={data?.locked || undefined} data-picked={picked || undefined} data-active={active || undefined} data-sunday={sunday || undefined} onPointerDown={(e) => act.current.down(r, c, e)} onPointerEnter={() => act.current.over(r, c)} onClick={() => act.current.open(r, c)}>
+      <div id={id} role="gridcell" aria-selected={picked} aria-label={data?.title} title={data?.title} className="time-tgrid-cell num" data-tone={data?.tone} data-quiet={data?.quiet || undefined} data-mark={data?.mark || undefined} data-locked={data?.locked || undefined} data-picked={picked || undefined} data-active={active || undefined} data-sunday={sunday || undefined} onPointerDown={(e) => act.current.down(r, c, e)} onPointerEnter={() => act.current.over(r, c)} onClick={() => act.current.open(r, c)}>
         {data?.text}
       </div>
     )

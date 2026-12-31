@@ -108,6 +108,7 @@ export function needs(t: TerminalRow): { text: string; icon: IconName; tone?: To
   if (t.failedJobs) all.push({ text: `${plural(t.failedJobs, 'job')} failed`, icon: 'x-circle', tone: 'absent' })
   if (t.extra) all.push({ text: `${plural(t.extra, 'person', 'people')} should not be on it`, icon: 'user-minus', tone: 'late' })
   if (t.missing) all.push({ text: `${plural(t.missing, 'person is', 'people are')} missing`, icon: 'warning-circle', tone: 'miss' })
+  if (t.noFace) all.push({ text: `${plural(t.noFace, 'person has', 'people have')} no face here`, icon: 'warning', tone: 'late' })
   if (!all.length) return t.state === 'Offline' ? { text: 'No contact is set for this terminal', icon: 'info' } : t.state === 'Never' ? { text: 'Enter the server address on the device', icon: 'info' } : null
   return all.length === 1 ? all[0]! : { ...all[0]!, text: `${all[0]!.text}, and ${all.length - 1} more` }
 }

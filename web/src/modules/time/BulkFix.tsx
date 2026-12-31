@@ -60,11 +60,11 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
         )}
         {preview.error && !preview.error.field && <Note tone="absent">{preview.error.message}</Note>}
         {ready && !preview.error && (
-          <div className="outcome-list" data-busy={preview.busy || undefined} role="region" aria-label="What it changes" tabIndex={0}>
+          <div className="time-outcome-list" data-busy={preview.busy || undefined} role="region" aria-label="What it changes" tabIndex={0}>
             {!rows ? (
               <Skeleton h={120} />
             ) : (
-              <table className="outcome">
+              <table className="time-outcome">
                 <thead>
                   <tr>
                     <th>Person</th>

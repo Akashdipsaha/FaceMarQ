@@ -1,6 +1,7 @@
 import { type ComponentType, lazy, type ReactNode, Suspense, Component, useEffect, useState } from 'react'
 import { matchPath, Navigate, Route, Routes } from 'react-router'
 import type { SignInState } from '@/api/platform'
+import { setZone } from '@/lib/dates'
 import { Button, Empty, Page, Skeleton, Spinner } from '@/ui'
 import { useApi } from './api'
 import { FirstAccount, NewPassword, SignIn } from './Gate'
@@ -56,6 +57,7 @@ function Signed() {
         )}
       </div>
     )
+  setZone(data.zone)
   if (data.needsSetup) return <FirstAccount state={data} />
   if (!data.me) return <SignIn state={data} />
   if (data.me.mustChangePassword) return <NewPassword />

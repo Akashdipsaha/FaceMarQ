@@ -210,7 +210,7 @@ public sealed class Db(DbContextOptions<Db> options) : DbContext(options)
         Dictionary<string, object?[]> fields = [];
         foreach (var p in e.Properties)
         {
-            if (p.Metadata.IsPrimaryKey() || p.Metadata.Name is "PasswordHash" or "PinHash" or "KeyHash" or "AadhaarHash" or "FailedCount" or "LockedUntil" or "LastSignIn" or "LastSeen" or "LastPunchAt" or "Address" && e.Entity is Terminal) continue;
+            if (p.Metadata.IsPrimaryKey() || p.Metadata.Name is "PasswordHash" or "PinHash" or "KeyHash" or "AadhaarHash" or "FailedCount" or "LockedUntil" or "LastSignIn" or "LastSeen" or "LastPunchAt" || p.Metadata.Name == "Address" && e.Entity is Terminal) continue;
             var (before, after) = (e.State == EntityState.Added ? null : p.OriginalValue, e.State == EntityState.Deleted ? null : p.CurrentValue);
             if (before is string[] a && after is string[] b ? a.SequenceEqual(b) : Equals(before, after)) continue;
             var hide = IsSealed(p.Metadata);

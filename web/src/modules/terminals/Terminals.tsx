@@ -30,9 +30,11 @@ export default function Terminals() {
   const rows = found?.filter(picks[show])
   const number = (s: Show) => found?.filter(picks[s]).length
   const strangers = list.data?.unknown ?? []
+  // the notice is only about those that still call
+  const calling = strangers.filter((u) => Date.now() - Date.parse(u.lastSeen) < 86_400_000)
   // the notice is there from the start or not at all; one that calls in later only raises the number beside "New"
   const greeted = useRef<boolean | null>(null)
-  if (list.data) greeted.current ??= strangers.length > 0
+  if (list.data) greeted.current ??= calling.length > 0
   const online = used?.filter((t) => t.state === 'Online').length ?? 0
 
   if (!list.data && !list.error)
@@ -86,7 +88,7 @@ export default function Terminals() {
               <IconButton icon={table ? 'squares-four' : 'table'} label={table ? 'Show as cards' : 'Show as a table'} onClick={() => at.set({ view: table ? null : 'table' })} />
             </span>
           </div>
-          {greeted.current && show !== 'new' && strangers.length > 0 && <Waiting list={strangers} onShow={() => at.set({ show: 'new' })} />}
+          {greeted.current && show !== 'new' && calling.length > 0 && <Waiting list={calling} onShow={() => at.set({ show: 'new' })} />}
           {!rows ? null : show === 'new' ? (
             <Strangers list={strangers} />
           ) : rows.length === 0 ? (

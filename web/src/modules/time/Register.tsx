@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { RegisterPage, RegisterRow, RegisterState } from '@/api/time'
 import { file, refresh, url, useChoices } from '@/app/api'
 import { useLive } from '@/app/live'
@@ -24,6 +24,12 @@ const STATES: { value: RegisterState; label: string; tone?: Tone; always?: boole
   { value: 'Corrected', label: 'Corrected', tone: 'brand' },
 ]
 
+const ROOM = matchMedia('(min-width: 1540px)')
+const watchRoom = (f: () => void) => {
+  ROOM.addEventListener('change', f)
+  return () => ROOM.removeEventListener('change', f)
+}
+
 export default function Register() {
   const me = useSession()
   const a = useAddress()
@@ -40,8 +46,10 @@ export default function Register() {
   const [open, setOpen] = useState<{ id: number; date: string } | null>(null)
   const [picked, setPicked] = useState<Set<string | number>>(new Set())
   const [fixing, setFixing] = useState(false)
-  const range = useMemo(() => rangeOf(rows?.map((r) => r.day) ?? []), [rows])
+  const range = list.first?.hours ?? rangeOf([])
   const manyUnits = (lists?.units.length ?? 2) > 1
+  // where there is no room for a column of its own, the unit stands below the name
+  const roomy = useSyncExternalStore(watchRoom, () => ROOM.matches)
 
   useEffect(() => setPicked(new Set()), [date, state])
   // many people arrive within seconds, so the list follows once they have
@@ -59,7 +67,7 @@ export default function Register() {
     <Page
       wide
       title="Daily register"
-      lead={now ? 'Everybody expected today. The list follows the terminals by itself.' : undefined}
+      lead={now ? 'Everybody expected today. The list follows the terminals by itself.' : 'Who came, when, and what it counts as. Open a line to see why, or to correct it.'}
       actions={
         <>
           <DayStepper value={date} onChange={(d) => a.set({ date: d === today() ? null : d })} />
@@ -74,7 +82,7 @@ export default function Register() {
           <Combobox multiple size="sm" aria-label="All shifts" allLabel="All shifts" noun="shifts" options={(lists?.shifts ?? []).map((s) => ({ value: s.id, label: s.code, hint: s.name }))} value={a.ids('shift')} onChange={(v) => a.set({ shift: v })} />
         </div>
       </FilterBar>
-      <div className="states no-print" role="group" aria-label="Show">
+      <div className="time-states no-print" role="group" aria-label="Show">
         {STATES.filter((s) => s.always || s.value === state || (counts.get(s.value) ?? 0) > 0).map((s) => (
           <button key={s.value} type="button" aria-pressed={s.value === state} onClick={() => a.set({ state: s.value === 'All' || s.value === state ? null : s.value })}>
             <b className="num">{list.first ? count(counts.get(s.value)) : '–'}</b>
@@ -103,15 +111,15 @@ export default function Register() {
             onSort={(s) => a.set({ sort: s.key, desc: s.desc ? 'true' : null })}
             selected={me.can('time.correct') ? picked : undefined}
             onSelect={me.can('time.correct') ? setPicked : undefined}
-            height="max(calc(100dvh - 312px), var(--phone-list))"
+            height="max(calc(100dvh - 312px), var(--time-list))"
             caption={`Attendance on ${showDay(date)}`}
             columns={[
-              { key: 'name', head: 'Person', phone: 'title', pin: true, sortBy: () => 0, cell: (r) => <div className="reg-name"><Person name={r.name} sub={[r.empNo, r.department].filter(Boolean).join(' · ')} src={file(r.photoId)} /></div> },
-              manyUnits && { key: 'unit', head: 'Unit', phone: 'hide', width: 98, sortBy: () => 0, cell: (r) => <span className="nowrap">{r.unit}</span> },
+              { key: 'name', head: 'Person', phone: 'title', pin: true, sortBy: () => 0, cell: (r) => <div className="time-reg-name"><Person name={r.name} sub={[r.empNo, manyUnits && !roomy ? r.unit : r.department].filter(Boolean).join(' · ')} src={file(r.photoId)} /></div> },
+              manyUnits && roomy && { key: 'unit', head: 'Unit', phone: 'hide', width: 98, sortBy: () => 0, cell: (r) => <span className="nowrap">{r.unit}</span> },
               { key: 'shift', head: 'Shift', phone: 'hide', width: 74, sortBy: () => 0, cell: (r) => (r.day.isRest && !r.day.punches.length ? <span className="faint">–</span> : (r.day.shift ?? <span className="faint">–</span>)) },
-              { key: 'line', width: 112, head: rows ? <LineScale {...range} narrow /> : '', label: 'Timeline', phone: 'hide', cell: (r) => <DayLine compact day={r.day} range={range} /> },
+              { key: 'line', width: 172, head: rows ? <LineScale {...range} /> : '', label: 'Timeline', phone: 'hide', cell: (r) => <DayLine compact day={r.day} range={range} /> },
               { key: 'in', head: 'In', align: 'right', width: 66, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.firstIn} /> },
-              { key: 'out', head: 'Out', align: 'right', width: 68, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.punches.length > 1 ? r.day.lastPunch : null} /> },
+              { key: 'out', head: 'Out', align: 'right', width: 72, sortBy: () => 0, cell: (r) => <Clock day={date} at={r.day.punches.length > 1 ? r.day.lastPunch : null} /> },
               { key: 'work', head: 'Worked', align: 'right', width: 88, sortBy: () => 0, cell: (r) => <Hours of={r.day.workMinutes} /> },
               { key: 'late', head: 'Late', align: 'right', width: 68, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.lateMinutes} excused={r.day.excused} /> },
               { key: 'early', head: 'Early', align: 'right', width: 74, phone: 'hide', sortBy: () => 0, cell: (r) => <Minutes of={r.day.earlyMinutes} excused={r.day.excused} /> },

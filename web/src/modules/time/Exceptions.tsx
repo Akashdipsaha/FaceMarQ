@@ -53,13 +53,13 @@ function Shot({ id, label }: { id: string | null; label: string }) {
   const [big, setBig] = useState(false)
   if (!id)
     return (
-      <span className="shot" title="No picture">
+      <span className="time-shot" title="No picture">
         <Icon name="user-square" size={22} />
       </span>
     )
   return (
     <span data-stop>
-      <button type="button" className="shot" aria-label={`Show the picture, ${label}`} onClick={() => setBig(true)}>
+      <button type="button" className="time-shot" aria-label={`Show the picture, ${label}`} onClick={() => setBig(true)}>
         <img src={file(id)!} alt="" loading="lazy" />
       </button>
       {big && (
@@ -123,7 +123,7 @@ function Issues() {
             stale={list.stale}
             rowKey={(r) => r.id}
             onEnd={list.more}
-            height="max(calc(100dvh - 330px), var(--phone-list))"
+            height="max(calc(100dvh - 330px), var(--time-list))"
             selected={may && state === 'Open' ? picked : undefined}
             onSelect={may && state === 'Open' ? setPicked : undefined}
             caption="Punches that were not counted"
@@ -145,7 +145,7 @@ function Issues() {
                 key: 'who',
                 head: 'Who',
                 cell: (r) => (
-                  <span className="two-lines">
+                  <span className="time-two-lines">
                     <span>{r.employee ? `${r.employee}, ${r.empNo}` : r.deviceNo ? `Number ${r.deviceNo}` : 'Unknown'}</span>
                     <span className="sm faint">
                       {r.name && !r.employee ? `${r.name} on the terminal` : r.hint ? `Perhaps ${r.hint.name}` : (r.note ?? '')}
@@ -159,8 +159,8 @@ function Issues() {
                   </span>
                 ),
               },
-              { key: 'where', head: 'Terminal', phone: 'hide', cell: (r) => <span className="two-lines"><span>{r.terminal ?? 'Phone'}</span><span className="sm faint">{r.unit}</span></span> },
-              state !== 'Open' && { key: 'by', head: 'Decided by', cell: (r) => <span className="two-lines"><span>{r.handledBy ?? 'FaceMarq'}</span><span className="sm faint">{r.note}</span></span> },
+              { key: 'where', head: 'Terminal', phone: 'hide', cell: (r) => <span className="time-two-lines"><span>{r.terminal ?? 'Phone'}</span><span className="sm faint">{r.unit}</span></span> },
+              state !== 'Open' && { key: 'by', head: 'Decided by', cell: (r) => <span className="time-two-lines"><span>{r.handledBy ?? 'FaceMarq'}</span><span className="sm faint">{r.note}</span></span> },
               may &&
                 state !== 'Accepted' && {
                   key: 'do',
@@ -232,7 +232,7 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: ()
       dirty={!!reason}
       title={one ? 'Accept this punch' : `Accept ${rows.length} punches`}
       sub={one ? `${KINDS[one.kind].label}. ${KINDS[one.kind].help}.` : undefined}
-      onSubmit={() => send.mutate({ ids: rows.map((r) => r.id), employeeId: known ? null : person, at: moved ? momentOf(day, at!) : null, sameNumber: same, reason })}
+      onSubmit={() => send.mutate({ ids: rows.map((r) => r.id), employeeId: known ? null : person, at: moved ? momentOf(day, at!) : null, sameNumber: same && !moved, reason })}
       footer={
         <>
           <Button kind="quiet" onClick={onClose}>
@@ -245,7 +245,7 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: ()
       }
     >
       <div className="stack">
-        {one?.photoId && <img className="accept-photo" src={file(one.photoId)!} alt="Taken at the punch" />}
+        {one?.photoId && <img className="time-accept-photo" src={file(one.photoId)!} alt="Taken at the punch" />}
         {known ? (
           <p>
             Counts for <b>{[...new Set(rows.map((r) => r.employee))].slice(0, 5).join(', ')}</b>
@@ -346,17 +346,18 @@ function Waiting() {
             loading={list.loading}
             rowKey={(r) => r.id}
             onEnd={list.more}
-            height="max(calc(100dvh - 280px), var(--phone-list))"
+            height="max(calc(100dvh - 280px), var(--time-list))"
             selected={may ? picked : undefined}
             onSelect={may ? setPicked : undefined}
             caption="Punches waiting for approval"
             columns={[
               { key: 'photo', head: '', label: 'Picture', width: 62, phone: 'hide', cell: (r) => <Shot id={r.photoId} label={`${r.name}, ${r.at.slice(11, 16)}`} /> },
-              { key: 'who', head: 'Person', phone: 'title', width: 230, cell: (r) => <Person name={r.name} sub={`${r.empNo} · ${r.unit}`} /> },
-              { key: 'at', head: 'When', phone: 'end', width: 160, cell: (r) => stamp(r.at) },
+              { key: 'who', head: 'Person', phone: 'title', width: 214, cell: (r) => <Person name={r.name} sub={`${r.empNo} · ${r.unit}`} /> },
+              { key: 'at', head: 'When', phone: 'end', width: 136, cell: (r) => stamp(r.at) },
               {
                 key: 'where',
                 head: 'Where',
+                width: 220,
                 cell: (r) =>
                   r.metres == null ? (
                     <span className="muted">Place not known</span>
@@ -370,8 +371,8 @@ function Waiting() {
                     </Pill>
                   ),
               },
-              { key: 'face', head: 'Face', width: 140, cell: (r) => (r.score == null ? <span className="muted">Not compared</span> : `${Math.round(r.score * 100)}% alike`) },
-              { key: 'note', head: 'Note', phone: 'hide', cell: (r) => r.note ?? <span className="faint">–</span> },
+              { key: 'face', head: 'Face', width: 104, cell: (r) => (r.score == null ? <span className="muted">Not compared</span> : `${Math.round(r.score * 100)}% alike`) },
+              { key: 'note', head: 'Note', width: 140, phone: 'hide', cell: (r) => r.note ?? <span className="faint">–</span> },
               may && {
                 key: 'do',
                 head: '',
@@ -462,7 +463,7 @@ function Single() {
             rowKey={key}
             onRow={(r) => setOpen({ id: r.employeeId, date: r.day.date })}
             onEnd={list.more}
-            height="max(calc(100dvh - 330px), var(--phone-list))"
+            height="max(calc(100dvh - 330px), var(--time-list))"
             selected={may ? picked : undefined}
             onSelect={may ? setPicked : undefined}
             caption="Days with one punch only"
@@ -548,7 +549,7 @@ function Away() {
             rowKey={(r) => r.employeeId}
             onRow={(r) => go(`/time/person/${r.employeeId}?month=${monthOf(r.lastDay ?? today())}`)}
             onEnd={list.more}
-            height="max(calc(100dvh - 350px), var(--phone-list))"
+            height="max(calc(100dvh - 350px), var(--time-list))"
             caption="People absent for several days in a row"
             columns={[
               { key: 'who', head: 'Person', phone: 'title', cell: (r) => <Person name={r.name} src={file(r.photoId)} sub={[r.empNo, r.unit, r.department].filter(Boolean).join(' · ')} /> },

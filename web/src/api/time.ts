@@ -314,6 +314,11 @@ export interface HolidayYear {
   peopleWithout: number
 }
 
+export interface HourSpan {
+  from: number
+  to: number
+}
+
 export interface IgnoreInput {
   ids: number[]
   reason: string | null
@@ -449,6 +454,7 @@ export interface RegisterPage {
   total: number
   counts: StateCount[]
   closedFor: string[]
+  hours: HourSpan
 }
 
 export interface RegisterRow {

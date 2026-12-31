@@ -34,7 +34,7 @@ internal sealed class Notices(Db db, Live live, Alerts alerts, Mail mail, Clock 
         Tell(r, users);
         await Bell(r.Employee!.UnitId, false);
         var what = r.State switch { RequestState.Approved => "is approved", RequestState.Rejected => "was rejected", RequestState.SentBack => "came back with a question", RequestState.Revoked => "is no longer approved", _ => null };
-        if (mail.Ready && what is not null && users.Count > 0 && r.Employee.Email is { } to) Send([to], $"Your request for {Words(r)} {what}", $"Your request for {Words(r)} {what}.\n\nOpen FaceMarq, My attendance, Requests to see the details.");
+        if (mail.Ready && what is not null && users.Count > 0 && r.Employee.Email is { } to) Send([to], $"Your request for {Words(r)} {what}", $"Your request for {Words(r)} {what}.\n\nOpen My requests in FaceMarq to see the details.");
     }
 
     private void Tell(Request r, IEnumerable<int> users)
@@ -59,7 +59,7 @@ internal sealed class Notices(Db db, Live live, Alerts alerts, Mail mail, Clock 
         var severity = late ? Severity.Warning : Severity.Info;
         var changed = await db.Alerts.IgnoreQueryFilters().Where(a => a.Key == key && a.ResolvedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Title, title).SetProperty(a => a.Text, text).SetProperty(a => a.Severity, severity).SetProperty(a => a.SeenAt, a => fresh ? null : a.SeenAt));
-        if (changed == 0) await alerts.Raise(key, severity, title, text, $"/time/requests?unit={unit}", unit);
+        if (changed == 0) await alerts.Raise(key, severity, title, text, $"/time/requests?view=open&unit={unit}", unit);
     }
 
     /// <summary>Once a morning: whoever has let a request wait for two days hears about it.</summary>

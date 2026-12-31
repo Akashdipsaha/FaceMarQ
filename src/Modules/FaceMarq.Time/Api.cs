@@ -14,7 +14,9 @@ public sealed record DayRow(int EmployeeId, DateOnly Date, string? Shift, int? S
 public sealed record DayTotals(decimal Worked, int Single, decimal Absent, int WeeklyOff, int Holiday, decimal Leave, int Duty, int Late, int Early, int WorkMinutes, int OvertimeMinutes, decimal Paid);
 public sealed record RegisterRow(int EmployeeId, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, DayRow Day);
 public sealed record StateCount(RegisterState State, int Count);
-public sealed record RegisterPage(IReadOnlyList<RegisterRow> Rows, int Total, IReadOnlyList<StateCount> Counts, IReadOnlyList<string> ClosedFor);
+/// <summary>Minutes after midnight, in whole hours.</summary>
+public sealed record HourSpan(int From, int To);
+public sealed record RegisterPage(IReadOnlyList<RegisterRow> Rows, int Total, IReadOnlyList<StateCount> Counts, IReadOnlyList<string> ClosedFor, HourSpan Hours);
 
 public sealed record PersonHead(int Id, string Name, string EmpNo, Guid? PhotoId, string Unit, string? Department, string? Designation);
 public sealed record ShiftInfo(int Id, string Code, string Name, int StartsAt, int EndsAt, int? LateAfter, int? LateFrom, int? EarlyBefore);

@@ -87,7 +87,7 @@ export default function PersonMonth() {
         <Skeleton h={420} r={12} />
       ) : (
         <div className={isPlaceholderData ? 'stack stale' : 'stack'} style={{ '--gap': '20px' } as React.CSSProperties}>
-          <dl className="figures wide">
+          <dl className="time-figures time-wide">
             {totalsOf(data.totals).map((t) => (
               <div key={t.key} title={t.help}>
                 <dt>{t.label}</dt>
@@ -156,7 +156,7 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
   return (
     <div className="time-month" role="list" aria-label={showMonth(month)}>
       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-        <span key={d} className="month-dow" aria-hidden>
+        <span key={d} className="time-month-dow" aria-hidden>
           {d}
         </span>
       ))}
@@ -165,20 +165,20 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
         const other = monthOf(d) !== month
         if (other || !day)
           return (
-            <span key={d} className="month-day" data-other>
+            <span key={d} className="time-month-day" data-other>
               {!other && <b className="num">{Number(d.slice(8))}</b>}
             </span>
           )
         const s = stateOf(day)
         return (
-          <button key={d} type="button" role="listitem" className="month-day" data-tone={s.tone} data-today={d === today() || undefined} aria-label={`${showDay(d, 'full')}: ${s.text}`} onClick={() => onOpen(d)}>
+          <button key={d} type="button" role="listitem" className="time-month-day" data-tone={s.tone} data-today={d === today() || undefined} aria-label={`${showDay(d, 'full')}: ${s.text}`} onClick={() => onOpen(d)}>
             <span className="row between">
               <b className="num">{Number(d.slice(8))}</b>
-              <span className="tgrid-cell" data-tone={s.tone}>
+              <span className="time-tgrid-cell" data-tone={s.tone}>
                 {day.symbol === 'A' && d === today() ? '–' : day.atWork ? 'In' : day.symbol}
               </span>
             </span>
-            <span className="month-more">
+            <span className="time-month-more">
               {!!day.punches.length && (
                 <span className="num">
                   {day.firstIn?.slice(11, 16) ?? '–'} – {day.punches.length > 1 ? day.lastPunch?.slice(11, 16) : '?'}
@@ -186,7 +186,7 @@ function MonthGrid({ month, data, onOpen }: { month: string; data: Data; onOpen:
               )}
               <span className="faint">{day.workMinutes != null ? `${hours(day.workMinutes)} h${day.lateMinutes ? `, ${span(day.lateMinutes)} late` : day.overtimeMinutes ? `, ${hours(day.overtimeMinutes)} over` : ''}` : day.punches.length ? '' : s.text}</span>
             </span>
-            {day.corrected && <Icon name="pencil-simple" size={14} label="Corrected" className="ico month-mark" />}
+            {day.corrected && <Icon name="pencil-simple" size={14} label="Corrected" className="ico time-month-mark" />}
           </button>
         )
       })}

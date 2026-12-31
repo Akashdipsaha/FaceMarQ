@@ -1,0 +1,671 @@
+@layer pages {
+  /* ---------- gallery ---------- */
+  .rp-yours .panel-body {
+    display: grid;
+    gap: 14px;
+  }
+  .rp-shelf {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .rp-shelf-name {
+    line-height: 34px;
+    font-size: 14px;
+    font-weight: 560;
+    color: var(--ink-2);
+  }
+  .rp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 34px;
+    align-items: center;
+  }
+  .rp-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    max-width: 100%;
+    border-radius: var(--r-full);
+    background: var(--brand-wash);
+    transition: background-color var(--t-1) var(--ease);
+  }
+  .rp-chip a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 100%;
+    padding: 0 14px 0 11px;
+    min-width: 0;
+    border-radius: inherit;
+    font-size: 14.5px;
+    font-weight: 520;
+    white-space: nowrap;
+    color: var(--brand-ink);
+  }
+  .rp-chip:has(.icon-btn) a {
+    padding-right: 4px;
+  }
+  .rp-chip:hover {
+    background: var(--blue-100);
+  }
+  :root[data-theme='dark'] .rp-chip:hover {
+    background: var(--hover);
+  }
+  .rp-group {
+    display: grid;
+    gap: 12px;
+  }
+  .rp-group h2 {
+    font-size: 18px;
+    margin-top: 6px;
+  }
+  .rp-cards {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 262px), 1fr));
+  }
+  .rp-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding: 18px 12px 18px 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-3);
+    box-shadow: var(--shadow-pane);
+    transition: box-shadow var(--t-1) var(--ease), border-color var(--t-1) var(--ease);
+  }
+  .rp-card:hover {
+    border-color: var(--brand-line);
+    box-shadow: var(--shadow-2);
+  }
+  .rp-card:focus-within:has(.rp-card-title:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .rp-card-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--brand-wash);
+    color: var(--brand-ink);
+  }
+  .rp-card-title {
+    font-size: 16.5px;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+  }
+  /* the whole card opens the report; the star lies above */
+  .rp-card-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .rp-card p {
+    margin: 3px 0 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .rp-star {
+    position: relative;
+    z-index: 1;
+    color: var(--ink-3);
+  }
+  .rp-star[data-on] .icon-btn {
+    color: var(--late);
+  }
+
+  /* ---------- choices ---------- */
+  .rp-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .rp-options > .field,
+  .rp-options > .combo {
+    width: 184px;
+  }
+  .rp-options > .rp-period {
+    width: auto;
+  }
+  .rp-options .switch {
+    margin-left: 6px;
+  }
+  .rp-more {
+    display: grid;
+    gap: 14px;
+    width: min(320px, calc(100vw - 48px));
+    padding: 16px;
+  }
+  .rp-checks {
+    display: grid;
+    gap: 8px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .rp-checks legend {
+    padding: 0 0 10px;
+    font-size: 14px;
+    font-weight: 560;
+    color: var(--ink-2);
+  }
+  .rp-checks-wide {
+    grid-template-columns: 1fr 1fr;
+    max-height: min(420px, 50dvh);
+    overflow: auto;
+  }
+
+  /* ---------- figures ---------- */
+  .rp-figures {
+    display: grid;
+    gap: 16px 24px;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  }
+  .rp-chart {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* ---------- the lines ---------- */
+  .rp-sheet {
+    position: relative;
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-3);
+    background: var(--glass);
+    box-shadow: var(--shadow-pane);
+  }
+  .rp-sheet[data-stale] [role='rowgroup'],
+  .rp-preview[data-stale] tbody {
+    opacity: 0.5;
+  }
+  .rp-row {
+    display: grid;
+    grid-template-columns: var(--rp-cols);
+    width: 100%;
+    min-width: max-content;
+    height: var(--rp-row);
+  }
+  .rp-line,
+  .rp-band {
+    position: absolute;
+    top: 0;
+    left: 0;
+    gap: 0;
+  }
+  .rp-line {
+    border-bottom: 1px solid var(--line);
+    contain: layout style;
+  }
+  .rp-line:hover .rp-cell {
+    background: var(--hover);
+  }
+  .rp-line:hover .rp-cell[data-pin] {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 100px var(--hover);
+  }
+  .rp-cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 14.5px;
+  }
+  .rp-cell:first-child {
+    padding-left: 16px;
+  }
+  .rp-cell[data-end] {
+    justify-content: flex-end;
+  }
+  .rp-cell[data-mid] {
+    justify-content: center;
+    padding: 0 3px;
+  }
+  .rp-cell[data-pin] {
+    position: sticky;
+    z-index: 1;
+    background: var(--surface);
+  }
+  .rp-cell[data-edge] {
+    border-right: 1px solid var(--line);
+  }
+  .rp-cell small {
+    font-size: 12.5px;
+  }
+  .rp-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 44px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .rp-head .rp-cell {
+    font-size: 13.5px;
+    font-weight: 560;
+    line-height: 1.15;
+    color: var(--ink-2);
+    background: var(--surface);
+  }
+  .rp-head button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 100%;
+    font: inherit;
+    text-align: inherit;
+    color: inherit;
+  }
+  .rp-head button:hover {
+    color: var(--brand-ink);
+  }
+  .rp-day small {
+    font-weight: 480;
+    color: var(--ink-3);
+  }
+  .rp-day {
+    display: grid;
+    justify-items: center;
+    line-height: 1.2;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rp-band {
+    background: var(--brand-wash);
+    border-bottom: 1px solid var(--line);
+    font-weight: 560;
+  }
+  .rp-total {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    height: 42px;
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+    font-weight: 600;
+  }
+  .rp-sum-name {
+    justify-content: flex-start;
+  }
+  /* the title stays in view while the table scrolls sideways */
+  .rp-sum-name > span {
+    position: sticky;
+    left: 16px;
+    white-space: nowrap;
+  }
+  .rp-sum-name small {
+    margin-left: 6px;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .rp-name {
+    font-weight: 520;
+    color: var(--ink);
+  }
+  .rp-name:hover {
+    color: var(--brand-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rp-symbol {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 560;
+    background: var(--tone-wash);
+    color: var(--tone-ink);
+  }
+  .rp-lines {
+    white-space: pre;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 16px;
+  }
+  .rp-next {
+    margin-left: 2px;
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+  .rp-wait {
+    width: 60%;
+    height: 9px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .rp-under {
+    margin: 10px 4px 0;
+  }
+  .rp-notes {
+    display: grid;
+    gap: 18px;
+  }
+  .rp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin: 0;
+    padding: 16px 0 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .rp-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  /* ---------- schedules, payroll ---------- */
+  .rp-two {
+    display: grid;
+    min-width: 0;
+    line-height: 1.35;
+    justify-items: start;
+  }
+  .rp-two b {
+    font-weight: 560;
+  }
+  .rp-two small {
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  .rp-problem {
+    max-width: 300px;
+    margin-top: 3px;
+  }
+  .rp-when {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    min-height: 88px;
+    align-items: start;
+  }
+  .rp-history {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rp-history li {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr);
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rp-pay {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: stretch;
+  }
+  .rp-checklist {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rp-checklist li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 11px;
+    align-items: start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rp-checklist li:last-child {
+    border: 0;
+  }
+  .rp-checklist .ico {
+    color: var(--tone);
+    margin-top: 1px;
+  }
+  .rp-checklist [data-tone='ok'] b {
+    font-weight: 480;
+    color: var(--ink-2);
+  }
+  .rp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: end;
+  }
+  .rp-agree {
+    min-height: 26px;
+  }
+  .rp-units {
+    display: inline-block;
+    max-width: 220px;
+    vertical-align: middle;
+  }
+  .rp-preview {
+    overflow: auto;
+  }
+  .rp-preview table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+    font-size: 14px;
+  }
+  .rp-preview th,
+  .rp-preview td {
+    height: 36px;
+    padding: 0 12px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--line);
+  }
+  .rp-preview th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    font-size: 13.5px;
+    font-weight: 560;
+    color: var(--ink-2);
+  }
+  .rp-preview :is(th, td):first-child {
+    padding-left: 18px;
+  }
+  .rp-preview [data-end] {
+    text-align: right;
+  }
+  .rp-form {
+    gap: 18px;
+  }
+  .rp-columns {
+    display: grid;
+    gap: 10px;
+  }
+  .rp-columns h3 {
+    font-size: 15px;
+  }
+  .rp-columns ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rp-columns li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto auto;
+    gap: 6px;
+    align-items: center;
+    min-height: 54px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rp-codes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+
+  @media (max-width: 1080px) {
+    .rp-pay {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 700px) {
+    .rp-shelf {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .rp-options > .field,
+    .rp-options > .combo,
+    .rp-options > .rp-period {
+      flex: 1 1 calc(50% - 8px);
+      width: auto;
+      min-width: 0;
+    }
+    .rp-options > .rp-period {
+      flex-basis: 100%;
+    }
+    .rp-options .range-btn {
+      width: 100%;
+    }
+    .rp-figures {
+      grid-template-columns: 1fr 1fr;
+    }
+    .rp-cell {
+      padding: 0 8px;
+      font-size: 14px;
+    }
+    .rp-columns li {
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+    }
+    .rp-columns li > .field {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ---------- paper ---------- */
+  .rp-paper {
+    display: none;
+  }
+  @media print {
+    body.rp-printing > :not(.rp-paper) {
+      display: none !important;
+    }
+    body.rp-printing {
+      background: none;
+    }
+    .rp-paper {
+      display: block;
+      color-scheme: light;
+      color: black;
+      background: white;
+    }
+    .rp-paper header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 24px;
+      margin-bottom: 7px;
+      font-size: 9pt;
+    }
+    .rp-paper header > div:last-child {
+      display: grid;
+      text-align: right;
+    }
+    .rp-paper h1 {
+      margin: 1px 0 0;
+      font-size: 14pt;
+      color: black;
+    }
+    .rp-paper table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    .rp-paper thead {
+      display: table-header-group;
+    }
+    .rp-paper tr {
+      break-inside: avoid;
+    }
+    .rp-paper th,
+    .rp-paper td {
+      padding: 1.6pt 4pt;
+      border-bottom: 0.4pt solid gray;
+      text-align: left;
+      vertical-align: middle;
+      font-weight: 400;
+      line-height: 1.2;
+      color: black;
+      white-space: pre-line;
+      overflow-wrap: break-word;
+    }
+    .rp-paper [data-dense] :is(th, td) {
+      padding-inline: 1pt;
+      overflow-wrap: normal;
+    }
+    .rp-paper thead th {
+      font-weight: 700;
+      border-top: 0.8pt solid black;
+      border-bottom: 0.8pt solid black;
+    }
+    .rp-paper [data-end] {
+      text-align: right;
+    }
+    .rp-paper [data-mid] {
+      text-align: center;
+      padding-inline: 0.5pt;
+    }
+    .rp-paper-sum :is(th, td) {
+      font-weight: 700;
+      border-top: 0.6pt solid black;
+      border-bottom: 0.6pt solid black;
+    }
+    .rp-paper-sum {
+      break-after: avoid;
+    }
+    .rp-paper-part {
+      break-after: page;
+    }
+    .rp-paper-part:last-child {
+      break-after: auto;
+    }
+    .rp-paper footer {
+      margin-top: 9pt;
+      font-size: 7.5pt;
+      break-inside: avoid;
+    }
+    .rp-paper footer p {
+      margin: 0 0 3pt;
+    }
+    .rp-sign {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32pt;
+      margin-top: 34pt;
+    }
+    .rp-sign span {
+      padding-top: 3pt;
+      border-top: 0.6pt solid black;
+      font-size: 8pt;
+    }
+  }
+}

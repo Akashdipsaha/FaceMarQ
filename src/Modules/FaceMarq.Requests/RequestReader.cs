@@ -20,8 +20,7 @@ internal sealed class RequestReader(Db db, Me me, Clock clock, LeaveBalances bal
     public bool ForUnits => me.Can(Permissions.RequestsDecide);
     private bool SeesUnits => ForUnits || me.Can(Permissions.TimeView);
 
-    /// <summary>The employee was asked to be sent back their leave: approved, but the last word was a wish to cancel.</summary>
-    public static readonly Expression<Func<Request, bool>> WantsCancel = r => r.State == RequestState.Approved && r.Steps.OrderByDescending(s => s.Id).Select(s => s.Action).FirstOrDefault() == Actions.CancelAsked;
+    /// <summary>Still needs somebody: waiting, sent back with a question, or approved and wished to be cancelled.</summary>
     public static readonly Expression<Func<Request, bool>> IsOpen = r => r.State == RequestState.Waiting || r.State == RequestState.SentBack || r.State == RequestState.Approved && r.Steps.OrderByDescending(s => s.Id).Select(s => s.Action).FirstOrDefault() == Actions.CancelAsked;
 
     /// <summary>People an approver rule gives this user, at any level.</summary>

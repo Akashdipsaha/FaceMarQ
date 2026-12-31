@@ -30,7 +30,7 @@ export function Clock({ day, at }: { day: Day; at: string | null | undefined }) 
   return (
     <span className="num nowrap" title={next ? 'The next morning' : undefined}>
       {at.slice(11, 16)}
-      {next && <sup className="next-day">+1</sup>}
+      {next && <sup className="time-next-day">+1</sup>}
     </span>
   )
 }
@@ -60,14 +60,16 @@ export const symbolInfo = (s: string) => known.get(s) ?? { symbol: s, name: s.in
 
 const SHORT: Record<string, string> = { LE: 'Late, left early', WOP: 'Worked, day off', HOP: 'Worked, holiday' }
 
+const brief = (m: number) => (m < 60 ? `${m} min` : `${hours(m)} h`)
+
 /** A day in words. Today nobody is absent yet, and somebody inside does not lack a punch. */
 export function stateOf(d: DayRow): { tone: Tone; text: string } {
   const late = d.excused ? 0 : d.lateMinutes
   const early = d.excused ? 0 : d.earlyMinutes
-  if (d.atWork) return late ? { tone: 'late', text: `In, ${span(late)} late` } : { tone: 'ok', text: 'At work' }
+  if (d.atWork) return late ? { tone: 'late', text: `In, ${brief(late)} late` } : { tone: 'ok', text: 'At work' }
   if (d.symbol === 'A' && d.date === today()) return { tone: 'away', text: 'Not in yet' }
-  if (d.symbol === 'Lt') return { tone: 'late', text: `${span(late)} late` }
-  if (d.symbol === 'EE') return { tone: 'late', text: `Left ${span(early)} early` }
+  if (d.symbol === 'Lt') return { tone: 'late', text: `${brief(late)} late` }
+  if (d.symbol === 'EE') return { tone: 'late', text: `Left ${brief(early)} early` }
   const { tone, name } = symbolInfo(d.symbol)
   return { tone, text: SHORT[d.symbol] ?? name }
 }
@@ -114,7 +116,7 @@ export function LineScale({ from, to, narrow }: { from: number; to: number; narr
   const marks: number[] = []
   for (let m = Math.ceil(from / gap) * gap; m < to; m += gap) marks.push(m)
   return (
-    <span className="line-scale num" aria-label="Timeline">
+    <span className="time-line-scale num" aria-label="Timeline">
       {marks.map((m) => (
         <span key={m} style={{ left: `${((m - from) / (to - from)) * 100}%` }}>
           {hhmm(m).slice(0, 2)}
@@ -321,7 +323,7 @@ export function ReasonField({ value, onChange, error, options = REASONS, label =
       )}
       <div className="row wrap" style={{ gap: 6 }}>
         {options.map((r) => (
-          <button key={r} type="button" className="suggest" aria-pressed={value === r} onClick={() => onChange(r)}>
+          <button key={r} type="button" className="time-suggest" aria-pressed={value === r} onClick={() => onChange(r)}>
             {r}
           </button>
         ))}

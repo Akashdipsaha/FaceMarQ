@@ -43,7 +43,8 @@ public static class Vault
     {
         var plain = new byte[box.Length - Nonce - Tag];
         using var aes = new AesGcm(Key, Tag);
-        aes.Decrypt(box[..Nonce], box[(Nonce + Tag)..], box.Slice(Nonce, Tag), plain);
+        try { aes.Decrypt(box[..Nonce], box[(Nonce + Tag)..], box.Slice(Nonce, Tag), plain); }
+        catch (AuthenticationTagMismatchException e) { throw new InvalidOperationException("This was stored with another key file. Put back the facemarq.key that belongs to this database.", e); }
         return plain;
     }
 

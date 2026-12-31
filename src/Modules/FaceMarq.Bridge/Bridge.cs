@@ -59,7 +59,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         var found = await Look(old, cancel);
         await settings.Set(db, LoginKey, login);
         await settings.Set(db, FoundKey, found);
-        db.Audit("Connected", "SmartFace", $"{database} on {server}");
+        db.Audit("Connected", "Old records", $"{database} on {server}");
         await db.SaveChangesAsync(cancel);
         return found;
     }
@@ -74,7 +74,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         await Follow(false, (settings.Private<Following>(FollowKey) ?? Following.Off).Minutes);
         await db.Settings.Where(s => s.Key == LoginKey || s.Key == FoundKey).ExecuteDeleteAsync();
         settings.Forget();
-        db.Audit("Disconnected", "SmartFace", "The login was deleted");
+        db.Audit("Disconnected", "Old records", "The login was deleted");
         await db.SaveChangesAsync();
     }
 
@@ -97,7 +97,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
             await alerts.Resolve(ClockAlert);
         }
         await settings.Set(db, FollowKey, now);
-        db.Audit(on ? "Switched on" : "Switched off", "SmartFace", "Following SmartFace");
+        db.Audit(on ? "Switched on" : "Switched off", "Old records", "Following the old records");
         await db.SaveChangesAsync();
     }
 
@@ -115,10 +115,10 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
             var run = gate.Run = new Run(stages, app.ApplicationStopping);
             await settings.Set(db, ChoicesKey, x);
             await settings.Set(db, ResultKey, new SmartFaceResult(ImportState.Running, clock.Utc, null, null, [], [], null, []));
-            db.Audit("Started", "SmartFace", "Import from SmartFace");
+            db.Audit("Started", "Old records", "Import of old records");
             await db.SaveChangesAsync();
             var actor = db.Actor;
-            await tasks.Start("smartface", "Import from SmartFace", userId, async (services, progress, _) =>
+            await tasks.Start("smartface", "Import of old records", userId, async (services, progress, _) =>
             {
                 try { run.Show(progress); return await Work(services, login, x, run, actor); }
                 finally { gate.Run = null; run.Dispose(); turn.Dispose(); }
@@ -166,7 +166,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
             if (settings.Private<Following>(FollowKey) is { } follow) await settings.Set(db, FollowKey, follow with { LastGood = null, LastDeep = null, LastRecords = null });
             var count = report.Counts.Sum(c => c.Added + c.Changed);
             await Finish(ImportState.Done, null);
-            db.Audit("Finished", "SmartFace", "Import from SmartFace", null, report.Counts.ToDictionary(c => c.Name, c => new { c.Added, c.Changed }));
+            db.Audit("Finished", "Old records", "Import of old records", null, report.Counts.ToDictionary(c => c.Name, c => new { c.Added, c.Changed }));
             await db.SaveChangesAsync();
             return string.Create(CultureInfo.InvariantCulture, $"The import from SmartFace is finished: {count:N0} records are new or changed.");
         }

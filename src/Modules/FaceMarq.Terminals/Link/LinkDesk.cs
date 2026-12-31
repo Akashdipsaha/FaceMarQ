@@ -10,7 +10,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     private const int MostUnknown = 200;
     /// <summary>A terminal in order calls in every minute or two.</summary>
     public static readonly TimeSpan OnlineFor = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan Remember = TimeSpan.FromSeconds(10), Touch = TimeSpan.FromSeconds(20), InfoEvery = TimeSpan.FromHours(20), InfoAgain = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan Remember = TimeSpan.FromSeconds(10), Touch = TimeSpan.FromSeconds(20), InfoEvery = TimeSpan.FromHours(20);
     private static readonly string[] TimeFormats = ["yyyy-M-d H:m:s", "yyyy/M/d H:m:s", "yyyy-M-d'T'H:m:s", "yyyy-M-d H:m", "yyyyMMddHHmmss"];
 
     private sealed class Known(Caller who, string name, int unitId, DateTimeOffset readAt)
@@ -109,12 +109,11 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         var known = facts.Of(id);
         var linked = known.LinkedAt ?? clock.Utc;
         if (known.LinkedAt is null) await facts.Change(db, id, f => f with { LinkedAt = linked });
-        // its clock, its memory and who is on it are read about once a day, and when it comes back: a power cut may have reset the clock
-        var every = isBack ? InfoAgain : InfoEvery;
-        if (known.ReadAt is null || clock.Utc - known.ReadAt > every)
+        // its clock, its memory and who is on it are read about once a day, and always when it comes back: a short power cut may have reset the clock
+        if (isBack || known.ReadAt is null || clock.Utc - known.ReadAt > InfoEvery)
         {
+            var lately = isBack && before is { } silentSince ? silentSince : clock.Utc - InfoEvery;
             // what an earlier device at this place was asked does not count
-            var lately = clock.Utc - every;
             if (linked > lately) lately = linked;
             if (!await db.TerminalJobs.AnyAsync(j => j.TerminalId == id && j.Kind == JobKind.ReadInfo && j.CreatedAt >= lately)) await services.GetRequiredService<JobQueue>().For(id, JobKind.ReadInfo, null);
         }
@@ -523,6 +522,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         if (job.Kind == JobKind.ReadPunches && run.Refused == run.Total) { await End(db, services, job, JobState.Failed, "The terminal gave no punches for this period."); return; }
         var p = run.Punches;
         var clockNow = facts.Of(who.Id).ClockOffset;
+        if (job.Kind == JobKind.SetClock && clockNow is (> 120 or < -120)) { await End(db, services, job, JobState.Failed, $"The terminal did not take the new time: its clock is still {Words.Span(Math.Abs(clockNow.Value))} {(clockNow < 0 ? "behind" : "ahead")}."); return; }
         await End(db, services, job, JobState.Done, job.Kind switch
         {
             JobKind.ReadPunches => p.All == 0 ? "No punches in this period." : string.Join(", ", new[] { $"{Words.Count(p.All, "punch", "punches")} read", $"{p.New} new", p.Waiting > 0 ? $"{p.Waiting} waiting for a decision" : null, p.Unreadable > 0 ? $"{p.Unreadable} not readable" : null }.Where(x => x is not null)) + ".",

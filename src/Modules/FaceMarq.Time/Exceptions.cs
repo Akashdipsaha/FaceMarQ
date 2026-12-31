@@ -147,7 +147,10 @@ internal static class Exceptions
         var today = clock.Today;
         // looking back half a year is enough: whoever is away longer shows with an open beginning
         var from = today.AddDays(-183);
-        var q = (await db.Employees.AsNoTracking().Where(e => e.State == EmployeeState.Active).Of(f, db)).Select(e => new
+        // the days below are read without the unit filter, because a person may have come from another unit. That switches the filter
+        // off for the whole query, so the people are limited here in so many words
+        var see = db.VisibleUnits;
+        var q = (await db.Employees.AsNoTracking().Where(e => e.State == EmployeeState.Active && (see == null || see.Contains(e.UnitId))).Of(f, db)).Select(e => new
         {
             e, Last = db.Days.IgnoreQueryFilters().Where(d => d.EmployeeId == e.Id && d.Date >= from && (d.Punches > 0 || d.LeaveDays > 0 || d.Code == DayCode.OnDuty)).Max(d => (DateOnly?)d.Date),
         }).Select(x => new

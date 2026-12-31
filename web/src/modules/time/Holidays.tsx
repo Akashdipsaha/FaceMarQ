@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { CalendarRow, HolidayInput, HolidayRow, HolidaySuggestion, HolidayYear, SetupSaved } from '@/api/time'
 import { call, fieldError, useApi, useSend } from '@/app/api'
-import { type Day, monthOf, showDay, showMonth, today } from '@/lib/dates'
+import { type Day, daysBetween, eachDay, monthOf, showDay, showMonth, today } from '@/lib/dates'
 import { Button, Checkbox, Combobox, DateField, Dialog, Empty, IconButton, Menu, Note, Page, Panel, SelectField, Skeleton, Table, Tabs, Tag, TextField, confirm, count } from '@/ui'
 import { days, peopleWord, RecalcDialog, type RecalcFor, useAddress } from './parts.tsx'
 
@@ -30,7 +30,7 @@ export default function Holidays() {
         <>
           <div className="stepper">
             <IconButton icon="caret-left" size="sm" label="Year before" onClick={() => a.set({ year: year - 1 })} />
-            <span className="stepper-now year-now num">{year}</span>
+            <span className="stepper-now time-year-now num">{year}</span>
             <IconButton icon="caret-right" size="sm" label="Year after" onClick={() => a.set({ year: year + 1 })} />
           </div>
           <Menu
@@ -71,7 +71,7 @@ export default function Holidays() {
             </Note>
           )}
           {active.length > 1 && (
-            <div className="states small" role="group" aria-label="Calendar">
+            <div className="time-states time-small" role="group" aria-label="Calendar">
               <button type="button" aria-pressed={!only} onClick={() => a.set({ calendar: null })}>
                 <span>All calendars</span>
               </button>
@@ -103,21 +103,21 @@ export default function Holidays() {
           ) : (
             <Panel flush>
               {months.map((m) => (
-                <section key={m} className="holiday-month">
+                <section key={m} className="time-holiday-month">
                   <h3>{showMonth(m).split(' ')[0]}</h3>
                   <ul>
                     {shown
                       .filter((h) => monthOf(h.date) === m)
                       .map((h) => (
                         <li key={h.id}>
-                          <button type="button" className="holiday" onClick={() => setEdit(h)}>
-                            <span className="holiday-date">
+                          <button type="button" className="time-holiday" onClick={() => setEdit(h)}>
+                            <span className="time-holiday-date">
                               <b className="num">{Number(h.date.slice(8))}</b>
                               <span className="sm faint">{showDay(h.date, 'weekday')}</span>
                             </span>
                             <span className="grow">{h.name}</span>
                             {active.length > 1 && (
-                              <span className="row wrap" style={{ gap: 4, justifyContent: 'flex-end' }}>
+                              <span className="row wrap time-holiday-in">
                                 {h.calendarIds.length === active.length ? <Tag>All calendars</Tag> : h.calendarIds.map((c) => <Tag key={c}>{data.calendars.find((x) => x.id === c)?.name}</Tag>)}
                               </span>
                             )}
@@ -144,13 +144,18 @@ export default function Holidays() {
 function HolidayForm({ holiday, year, calendars, preset, onClose, onChanged }: { holiday: HolidayRow | null; year: number; calendars: CalendarRow[]; preset: number | null; onClose: () => void; onChanged: (d: Day[], c: number[], what: string) => void }) {
   const [name, setName] = useState(holiday?.name ?? '')
   const [date, setDate] = useState<Day | null>(holiday?.date ?? null)
+  const [until, setUntil] = useState<Day | null>(null)
   const [ids, setIds] = useState<number[]>(holiday?.calendarIds ?? (preset ? [preset] : calendars.map((c) => c.id)))
   const body: HolidayInput = { name, date, calendarIds: ids }
+  // a festival of several days is one holiday for each of them, so that a single day can be changed later
+  const last = date && until && until > date ? until : date
+  const length = date && last ? daysBetween(date, last) + 1 : 1
+  const list = date && last ? eachDay(date, last).map((d) => ({ ...body, date: d })) : [body]
   const after = (r: SetupSaved) => {
     onClose()
     if (r.recalculate) onChanged([date, holiday?.date].filter((d): d is Day => !!d), [...ids, ...(holiday?.calendarIds ?? [])], `${name || holiday?.name} has changed.`)
   }
-  const save = useSend(() => (holiday ? call<SetupSaved>('PUT', `time/holidays/${holiday.id}`, body) : call<SetupSaved>('POST', 'time/holidays', [body])), { areas: ['time'], done: 'Holiday saved', after })
+  const save = useSend(() => (holiday ? call<SetupSaved>('PUT', `time/holidays/${holiday.id}`, body) : call<SetupSaved>('POST', 'time/holidays', list)), { areas: ['time'], done: length > 1 ? `${length} holidays saved` : 'Holiday saved', after })
   const drop = useSend(() => call<SetupSaved>('DELETE', `time/holidays/${holiday!.id}`), { areas: ['time'], done: 'Holiday deleted', after })
   return (
     <Dialog
@@ -170,17 +175,24 @@ function HolidayForm({ holiday, year, calendars, preset, onClose, onChanged }: {
           <Button kind="quiet" onClick={onClose}>
             Cancel
           </Button>
-          <Button kind="primary" submit busy={save.isPending}>
-            Save holiday
+          <Button kind="primary" submit busy={save.isPending} disabled={length > 31}>
+            {length > 1 ? `Save ${length} days` : 'Save holiday'}
           </Button>
         </>
       }
     >
       <div className="stack">
         <TextField label="Name" value={name} onChange={setName} maxLength={120} autoFocus={!holiday} error={fieldError(save.error, 'name')} />
-        <DateField label="Date" value={date} onChange={setDate} min={holiday ? undefined : `${year - 1}-01-01`} error={fieldError(save.error, 'date')} hint={date ? showDay(date, 'full') : undefined} />
+        {holiday ? (
+          <DateField label="Date" value={date} onChange={setDate} error={fieldError(save.error, 'date')} hint={date ? showDay(date, 'full') : undefined} />
+        ) : (
+          <div className="fields">
+            <DateField label="Date" value={date} onChange={setDate} min={`${year - 1}-01-01`} error={fieldError(save.error, 'date')} hint={date ? showDay(date, 'full') : undefined} />
+            <DateField label="Last day" optional value={until} onChange={setUntil} min={date ?? undefined} error={length > 31 ? 'Choose at most 31 days.' : undefined} hint={length > 1 ? `${length} days in a row` : 'For a festival of several days'} />
+          </div>
+        )}
         {calendars.length > 1 && (
-          <fieldset className="checks">
+          <fieldset className="time-checks">
             <legend>In these calendars</legend>
             {calendars.map((c) => (
               <Checkbox key={c.id} checked={ids.includes(c.id)} onChange={(on) => setIds(on ? [...ids, c.id] : ids.filter((x) => x !== c.id))}>
@@ -257,7 +269,7 @@ function Many({ how, year, data, calendars, onClose, onChanged }: { how: 'copy' 
             Nothing can be copied.
           </Empty>
         ) : (
-          <ul className="many">
+          <ul className="time-many">
             {lines.map((l, i) => (
               <li key={i} data-off={!l.on || undefined}>
                 <Checkbox aria-label={`Add ${l.name}`} checked={l.on} onChange={(on) => set(i, { on })} />
@@ -267,7 +279,7 @@ function Many({ how, year, data, calendars, onClose, onChanged }: { how: 'copy' 
                 <span style={{ width: 170 }}>
                   <DateField size="sm" aria-label={`Date of ${l.name}`} value={l.date} onChange={(date) => set(i, { date, on: !!date || l.on })} />
                 </span>
-                <span className="many-hint sm faint">
+                <span className="time-many-hint sm faint">
                   {data.holidays.some((h) => h.date === l.date) ? 'This day is already a holiday' : l.moves ? (l.date ? 'Moves every year, check the date' : 'Moves every year, enter the date') : l.date ? showDay(l.date, 'weekday') : ''}
                 </span>
               </li>

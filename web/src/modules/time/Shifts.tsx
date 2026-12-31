@@ -41,19 +41,19 @@ function ShiftBar({ s, scale }: { s: { startsAt: number; endsAt: number; lateAft
   const parts = s.endsAt > s.startsAt ? [[s.startsAt, s.endsAt]] : [[s.startsAt, 1440], [0, s.endsAt]]
   const grace = (s.lateAfter ?? s.startsAt) - s.startsAt
   return (
-    <span className="hours-bar">
-      <span className="hours-track" role="img" aria-label={`${hhmm(s.startsAt)} to ${hhmm(s.endsAt)}`}>
+    <span className="time-hours-bar">
+      <span className="time-hours-track" role="img" aria-label={`${hhmm(s.startsAt)} to ${hhmm(s.endsAt)}`}>
         {parts.map(([f, t]) => (
-          <span key={f} className="hours-work" style={{ left: pct(f!), width: pct(t! - f!) }} />
+          <span key={f} className="time-hours-work" style={{ left: pct(f!), width: pct(t! - f!) }} />
         ))}
-        {grace > 0 && <span className="hours-grace" title={`${span(grace)} of grace`} style={{ left: pct(s.startsAt), width: pct(grace) }} />}
+        {grace > 0 && <span className="time-hours-grace" title={`${span(grace)} of grace`} style={{ left: pct(s.startsAt), width: pct(grace) }} />}
       </span>
       {scale && <HourScale />}
     </span>
   )
 }
 const HourScale = () => (
-  <span className="hours-scale num" aria-hidden>
+  <span className="time-hours-scale num" aria-hidden>
     {HOURS.map((h) => (
       <span key={h} style={{ left: `${(h / 24) * 100}%` }}>
         {String(h).padStart(2, '0')}
@@ -224,10 +224,10 @@ function WindowBar({ windows, shifts, order, onChange, at }: EditorProps) {
     onChange?.(list.map((w, i) => (i === j.ends && i === j.starts ? w : i === j.ends ? { ...w, to: m - 1 } : i === j.starts ? { ...w, from: m } : w)))
   }
   return (
-    <span className="hours-bar">
+    <span className="time-hours-bar">
       <span
         ref={track}
-        className="windows"
+        className="time-windows"
         onPointerMove={(e) => {
           if (!drag.current || !track.current) return
           const box = track.current.getBoundingClientRect()
@@ -239,7 +239,7 @@ function WindowBar({ windows, shifts, order, onChange, at }: EditorProps) {
         {list.map((w) => {
           const s = shifts.find((x) => x.id === w.shiftId)
           return (
-            <span key={w.from} className="window" title={`${hhmm(w.from)} to ${hhmm(w.to)}: shift ${s?.code ?? '?'}`} style={{ left: pct(w.from), width: pct(w.to + 1 - w.from), '--hue': HUES[Math.max(0, order.indexOf(w.shiftId)) % HUES.length] } as React.CSSProperties}>
+            <span key={w.from} className="time-window" title={`${hhmm(w.from)} to ${hhmm(w.to)}: shift ${s?.code ?? '?'}`} style={{ left: pct(w.from), width: pct(w.to + 1 - w.from), '--hue': HUES[Math.max(0, order.indexOf(w.shiftId)) % HUES.length] } as React.CSSProperties}>
               {s?.code ?? '?'}
             </span>
           )
@@ -249,7 +249,7 @@ function WindowBar({ windows, shifts, order, onChange, at }: EditorProps) {
             <button
               key={i}
               type="button"
-              className="joint"
+              className="time-joint"
               style={{ left: pct(j.at) }}
               role="slider"
               aria-label="Change of shift"
@@ -270,7 +270,7 @@ function WindowBar({ windows, shifts, order, onChange, at }: EditorProps) {
               }}
             />
           ))}
-        {at != null && <span className="window-now" style={{ left: pct(at) }} />}
+        {at != null && <span className="time-window-now" style={{ left: pct(at) }} />}
       </span>
       <HourScale />
     </span>
@@ -435,10 +435,10 @@ function GroupForm({ group, shifts, onClose, onChanged }: { group: AutoGroupRow 
           </div>
           <WindowBar windows={windows} shifts={shifts} order={used} at={at} onChange={(w) => setV({ ...v, windows: w })} />
           {fieldError(save.error, 'windows') && <Note tone="absent">{fieldError(save.error, 'windows')}</Note>}
-          <ul className="window-list">
+          <ul className="time-window-list">
             {windows.map((w, i) => (
               <li key={i}>
-                <span className="swatch" style={{ background: HUES[Math.max(0, used.indexOf(w.shiftId)) % HUES.length] }} />
+                <span className="time-swatch" style={{ background: HUES[Math.max(0, used.indexOf(w.shiftId)) % HUES.length] }} />
                 <TimeField size="sm" aria-label="First punch from" value={w.from} onChange={(m) => m != null && set(i, { from: m })} />
                 <span className="muted">to</span>
                 <TimeField size="sm" aria-label="First punch to" value={w.to} onChange={(m) => m != null && set(i, { to: m })} />
@@ -451,7 +451,7 @@ function GroupForm({ group, shifts, onClose, onChanged }: { group: AutoGroupRow 
           </ul>
           <p className="sm faint">A punch outside every window gets the shift whose start is nearest.</p>
         </section>
-        <section className="stack tester">
+        <section className="stack time-tester">
           <div className="row wrap" style={{ gap: 10 }}>
             <b>What would a first punch at</b>
             <div style={{ width: 110 }}>
@@ -575,7 +575,7 @@ function Slabs({ onChanged }: { onChanged: (r: RecalcFor) => void }) {
             Add slabs to round overtime, for example 30 to 59 minutes count as 30.
           </Empty>
         ) : (
-          <table className="slabs">
+          <table className="time-slabs">
             <thead>
               <tr>
                 <th>From</th>

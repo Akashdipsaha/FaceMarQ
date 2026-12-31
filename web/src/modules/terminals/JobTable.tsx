@@ -84,7 +84,7 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty, 
               cell: (j) => (
                 <span className="tm-two">
                   <span className="num">{moment(j.createdAt)}</span>
-                  <small>{j.by ?? 'By itself'}</small>
+                  <small className="tm-by" title={j.by ?? undefined}>{j.by ?? 'By itself'}</small>
                 </span>
               ),
             },

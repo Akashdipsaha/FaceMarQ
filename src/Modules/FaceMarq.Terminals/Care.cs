@@ -8,7 +8,7 @@ namespace FaceMarq.Terminals;
 /// </summary>
 public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, Clock clock, Settings settings, Facts facts, ILogger<Care> log) : BackgroundService
 {
-    private static readonly TimeSpan Round = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Round = TimeSpan.FromMinutes(1), ForgetStrangers = TimeSpan.FromDays(7);
     private DateTimeOffset _started;
 
     protected override async Task ExecuteAsync(CancellationToken stop)
@@ -16,7 +16,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
         _started = clock.Utc;
         while (!stop.IsCancellationRequested)
         {
-            foreach (var work in (Func<Task>[])[Watch, desk.Sweep, Balance])
+            foreach (var work in (Func<Task>[])[Watch, desk.Sweep, Balance, Tidy])
                 try { await work(); }
                 catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Part of the care for terminals failed and is tried again in a minute"); }
             try
@@ -53,6 +53,20 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
                 var since = clock.ToLocal(t.LastSeen!.Value);
                 await alerts.Raise(key, Severity.Serious, $"{t.Name} is offline", $"No contact since {(since.Date == clock.Now.Date ? since.ToString("HH:mm") : since.ToString("d MMM HH:mm"))}.{(people > 0 ? $" {Words.Count(people, "person punches", "people punch")} there." : "")} Check its power and network. Punches stay on the terminal and arrive when it is back.", $"/terminals/{t.Id}", t.UnitId);
             }
+        }
+    }
+
+    /// <summary>Strangers that gave up calling are dropped, so that the list always has room for a new one.</summary>
+    private async Task Tidy()
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Db>();
+        var alerts = scope.ServiceProvider.GetRequiredService<Alerts>();
+        var longAgo = clock.Utc - ForgetStrangers;
+        foreach (var serial in await db.UnknownTerminals.Where(u => u.LastSeen < longAgo).Select(u => u.Serial).ToListAsync())
+        {
+            await db.UnknownTerminals.Where(u => u.Serial == serial && u.LastSeen < longAgo).ExecuteDeleteAsync();
+            await alerts.Resolve($"terminal-unknown:{serial}");
         }
     }
 

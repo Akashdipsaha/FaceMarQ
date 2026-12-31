@@ -242,7 +242,7 @@
     color: var(--ink-3);
     pointer-events: none;
   }
-  .input:has(:disabled) {
+  .input:has(> :disabled) {
     background: var(--sunken);
     color: var(--ink-3);
     cursor: not-allowed;

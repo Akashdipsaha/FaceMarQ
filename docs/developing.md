@@ -34,7 +34,7 @@ web/src/modules/*        the pages of each area
 
 **Web**
 
-- Pages are listed in `web/src/modules/<area>/index.tsx` as `Screen`s and found by themselves. `words` holds what people may search for, including SmartFace's old menu names.
+- Pages are listed in `web/src/modules/<area>/index.tsx` as `Screen`s and found by themselves. `words` holds what people may search for.
 - Read with `useApi`, change with `useSend`, show or hide by `useSession().can(...)`. Reload with the first part of the path: `refresh('people')`.
 - Build from `@/ui`. A new part goes into the module's folder; new icons into `tools/icons.txt`, then `npm run icons`.
 - Styles: tokens only, no hex values. Module styles go into `web/src/modules/<area>/<area>.css` inside `@layer pages`, imported by the page.

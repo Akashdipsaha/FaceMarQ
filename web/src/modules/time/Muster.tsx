@@ -48,7 +48,8 @@ export default function Muster() {
   const perDay = list.first?.days
   const foot = perDay && [
     { label: 'Present', cell: (c: number) => perDay[c]?.present || '' },
-    { label: 'Absent', cell: (c: number) => perDay[c]?.absent || '' },
+    // today is not over, so nobody counts as absent yet
+    { label: 'Absent', cell: (c: number) => (days[c] === today() ? '' : perDay[c]?.absent || '') },
   ]
 
   const print = async () => {
@@ -87,7 +88,7 @@ export default function Muster() {
       }
     >
       <FilterBar />
-      <div className="scroll-x no-print">
+      <div className="time-scroll-x no-print">
         <Segmented label="Show in each day" value={view.value} onChange={(v) => a.set({ view: v === 'Symbol' ? null : v })} options={VIEWS} />
       </div>
       <ClosedNote units={list.first?.closedFor ?? []} />
@@ -108,7 +109,7 @@ export default function Muster() {
           foot={foot}
           onEnd={list.more}
           stale={list.stale}
-          height="max(calc(100dvh - 350px), var(--phone-list))"
+          height="max(calc(100dvh - 350px), var(--time-list))"
           empty={
             <Empty icon="calendar-blank" title="Nobody to show">
               No person with these filters has a day in {showMonth(month)}.
@@ -173,7 +174,7 @@ function sumsOf(r: MusterRow) {
 const Value = ({ text }: { text: string }) => {
   const [a, b] = text.split(' ')
   return b ? (
-    <span className="two">
+    <span className="time-two">
       {a}
       <br />
       {b}
@@ -184,10 +185,10 @@ const Value = ({ text }: { text: string }) => {
 }
 
 export const SymbolLegend = () => (
-  <ul className="symbols">
+  <ul className="time-symbols">
     {SYMBOLS.map((s) => (
       <li key={s.symbol}>
-        <span className="tgrid-cell" data-tone={s.tone}>
+        <span className="time-tgrid-cell" data-tone={s.tone}>
           {s.symbol}
         </span>
         {s.name}
@@ -199,18 +200,18 @@ export const SymbolLegend = () => (
 /** Puts a sheet beside the app and prints only that. */
 export function Paper({ title, children, onDone }: { title: string; children: React.ReactNode; onDone: () => void }) {
   useEffect(() => {
-    document.body.classList.add('printing')
+    document.body.classList.add('time-printing')
     const t = setTimeout(() => {
       window.print()
       onDone()
     }, 50)
     return () => {
       clearTimeout(t)
-      document.body.classList.remove('printing')
+      document.body.classList.remove('time-printing')
     }
   }, [])
   return createPortal(
-    <div className="paper">
+    <div className="time-paper">
       <h1>{title}</h1>
       {children}
     </div>,

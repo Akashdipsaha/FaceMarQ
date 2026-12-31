@@ -15,7 +15,7 @@ internal static class Register
             foreach (var s in Enum.GetValues<RegisterState>()) counts.Add(new(s, await moment.In(all, s).CountAsync()));
             var rows = await Read(db, Order(moment.In(all, state ?? RegisterState.All), sort, desc == true).Skip(skip ?? 0).Take(Math.Clamp(take ?? 100, 1, 500)), moment);
             var closed = await db.MonthLocks.Where(l => l.Month == Scope.FirstOf(date)).Select(l => l.Unit!.Name).OrderBy(n => n).ToListAsync();
-            return new RegisterPage(rows, counts.Single(c => c.State == (state ?? RegisterState.All)).Count, counts, closed);
+            return new RegisterPage(rows, counts.Single(c => c.State == (state ?? RegisterState.All)).Count, counts, closed, await Hours(db, all, date));
         }).Needs(Permissions.TimeView);
 
         api.MapGet("/register/export", async (DateOnly date, [AsParameters] PeopleFilter f, int[]? shift, RegisterState? state, string? sort, bool? desc, string? format, Db db, Clock clock, Settings settings) =>
@@ -39,6 +39,18 @@ internal static class Register
     {
         var days = await Scope.Days(db).Where(d => d.Date == date).Of(f, db);
         return shift is { Length: > 0 } ? days.Where(d => (d.ShiftId ?? d.PlannedShiftId) != null && shift.Contains((d.ShiftId ?? d.PlannedShiftId)!.Value)) : days;
+    }
+
+    /// <summary>The part of the clock that holds everybody's day. Taken from all people and not from one page, so the scale stays while more are read.</summary>
+    private static async Task<HourSpan> Hours(Db db, IQueryable<Day> days, DateOnly date)
+    {
+        var midnight = date.ToDateTime(TimeOnly.MinValue);
+        int Minutes(DateTime at) => (int)(at - midnight).TotalMinutes;
+        var ends = await days.GroupBy(d => d.Date).Select(g => new { First = g.Min(d => d.FirstIn), Last = g.Max(d => d.LastPunch) }).FirstOrDefaultAsync();
+        var ids = await days.Select(d => d.ShiftId ?? d.PlannedShiftId).Distinct().ToListAsync();
+        var shifts = await db.Shifts.AsNoTracking().Where(s => ids.Contains(s.Id) && s.EarlyBefore != null).ToListAsync();
+        List<int> marks = [.. new[] { ends?.First, ends?.Last }.OfType<DateTime>().Select(Minutes), .. shifts.SelectMany(s => new[] { s.StartsAt, s.EndsAt + (Scope.Night(s.StartsAt, s.EndsAt) ? 1440 : 0) })];
+        return marks.Count == 0 ? new(360, 1320) : new((int)Math.Floor((marks.Min() - 20) / 60.0) * 60, (int)Math.Ceiling((marks.Max() + 20) / 60.0) * 60);
     }
 
     private static IQueryable<Day> Order(IQueryable<Day> q, string? sort, bool desc)

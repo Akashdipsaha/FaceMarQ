@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="kiosk-worker.js" LogicalName="kiosk-worker.js" />
+    <InternalsVisibleTo Include="FaceMarq.Tests" />
+  </ItemGroup>
+</Project>

@@ -37,7 +37,7 @@ namespace FaceMarq.Platform
             {
                 var empty = !me.SignedIn && !await db.Users.AnyAsync();
                 if (empty && !Local(http)) http.RequestServices.GetRequiredService<ILogger<PlatformModule>>().LogWarning("Code for setting up the first account: {Code}", SetupCode);
-                return new SignInState(settings.Text("company.name"), empty, empty && !Local(http), me.SignedIn ? await About(db, me) : null);
+                return new SignInState(settings.Text("company.name"), settings.Text("company.zone"), empty, empty && !Local(http), me.SignedIn ? await About(db, me) : null);
             }).Open();
 
             auth.MapPost("/setup", async (SetupInput input, Db db, Settings settings, HttpContext http) =>
@@ -241,7 +241,7 @@ namespace FaceMarq.Platform
 
 namespace FaceMarq.Platform.Api
 {
-    public sealed record SignInState(string Company, bool NeedsSetup, bool NeedsCode, SignedIn? Me);
+    public sealed record SignInState(string Company, string Zone, bool NeedsSetup, bool NeedsCode, SignedIn? Me);
     public sealed record SignedIn(int UserId, string Name, string DisplayName, string Role, bool IsAdmin, bool MustChangePassword, int? EmployeeId, Guid? PhotoId, IReadOnlyList<string> Permissions, bool HasUnits);
     public sealed record SetupInput(string Company, string DisplayName, string Name, string Password, string? Code);
     public sealed record SignInInput(string? Name, string? Password);

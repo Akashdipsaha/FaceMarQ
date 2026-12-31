@@ -285,22 +285,22 @@ export default function Roster() {
       </div>
 
       {may && (
-        <div className="palette" role="toolbar" aria-label="Set the selected days">
-          <span className="palette-what sm">{sel ? (size === 1 ? `${rows![sel.top]?.name}, ${showDay(days[sel.left]!, 'short')}` : `${daysWord(size)} selected`) : touch ? 'Press a day, a name or a date' : 'Drag over days, or press a name or a date'}</span>
+        <div className="time-palette" role="toolbar" aria-label="Set the selected days">
+          <span className="time-palette-what sm">{sel ? (size === 1 ? `${rows![sel.top]?.name}, ${showDay(days[sel.left]!, 'short')}` : `${daysWord(size)} selected`) : touch ? 'Press a day, a name or a date' : 'Drag over days, or press a name or a date'}</span>
           {shifts.map((s) => (
-            <button key={s.id} type="button" className="brush" disabled={!sel} title={`${s.name}${s.timed ? `, ${hhmm(s.startsAt)} to ${hhmm(s.endsAt)}` : ''}`} onClick={() => apply({ kind: 'shift', id: s.id })}>
+            <button key={s.id} type="button" className="time-brush" disabled={!sel} title={`${s.name}${s.timed ? `, ${hhmm(s.startsAt)} to ${hhmm(s.endsAt)}` : ''}`} onClick={() => apply({ kind: 'shift', id: s.id })}>
               <b>{s.code}</b>
               <span>{s.name}</span>
             </button>
           ))}
-          <button type="button" className="brush" disabled={!sel} title="A day off, whatever the usual weekly off is" onClick={() => apply({ kind: 'rest' })}>
+          <button type="button" className="time-brush" disabled={!sel} title="A day off, whatever the usual weekly off is" onClick={() => apply({ kind: 'rest' })}>
             <b>Off</b>
             <span>Day off</span>
           </button>
-          <button type="button" className="brush" disabled={!sel} title="Work with the usual shift, also on a weekly off" onClick={() => apply({ kind: 'usual' })}>
+          <button type="button" className="time-brush" disabled={!sel} title="Work with the usual shift, also on a weekly off" onClick={() => apply({ kind: 'usual' })}>
             <span>Usual shift</span>
           </button>
-          <button type="button" className="brush" disabled={!sel} title="Take the plan away, so the rules of the person count again" onClick={() => apply('clear')}>
+          <button type="button" className="time-brush" disabled={!sel} title="Take the plan away, so the rules of the person count again" onClick={() => apply('clear')}>
             <span>Clear plan</span>
           </button>
           <span className="grow" />
@@ -360,7 +360,7 @@ export default function Roster() {
           foot={coverage}
           onEnd={list.more}
           stale={list.stale}
-          height="max(calc(100dvh - 370px), var(--phone-list))"
+          height="max(calc(100dvh - 370px), var(--time-list))"
           empty={
             <Empty icon="users-three" title="Nobody to plan">
               No person fits these filters.
@@ -456,7 +456,7 @@ function Rotate({ people, all, shifts, from, to, onClose, onTake }: { people: nu
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="sm muted">Saved patterns</span>
             {saved.map((p) => (
-              <span key={p.name} className="saved">
+              <span key={p.name} className="time-saved">
                 <button type="button" onClick={() => load(p)}>
                   {p.name}
                 </button>
@@ -541,8 +541,8 @@ function Import({ onClose, onTake, exportUrl }: { onClose: () => void; onTake: (
               {p.skipped ? ` ${daysWord(p.skipped)} are left out: closed month or not employed.` : ''}
             </Note>
             {!!p.errors.length && (
-              <div className="outcome-list" role="region" aria-label="Problems in the file" tabIndex={0}>
-                <ul className="why">
+              <div className="time-outcome-list" role="region" aria-label="Problems in the file" tabIndex={0}>
+                <ul className="time-why">
                   {p.errors.map((e) => (
                     <li key={e}>{e}</li>
                   ))}
