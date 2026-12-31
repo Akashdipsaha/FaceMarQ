@@ -148,8 +148,10 @@ namespace FaceMarq.Platform
                 return Results.File(bytes, f.ContentType);
             }).OwnData();
 
-            api.MapGet("/live", async (HttpContext http, Me me, Live live, IOptions<JsonOptions> json) =>
+            api.MapGet("/live", async (HttpContext http, Me me, Live live, IOptions<JsonOptions> json, IHostApplicationLifetime app) =>
             {
+                // these answers never end by themselves and would hold up a restart for half a minute
+                using var over = app.ApplicationStopping.Register(http.Abort);
                 http.Response.ContentType = "text/event-stream";
                 http.Response.Headers["X-Accel-Buffering"] = "no";
                 using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { Direction, KioskResult } from '@/api/faces'
+import { outdated, startAgain } from '@/app/version'
 import { Avatar, Button, Icon, type IconName, Mark, Spinner } from '@/ui'
 import { setZone } from '@/lib/dates'
 import { type CameraState, useCamera } from '../engine/camera.ts'
@@ -54,6 +55,13 @@ function Terminal() {
   const [service, setService] = useState(false)
   const [dim, setDim] = useState(false)
   const [frameTime, setFrameTime] = useState<number | null>(null)
+  // FaceMarQ was updated: the new pages come in a moment when nobody stands here
+  const quiet = seen.state === 'empty' && !card && !pad && !busy && !service
+  useEffect(() => {
+    if (!quiet) return
+    const t = setInterval(() => outdated() && void startAgain(), 20_000)
+    return () => clearInterval(t)
+  }, [quiet])
   const active = useRef(Date.now())
 
   useEffect(() => void (document.documentElement.lang = language), [language])

@@ -97,7 +97,7 @@ The [step-by-step guide](docs/guide.md) leads you from there to every device and
 git clone https://github.com/Akashdipsaha/FaceMarQ.git
 cd FaceMarQ/deploy/docker
 cp .env.example .env     # choose a database password and the address
-docker compose up -d --build
+FACEMARQ_VERSION=1.0.$(git rev-list --count --first-parent HEAD) docker compose up -d --build
 ```
 
 The web page is at `https://` your address `:8014`, and the devices report to port 8016. To carry it to a server without internet or source code, make a
@@ -122,7 +122,7 @@ flowchart LR
 
 - **One server, clear parts.** A modular monolith in C#: each area is its own library, with one shared data model.
 - **An engine without surprises.** Working time is pure code with no clock and no database, so the same punches always give the same day.
-- **Faces stay yours.** Recognition runs with ONNX models on your own devices. No cloud, no outside requests.
+- **Faces stay yours.** Recognition runs with ONNX models on your own devices. No cloud. The server asks GitHub for new versions and sends nothing.
 - **Quiet, fast pages.** React with a small design system of its own, in light and dark, from phone to wall display.
 
 | Folder | Holds |

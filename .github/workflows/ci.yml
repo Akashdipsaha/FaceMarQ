@@ -38,11 +38,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
       - working-directory: deploy/docker
         run: |
+          echo "FACEMARQ_VERSION=1.0.$(git rev-list --count --first-parent HEAD)" >>"$GITHUB_ENV"
           cp .env.example .env
           sed -i "s/^FACEMARQ_DB_PASSWORD=.*/FACEMARQ_DB_PASSWORD=$(openssl rand -hex 16)/" .env
-          docker compose up -d --build
+      - working-directory: deploy/docker
+        run: |
+          docker compose build
+          docker compose up -d
           for i in $(seq 1 60); do
             curl -fsSkL http://localhost:8014/health && docker compose exec -T server bash -c '</dev/tcp/127.0.0.1/8016' && exit 0
             sleep 2
@@ -50,3 +59,36 @@ jobs:
           docker compose ps
           docker compose logs --tail 80
           exit 1
+      # servers replace themselves by what this makes, so the way there is tried every time
+      - run: bash tools/release.sh dist/release
+      - run: node tools/test-update.ts deploy/docker dist/release
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: release
+          path: dist/release
+          retention-days: 3
+          compression-level: 0
+
+  # the Update button in FaceMarQ offers what is published here
+  publish:
+    if: github.event_name == 'push'
+    needs: [server, web, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(jq -r .version version.json)
+          jq -r '.version as $v | .news[] | select(.version == $v) | .text' version.json >notes.txt
+          if gh release view "v$version" >/dev/null 2>&1; then echo "Version $version is there already."; exit; fi
+          # an older run may end after a newer one
+          newest=$(gh release view --json tagName -q .tagName 2>/dev/null || echo v0)
+          latest=$([ "$(printf '%s\n%s\n' "$newest" "v$version" | sort -V | tail -n 1)" = "v$version" ] && echo true || echo false)
+          gh release create "v$version" --latest=$latest --target "$GITHUB_SHA" --title "FaceMarQ $version" --notes-file notes.txt version.json FaceMarQ-linux-x64.tar.gz

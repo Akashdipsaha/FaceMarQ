@@ -384,6 +384,8 @@ Whoever may manage users also sees the tab **Sign-ins**, with every attempt of t
 
 ![How the server is doing](images/functions/system.png)
 
+With Docker, **Update** is here and at the top of every page as soon as there is a new version. One click by an administrator fetches it, saves the database first and starts again. If the new version does not start, the one before comes back by itself.
+
 Version, size of the database, free disk space, the last nightly run, tasks in the background, and how to make backups.
 
 ### Import old records

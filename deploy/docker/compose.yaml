@@ -26,6 +26,8 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
+      args:
+        VERSION: ${FACEMARQ_VERSION:-1.0.0}
     restart: unless-stopped
     logging: *log
     depends_on:
@@ -39,6 +41,8 @@ services:
       FACEMARQ_Link__UdpPort: ${FACEMARQ_DEVICE_PORT:-8016}
       # shown where devices are installed: the address of the machine, not the one inside Docker
       FACEMARQ_Link__Address: ${FACEMARQ_HOST:-localhost}
+      # where the Update button finds new versions. Empty: FaceMarQ never asks and has no button
+      FACEMARQ_Updates: ${FACEMARQ_UPDATES-https://github.com/Akashdipsaha/FaceMarQ/releases}
       # "true" only with a public certificate: browsers then refuse this name without https for a year
       FACEMARQ_Hsts: ${FACEMARQ_HSTS:-false}
     ports:
@@ -87,7 +91,7 @@ services:
         copy() {
           day=$$(date +%a)
           pg_dump -h db -U facemarq -Fc -f /backups/new.dump facemarq && mv /backups/new.dump /backups/facemarq-$$day.dump
-          tar czf /backups/new.tar.gz -C /data --exclude=facemarq.key . && mv /backups/new.tar.gz /backups/files-$$day.tar.gz
+          tar czf /backups/new.tar.gz -C /data --exclude=./facemarq.key --exclude=./app . && mv /backups/new.tar.gz /backups/files-$$day.tar.gz
         }
         ls /backups/facemarq-*.dump >/dev/null 2>&1 || { sleep 120; copy; }
         while :; do

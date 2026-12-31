@@ -111,11 +111,34 @@ Type these in the folder on the server.
 | Stop it | `docker compose down` |
 | Start it | `docker compose up -d` |
 | Change the address | `sh start.sh 192.0.2.20`, or `powershell -ExecutionPolicy Bypass -File start.ps1 192.0.2.20` |
-| Set a new password for `admin` | `docker compose exec server dotnet FaceMarq.Server.dll reset-password admin` |
+| Set a new password for `admin` | `docker compose exec server facemarq reset-password admin` |
 
 It starts by itself after a restart of the server. With Docker Desktop on Windows, that is as soon as somebody signs in to Windows.
 
 > **Never** type `docker compose down -v`. The `-v` deletes all data.
+
+**Update:** when there is a new version, administrators see **Update** at the top of every page and under **Setup**, **System**. Click it, then **Update now**.
+FaceMarQ fetches the version from GitHub, checks it, saves the database and starts again, which takes about a minute. All data stays. If the new version does not
+start, the one before comes back by itself. The server needs internet access for this: `github.com` and `githubusercontent.com` on port 443. It sends nothing about
+you, it only fetches. To switch it off, put `FACEMARQ_UPDATES=` into `.env` and type `docker compose up -d`.
+
+**A new version starts but does not work well?** Go back to the one before:
+
+```bash
+docker compose run --rm --no-deps server go-back
+```
+
+```bash
+docker compose restart server
+```
+
+The copy of the database from before the last update is in the database container. This takes it out, and *Bring a backup back* below says how to use it:
+
+```bash
+docker compose cp db:/var/lib/postgresql/before-update.dump backups/before-update.dump
+```
+
+**Update by hand,** without internet or when the file `compose.yaml` has changed:
 
 **Update on Windows:** copy the folder `FaceMarQ-update` anywhere onto the server and double-click **Update FaceMarQ** in it. It finds FaceMarQ by itself, saves the
 database to `backups\before-update.dump` first, and brings in the new version. Everybody's data stays. FaceMarQ is away for about a minute.
@@ -136,6 +159,8 @@ together with a copy of the file `.env`:
 ```bash
 docker compose cp server:/data/facemarq.key .
 ```
+
+The program has to be at least as new as the backup: on a new server, bring in the newest package first.
 
 **Bring a backup back**, for example the one of Monday. On a new server first do steps 1 and 2 without `my-data`, and copy the folder `backups` over:
 
@@ -187,10 +212,10 @@ To build everything inside Docker from the source instead:
 ```bash
 cd deploy/docker
 cp .env.example .env     # choose a database password and the address
-docker compose up -d --build
+FACEMARQ_VERSION=1.0.$(git rev-list --count --first-parent HEAD) docker compose up -d --build
 ```
 
-Open the page once, then look for the setup code:
+The number matters: without it, a version that the Update button brought in counts as newer. Open the page once, then look for the setup code:
 
 ```bash
 docker compose logs server | grep Code

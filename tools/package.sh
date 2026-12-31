@@ -6,7 +6,7 @@ out=dist/FaceMarQ
 rm -rf "$out/server" "$out/postgres"
 mkdir -p "$out"
 # the date tells people that an update has arrived: Setup, System shows it
-version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props) ($(date +%Y-%m-%d))"
+version="1.0.$(git rev-list --count --first-parent HEAD) ($(date +%Y-%m-%d))"
 dotnet publish src/FaceMarq.Server -c Release -r win-x64 --self-contained -p:DebugType=none -p:PublishReadyToRun=true -p:InformationalVersion="$version" -o "$out/server" -nologo -v q
 [ -f web/public/models/yunet.onnx ] || node tools/get-models.ts
 npm run build --silent

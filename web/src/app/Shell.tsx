@@ -11,6 +11,8 @@ import { useFocus } from './focus-store'
 import { closeLive, useLive } from './live'
 import { type Area, areas, menuOf, screens } from './screens'
 import { useSession } from './session'
+import { UpdateButton } from './Updater'
+import { outdated, startAgain } from './version'
 
 const setTheme = (t: 'light' | 'dark' | 'auto') => {
   localStorage.setItem('fm-theme', t)
@@ -35,7 +37,11 @@ export function Shell({ children }: { children: ReactNode }) {
   if (fold.at !== current) setFold({ at: current, open: current })
   const unfolded = fold.open
   const shown = (Object.keys(areas) as Area[]).map((a) => ({ area: a, ...areas[a], pages: menuOf(a).filter((s) => me.can(...(s.needs ?? []))) })).filter((a) => a.pages.length && (a.area !== 'me' || me.employeeId != null))
-  useEffect(() => setMore(false), [here])
+  useEffect(() => {
+    setMore(false)
+    // FaceMarQ was updated meanwhile: going to another page is a good moment for the new pages
+    if (outdated()) void startAgain()
+  }, [here])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -156,6 +162,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <kbd className="kbd">Ctrl K</kbd>
           </button>
           <div style={{ flex: 1 }} />
+          {me.isAdmin && <UpdateButton />}
           <span className="muted sm wide-only" style={{ whiteSpace: 'nowrap' }}>
             {showDay(today(), 'long')}
           </span>

@@ -73,5 +73,12 @@ public sealed record AuditChoices(IReadOnlyList<AuditKind> Kinds, IReadOnlyList<
 
 public sealed record SystemState(string Version, DateTimeOffset StartedAt, string Runtime, string Machine, string DatabaseVersion, long DatabaseBytes, IReadOnlyList<TableSize> Tables, long FilesBytes, int Files, long DiskFree, long DiskTotal, string DataFolder,
     DateOnly? DaysUntil, DateOnly Today, DateTimeOffset? OldestSignIn, int OpenAlerts, int UsersOnline, bool MailReady);
+public enum UpdateStep { None, Download, Unpack, Save, Restart }
+/// <param name="Offered">This installation can update itself.</param>
+/// <param name="Latest">A version newer than this one, or null.</param>
+/// <param name="Error">Why the last try ended before anything was changed.</param>
+/// <param name="Failed">A version that did not start, so that the one before came back.</param>
+public sealed record UpdateState(bool Offered, string Version, string? Latest, IReadOnlyList<string> News, long Size, DateTimeOffset? CheckedAt, string? CheckError, UpdateStep Step, int Percent, string? Error, string? Failed);
+public sealed record UpdateInput(string Version);
 public sealed record TableSize(string Name, long Bytes, long Rows);
 public sealed record SystemTask(int Id, string Kind, string Title, string State, int Done, int Total, string? Message, string? StartedBy, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt);

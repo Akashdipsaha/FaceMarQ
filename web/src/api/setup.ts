@@ -2,6 +2,7 @@
 
 export type NameFrom = 'EmployeeNumber' | 'Email'
 export type SettingType = 'Text' | 'Number' | 'YesNo' | 'Choice' | 'Secret' | 'Emails'
+export type UpdateStep = 'None' | 'Download' | 'Unpack' | 'Save' | 'Restart'
 export type UserState = 'Active' | 'Disabled' | 'Expired' | 'Locked' | 'NeverSignedIn'
 
 export interface ArchiveInput {
@@ -300,6 +301,24 @@ export interface UnitTypeRow {
   name: string
   parentId: number | null
   units: number
+}
+
+export interface UpdateInput {
+  version: string
+}
+
+export interface UpdateState {
+  offered: boolean
+  version: string
+  latest: string | null
+  news: string[]
+  size: number
+  checkedAt: string | null
+  checkError: string | null
+  step: UpdateStep
+  percent: number
+  error: string | null
+  failed: string | null
 }
 
 export interface UserCounts {

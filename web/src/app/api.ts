@@ -3,6 +3,7 @@ import type { Choices } from '@/api/platform'
 import { useEffect } from 'react'
 import { toast } from '@/ui'
 import { useFocusKey } from './focus-store'
+import { heard } from './version'
 
 /** An answer from the server that says what is wrong. `field` names the input it belongs to. */
 export class ApiError extends Error {
@@ -38,6 +39,7 @@ export async function call<T = void>(method: string, address: string, body?: unk
   } catch {
     throw new ApiError('The server cannot be reached. Check the network and try again.', 0)
   }
+  heard(r.headers.get('X-Version'))
   if (!r.ok) {
     const p = (await r.json().catch(() => null)) as { message?: string; field?: string } | null
     // the session ran out: the app asks for a new sign-in

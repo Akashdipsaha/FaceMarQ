@@ -54,9 +54,12 @@ if (command == "default-setting") { Environment.ExitCode = await Start.DefaultSe
 var hsts = app.Configuration.GetValue<bool>("Hsts");
 app.UseForwardedHeaders();
 app.UseResponseCompression();
+// tells open pages that they belong to an older version, without giving away which one runs here
+var sign = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(FaceMarq.Setup.Updates.Current + FaceMarq.Setup.Updates.Full)))[..8];
 app.Use((http, next) =>
 {
     var h = http.Response.Headers;
+    if (http.Request.Path.StartsWithSegments("/api")) h["X-Version"] = sign;
     h.XContentTypeOptions = "nosniff";
     h["Referrer-Policy"] = "same-origin";
     h["Permissions-Policy"] = "camera=(self), geolocation=(self), microphone=()";

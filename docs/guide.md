@@ -1131,6 +1131,9 @@ Everything entered after the backup is gone afterwards, so think twice. The pres
 
 ### M3. Update to a new version
 
+**With Docker** it is one click: administrators see **Update** at the top of the page when there is a new version. Click it, then **Update now**, and wait about a minute. All data stays.
+The steps below are for the installation on Windows without Docker.
+
 **Takes:** 10 minutes.
 
 1. Make a backup: M1, "One copy now".

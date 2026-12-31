@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using FaceMarq.Setup.Api;
 
@@ -19,7 +18,7 @@ internal static class SystemPages
             var files = await db.StoredFiles.GroupBy(f => 1).Select(g => new { Count = g.Count(), Bytes = g.Sum(f => (long)f.Size) }).FirstOrDefaultAsync();
             var lately = clock.Utc.AddMinutes(-10);
             // the state of the whole installation, not of the units of one user
-            return new SystemState(Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "", Process.GetCurrentProcess().StartTime.ToUniversalTime(), RuntimeInformation.FrameworkDescription, RuntimeInformation.OSDescription,
+            return new SystemState(Updates.Full, Process.GetCurrentProcess().StartTime.ToUniversalTime(), RuntimeInformation.FrameworkDescription, RuntimeInformation.OSDescription,
                 (await db.Database.SqlQueryRaw<string>("select current_setting('server_version') as \"Value\"").ToListAsync())[0], (await db.Database.SqlQueryRaw<long>("select pg_database_size(current_database()) as \"Value\"").ToListAsync())[0], tables,
                 files?.Bytes ?? 0, files?.Count ?? 0, drive.AvailableFreeSpace, drive.TotalSize, folder, await db.Days.IgnoreQueryFilters().MaxAsync(d => (DateOnly?)d.Date), clock.Today,
                 await db.SignIns.MinAsync(s => (DateTimeOffset?)s.At), await db.Alerts.IgnoreQueryFilters().CountAsync(a => a.ResolvedAt == null), await db.Sessions.Where(s => s.LastSeen > lately && s.ExpiresAt > clock.Utc).Select(s => s.UserId).Distinct().CountAsync(), mail.Ready);

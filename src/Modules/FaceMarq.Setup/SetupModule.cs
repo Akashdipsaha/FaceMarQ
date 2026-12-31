@@ -5,7 +5,7 @@ public sealed class SetupModule : IModule
 {
     public string Name => "Setup";
 
-    public void AddServices(IServiceCollection services, IConfiguration config) => services.AddScoped<Rights>();
+    public void AddServices(IServiceCollection services, IConfiguration config) => services.AddScoped<Rights>().AddSingleton<Updates>().AddHostedService(s => s.GetRequiredService<Updates>());
 
     public void Map(IEndpointRouteBuilder api)
     {
@@ -18,5 +18,6 @@ public sealed class SetupModule : IModule
         SettingPages.Map(setup.MapGroup("/settings"));
         AuditTrail.Map(setup.MapGroup("/audit"));
         SystemPages.Map(setup.MapGroup("/system"));
+        Updates.Map(setup.MapGroup("/update"));
     }
 }

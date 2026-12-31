@@ -30,6 +30,9 @@ web/src/modules/*        the pages of each area
   (rules, roster, holidays, leave, punches), call `Rebuild` for the people and dates concerned, or start it with `Tasks` when it is more than about 200 people.
 - `Day` is what reports and lists read. Do not work out lateness, hours or presence a second time.
 - Entities that implement `IAudited` are written to the audit trail when saved. For exports, bulk updates and other events call `db.Audit(...)`.
+- The version before has to run on the database of the new one, because an update that does not start goes back to it. So migrations only add:
+  tables, and columns that are optional or have a default. Remove what is no longer used one version later. `MigrationTests` watches this.
+- Every push to main that passes the checks is published, and servers offer it to their administrators. The subject line of the commit is what they read under *What is new*.
 - Long work: `Tasks.Start`. Something just happened: `Live.Send`. Problems that last: `Alerts.Raise` and `Resolve`.
 
 **Web**

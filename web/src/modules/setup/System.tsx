@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import type { SystemState, SystemTask } from '@/api/setup'
 import { refresh, useApi } from '@/app/api'
 import { useLive } from '@/app/live'
+import { Failed, UpdateDialog, useLook, useUpdate } from '@/app/Updater'
 import { daysBetween, showDay } from '@/lib/dates'
-import { DefList, Empty, IconButton, Meter, Note, Page, Panel, Pill, Skeleton, Stat, Table, type Tone, count, toast } from '@/ui'
+import { Button, DefList, Empty, IconButton, Meter, Note, Page, Panel, Pill, Skeleton, Stat, Table, type Tone, count, toast } from '@/ui'
 import { moment, usePages } from './parts.tsx'
 
 const size = (b: number) => {
@@ -75,6 +77,7 @@ export default function System() {
           />
         </Panel>
         <div className="stack" style={{ gap: 20 }}>
+          <Update />
           <Panel title="Backup" sub="FaceMarQ cannot check your backups, so please look after them">
             <div className="stack">
               <p className="muted">On Windows, run this once in an administrator window, with the letter of another disk. Windows then makes a copy every night:</p>
@@ -105,6 +108,40 @@ export default function System() {
         </div>
       </div>
     </Page>
+  )
+}
+
+/** Only where this installation can update itself, and only for administrators. */
+function Update() {
+  const u = useUpdate()
+  const look = useLook()
+  const [open, setOpen] = useState(false)
+  if (!u) return null
+  const runs = u.step !== 'None'
+  return (
+    <Panel
+      title="Update"
+      sub={u.latest ? `Version ${u.latest} is ready` : u.checkedAt ? `Newest version, looked up ${moment(u.checkedAt)}` : 'Not looked up yet'}
+      actions={
+        u.latest || runs ? (
+          <Button kind="primary" size="sm" icon="download-simple" busy={runs} onClick={() => setOpen(true)}>
+            {runs ? 'Updating' : 'Update'}
+          </Button>
+        ) : (
+          <Button size="sm" icon="arrow-clockwise" busy={look.isPending} onClick={() => look.mutate()}>
+            Look now
+          </Button>
+        )
+      }
+    >
+      <div className="stack">
+        {u.failed && <Failed version={u.failed} />}
+        {u.error && <Note tone="absent">{u.error}</Note>}
+        {u.checkError && <Note tone="late">{u.checkError}</Note>}
+        <p className="muted">FaceMarQ looks for new versions every few hours. An administrator installs them with one click, here or at the top of the page.</p>
+      </div>
+      {open && <UpdateDialog s={u} onClose={() => setOpen(false)} />}
+    </Panel>
   )
 }
 

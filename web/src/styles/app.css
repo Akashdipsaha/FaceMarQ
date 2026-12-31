@@ -56,6 +56,34 @@
     opacity: 0.12;
     pointer-events: none;
   }
+  .update-btn {
+    color: var(--brand);
+    animation: update-in 0.4s both;
+  }
+  @keyframes update-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .update {
+    min-height: 150px;
+  }
+  .update-news {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .update-news li {
+    display: flex;
+    gap: 9px;
+    overflow-wrap: anywhere;
+  }
+  .update-news .icon,
+  .update-news svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--ok);
+  }
   .gate-by {
     position: absolute;
     right: 16px;
@@ -184,6 +212,7 @@
 }
 @layer utilities {
   @media (max-width: 860px) {
+    .update-btn span,
     .wide-only,
     .search-button .kbd {
       display: none;
