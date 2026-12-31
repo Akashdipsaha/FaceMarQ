@@ -22,7 +22,9 @@ docker compose version
 
 You see a version number? Good. You see "not found"? Install Docker first, or ask whoever looks after the server.
 
-> **A Windows Server without Linux containers?** Then Docker is not the way. Use **3 Install FaceMarQ** in the ordinary `FaceMarQ` folder instead.
+> **Windows Server with Docker Desktop?** It works when Docker Desktop runs there with Linux containers. But Docker Desktop starts only when somebody signs in
+> to Windows. So after every restart of the server: sign in, wait until Docker Desktop says that it is running, and then close the remote desktop window with the
+> **X**. Do not choose "Sign out", or FaceMarQ stops. The ordinary `FaceMarQ` folder with **3 Install FaceMarQ** has no such limit and needs no Docker.
 
 ### Step 1: Copy the folder
 
@@ -111,7 +113,7 @@ Type these in the folder on the server.
 | Change the address | `sh start.sh 192.0.2.20`, or `powershell -ExecutionPolicy Bypass -File start.ps1 192.0.2.20` |
 | Set a new password for `admin` | `docker compose exec server dotnet FaceMarq.Server.dll reset-password admin` |
 
-It starts by itself after a restart of the server.
+It starts by itself after a restart of the server. With Docker Desktop on Windows, that is as soon as somebody signs in to Windows.
 
 > **Never** type `docker compose down -v`. The `-v` deletes all data.
 
