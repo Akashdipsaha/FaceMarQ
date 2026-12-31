@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import type { AlertRow } from '@/api/platform'
 import { showDay, today } from '@/lib/dates'
-import { Avatar, beingEdited, Dialog, Empty, Icon, IconButton, Logo, Menu, Popover, toast } from '@/ui'
+import { Avatar, beingEdited, Dialog, Empty, Icon, IconButton, Logo, Menu, PageSign, Popover, toast } from '@/ui'
 import { call, file, refresh, useApi, useSend } from './api'
 import { Finder } from './Finder'
 import { FocusSwitch } from './focus'
@@ -132,7 +132,9 @@ export function Shell({ children }: { children: ReactNode }) {
             onClick={() => {
               localStorage.setItem('fm-rail', slim ? 'wide' : 'slim')
               const change = () => flushSync(() => setSlim(!slim))
-              if (document.startViewTransition) document.startViewTransition(change)
+              const root = document.documentElement
+              root.dataset.still = '' // only the menu moves, not the page
+              if (document.startViewTransition) document.startViewTransition(change).finished.finally(() => delete root.dataset.still)
               else change()
             }}
             aria-label={slim ? 'Widen the menu' : 'Narrow the menu'}
@@ -145,7 +147,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="main">
+      <div className="main" data-area={current ?? undefined}>
         <div className="topbar no-print">
           <FocusSwitch />
           <button type="button" className="search-button" aria-label="Find a page or person" onClick={() => setFinding(true)}>
@@ -161,14 +163,16 @@ export function Shell({ children }: { children: ReactNode }) {
           {account}
         </div>
         {/* drawn anew for another unit: nobody who is not shown may stay ticked */}
-        <Fragment key={drawnFor}>{children}</Fragment>
+        <PageSign value={current && areas[current].icon}>
+          <Fragment key={drawnFor}>{children}</Fragment>
+        </PageSign>
       </div>
 
       <nav className="tabbar" aria-label="Main">
         {shown.slice(0, shown.length > 5 ? 4 : 5).map((a) => (
           <NavLink key={a.area} to={`/${a.pages[0]!.path}`} aria-current={current === a.area ? 'page' : undefined}>
             <Icon name={a.icon} size={23} fill={current === a.area} />
-            {a.title}
+            {a.short ?? a.title}
           </NavLink>
         ))}
         <button type="button" onClick={() => setMore(true)}>
@@ -211,7 +215,7 @@ function Bell() {
         <div className="alerts">
           {!data?.length && (
             <Empty icon="check-circle" title="No alerts">
-              Terminals that go offline and other problems appear here.
+              Devices that go offline and other problems appear here.
             </Empty>
           )}
           {data?.map((a) => {

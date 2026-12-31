@@ -20,6 +20,7 @@ function Frame({ children }: { children: ReactNode }) {
           <Mark size={680} />
         </span>
         <div className="gate-card">{children}</div>
+        <small className="gate-by">by Akashdip Saha</small>
       </main>
     </div>
   )

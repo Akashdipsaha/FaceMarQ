@@ -62,7 +62,7 @@ public sealed class LinkSession(ILinkDesk desk, string address, bool wantPhotos 
                 await desk.Answered(who, done, m);
                 return default;
             case "GetRequest":
-                if (Open is not null) await Lost("The terminal asked for work again without answering.");
+                if (Open is not null) await Lost("The device asked for work again without answering.");
                 if (await desk.Next(who) is not { } order) return m.Family == TerminalFamily.Vf ? new(Vf.Answer("GetRequest")) : default;
                 (Open, Patience) = (order, order.Step.Patience);
                 return new(order.Step.Write(m.Family));

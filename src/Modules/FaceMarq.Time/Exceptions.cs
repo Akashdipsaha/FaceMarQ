@@ -39,14 +39,14 @@ internal static class Exceptions
             if (input.EmployeeId is { } chosen && !await db.Employees.AnyAsync(e => e.Id == chosen)) throw new Problem("Choose a person.", "employeeId");
             if (input.At is not null && issues.Count > 1) throw new Problem("Correct the time of one punch at a time.", "at");
             // the person chosen is for punches nobody is known for; a blocked person's punch stays with that person
-            if (input.At is null && issues.Any(i => i.Kind == IssueKind.WrongClock)) throw new Problem(issues.Count == 1 ? "The terminal's clock was wrong. Enter the right day and time." : "Punches with a wrong clock need their right time. Accept them one at a time.", issues.Count == 1 ? "at" : null);
+            if (input.At is null && issues.Any(i => i.Kind == IssueKind.WrongClock)) throw new Problem(issues.Count == 1 ? "The device's clock was wrong. Enter the right day and time." : "Punches with a wrong clock need their right time. Accept them one at a time.", issues.Count == 1 ? "at" : null);
             var people = issues.Select(i => i.EmployeeId ?? input.EmployeeId ?? throw new Problem("Choose whose punch this is.", "employeeId")).Distinct().ToArray();
             await DayKeeper.Lock(db, people);
             var history = await UnitHistory.Load(db, people);
             foreach (var issue in issues)
             {
                 var at = input.At ?? issue.At;
-                if (at > clock.Now.AddMinutes(10) || at.Year < 2015) throw new Problem("The terminal's clock was wrong. Enter the right time.", "at");
+                if (at > clock.Now.AddMinutes(10) || at.Year < 2015) throw new Problem("The device's clock was wrong. Enter the right time.", "at");
                 var who = issue.EmployeeId ?? input.EmployeeId!.Value;
                 await corrector.Accept(who, at, issue, reason, history);
                 (issue.State, issue.EmployeeId, issue.HandledById, issue.HandledAt, issue.Note) = (IssueState.Accepted, who, me.UserId, clock.Utc, reason);

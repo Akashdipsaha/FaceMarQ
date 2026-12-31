@@ -320,4 +320,14 @@ public sealed class FirstAccountTests(TestServer server) : IClassFixture<TestSer
         Assert.Equal(HttpStatusCode.Conflict, ending.StatusCode);
         Assert.Null(await server.InDb((db, _) => db.Users.Where(u => u.Id == me.Id).Select(u => u.ValidUntil).SingleAsync()));
     }
+
+    [Fact]
+    public void Alerts_that_come_together_go_out_in_one_mail()
+    {
+        Assert.Equal(["a@example.com", "b@example.com"], FaceMarq.Platform.AlertPost.Addresses(" a@example.com \r\nb@example.com\n"));
+        var one = FaceMarq.Platform.AlertPost.Letter([("Gate 1 is offline", "No contact since 08:10.")]);
+        Assert.Equal("FaceMarQ: Gate 1 is offline", one.Subject);
+        Assert.StartsWith("Gate 1 is offline\nNo contact since 08:10.\n\n", one.Text);
+        Assert.Equal("FaceMarQ: 2 alerts", FaceMarq.Platform.AlertPost.Letter([("A", null), ("B", null)]).Subject);
+    }
 }

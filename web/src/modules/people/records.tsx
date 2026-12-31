@@ -263,10 +263,10 @@ const states: Record<OnTerminal, [string, Tone | undefined]> = { Wanted: ['On it
 export function TerminalsTab({ id, person }: { id: number; person: PersonRow }) {
   const query = useApi<PersonTerminal[]>(`people/${id}/terminals`, {}, { every: 15_000 })
   return (
-    <Panel title="Terminals" sub="Where this person can punch" flush>
+    <Panel title="Devices" sub="Where this person can punch" flush>
       {query.error || !query.data?.length ? (
         <div className="panel-body">
-          <Shown of={query} empty={<Empty icon="device-tablet" title="No terminal knows this person">{person.state === 'Left' ? 'People who left are taken off the terminals.' : 'They are sent to the terminals of their unit when their face is enrolled, or from the page Terminals.'}</Empty>}>
+          <Shown of={query} empty={<Empty icon="device-tablet" title="No device knows this person">{person.state === 'Left' ? 'People who left are taken off the devices.' : 'They are sent to the devices of their unit when their face is enrolled, or from the page Devices.'}</Empty>}>
             {() => null}
           </Shown>
         </div>
@@ -277,7 +277,7 @@ export function TerminalsTab({ id, person }: { id: number; person: PersonRow }) 
           columns={[
             {
               key: 'name',
-              head: 'Terminal',
+              head: 'Device',
               phone: 'title',
               cell: (t) => (
                 <span className="two">
@@ -287,7 +287,7 @@ export function TerminalsTab({ id, person }: { id: number; person: PersonRow }) 
               ),
             },
             { key: 'state', head: 'Person', cell: (t) => <Pill tone={states[t.state][1]}>{states[t.state][0]}</Pill> },
-            { key: 'face', head: 'Face', cell: (t) => (t.hasFace ? 'On the terminal' : <Pill tone="miss">Not there</Pill>) },
+            { key: 'face', head: 'Face', cell: (t) => (t.hasFace ? 'On the device' : <Pill tone="miss">Not there</Pill>) },
             { key: 'reach', head: 'Connection', cell: (t) => (t.reachable ? 'Connected' : <span className="muted">Not connected{t.waiting ? ', a command is waiting' : ''}</span>) },
             { key: 'at', head: 'Last change', cell: (t) => <span className="num nowrap">{moment(t.updatedAt)}</span> },
           ]}

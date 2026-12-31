@@ -82,7 +82,7 @@ const Group = ({ title, rows }: { title: string; rows: [string, string | null | 
 function Consent({ consent: c }: { consent: MyConsent }) {
   const send = useSend((given: boolean) => call('POST', 'me/consent', { given }), { areas: ['me', 'people', 'terminals'], done: 'Saved' })
   const back = async () => {
-    if (await confirm({ title: 'Take your consent back?', body: 'Your stored face is deleted at once and terminals no longer recognise you. Agree with your HR office how you punch from then on.', action: 'Take it back', danger: true })) send.mutate(false)
+    if (await confirm({ title: 'Take your consent back?', body: 'Your stored face is deleted at once and devices no longer recognise you. Agree with your HR office how you punch from then on.', action: 'Take it back', danger: true })) send.mutate(false)
   }
   return (
     <Panel
@@ -98,7 +98,7 @@ function Consent({ consent: c }: { consent: MyConsent }) {
         </ul>
         <p className="muted">
           <Icon name="user-focus" size={17} style={{ display: 'inline', verticalAlign: '-3px', marginRight: 6 }} />
-          {c.hasFace ? 'Your face is stored for the terminals.' : 'No face is stored here.'}
+          {c.hasFace ? 'Your face is stored for the devices.' : 'No face is stored here.'}
         </p>
         <div>
           {c.given ? (

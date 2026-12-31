@@ -217,7 +217,7 @@ const Figure = ({ name, value }: { name: string; value: ReactNode }) => (
   </div>
 )
 
-const sourceName = (p: PunchRow) => ({ Terminal: 'Terminal', Kiosk: 'FaceMarQ terminal', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' })[p.source]
+const sourceName = (p: PunchRow) => ({ Terminal: 'Device', Kiosk: 'FaceMarQ kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' })[p.source]
 const STATES = { Counted: null, Removed: 'Removed', Waiting: 'Waiting for approval', Refused: 'Refused' } as const
 const VERIFIED = { Unknown: null, Face: 'by face', Card: 'by card', Finger: 'by finger', Pin: 'by PIN' } as const
 

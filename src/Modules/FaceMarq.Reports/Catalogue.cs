@@ -69,9 +69,9 @@ internal static class Catalogue
         },
         new PunchReport
         {
-            Key = "punches", Title = "Punch log", Question = Record, About = "Every punch as it arrived, with its terminal, and those that did not count.", Icon = "clock-counter-clockwise", Period = "today", MaxDays = 31,
+            Key = "punches", Title = "Punch log", Question = Record, About = "Every punch as it arrived, with its device, and those that did not count.", Icon = "clock-counter-clockwise", Period = "today", MaxDays = 31,
             Words = "raw data swipe log transaction attendance data unmatched refused access denied", Show = [O("counted", "Punches that count"), O("all", "All punches of known people"), O("waiting", "Waiting for a decision"), O("refused", "Refused or removed"), O("unknown", "Not matched or not allowed"), O("phone", "From phones"), O("manual", "Added by hand")],
-            Notes = [new("In or out", "Worked out from the order of the punches of a day, because most terminals do not know."), new("Not matched", "Unknown numbers, faces that were not recognised, and people who are blocked or have left."), new("Unit", "The unit the person belongs to now. For unknown people it is the unit of the terminal.")],
+            Notes = [new("In or out", "Worked out from the order of the punches of a day, because most devices do not know."), new("Not matched", "Unknown numbers, faces that were not recognised, and people who are blocked or have left."), new("Unit", "The unit the person belongs to now. For unknown people it is the unit of the device.")],
         },
         new CorrectionReport
         {
@@ -80,14 +80,14 @@ internal static class Catalogue
         },
         new CoverageReport
         {
-            Key = "coverage", Title = "Faces and terminals", Question = Record, About = "Who has no face yet, is on no terminal, or has not punched for a long time.", Icon = "user-focus", Period = null,
-            Words = "enrolled not enrolled template missing never punched coverage inactive", Show = [O("problems", "People something is missing for"), O("noface", "No face"), O("noterminal", "On no terminal"), O("nopunch", "No punch for a long time"), O("everybody", "Everybody")], Least = new("No punch for", "days", 30),
-            Notes = [new("Face", "Yes when a face is stored in FaceMarQ or on one of the terminals."), new("On no terminal", "People who may punch by phone do not need one."), new("As of", "The list shows how things are now, for people who work here.")],
+            Key = "coverage", Title = "Faces and devices", Question = Record, About = "Who has no face yet, is on no device, or has not punched for a long time.", Icon = "user-focus", Period = null,
+            Words = "enrolled not enrolled template missing never punched coverage inactive", Show = [O("problems", "People something is missing for"), O("noface", "No face"), O("noterminal", "On no device"), O("nopunch", "No punch for a long time"), O("everybody", "Everybody")], Least = new("No punch for", "days", 30),
+            Notes = [new("Face", "Yes when a face is stored in FaceMarQ or on one of the devices."), new("On no device", "People who may punch by phone do not need one."), new("As of", "The list shows how things are now, for people who work here.")],
         },
         new TerminalReport
         {
-            Key = "terminals", Title = "Terminals", Question = Record, About = "Which terminals are online, how many people are on them, and what they sent.", Icon = "device-tablet", Period = "last7", MaxDays = 93,
-            Words = "device status machine list offline online command jobs", Show = [O("used", "Terminals in use"), O("trouble", "Offline or with failed jobs"), O("all", "Retired ones too")], Notes = [new("State", "Offline when a terminal has not called for longer than the time under Setup, Settings, Terminals."), new("Punches", "Only people of your units are counted.")],
+            Key = "terminals", Title = "Devices", Question = Record, About = "Which devices are online, how many people are on them, and what they sent.", Icon = "device-tablet", Period = "last7", MaxDays = 93,
+            Words = "device status machine list offline online command jobs", Show = [O("used", "Devices in use"), O("trouble", "Offline or with failed jobs"), O("all", "Retired ones too")], Notes = [new("State", "Offline when a device has not called for longer than the time under Setup, Settings, Device Manager."), new("Punches", "Only people of your units are counted.")],
         },
         new PeopleReport
         {

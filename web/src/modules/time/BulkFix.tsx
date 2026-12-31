@@ -90,7 +90,7 @@ export function BulkFix({ days, onClose, onDone }: { days: BulkDay[]; onClose: (
             )}
           </div>
         )}
-        <ReasonField value={reason} onChange={setReason} error={fieldError(save.error, 'reason')} options={['Terminal was out of order', 'Power cut', 'Forgot to punch', 'Worked at another place']} />
+        <ReasonField value={reason} onChange={setReason} error={fieldError(save.error, 'reason')} options={['Device was out of order', 'Power cut', 'Forgot to punch', 'Worked at another place']} />
       </div>
     </Dialog>
   )

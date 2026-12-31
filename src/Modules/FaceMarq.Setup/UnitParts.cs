@@ -59,7 +59,7 @@ internal static class UnitParts
         api.MapDelete("/contacts/{id:int}", async (int id, Db db) =>
         {
             var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id) ?? throw Problem.NotFound("contact");
-            if (await db.Units.IgnoreQueryFilters().AnyAsync(u => u.ContactId == id) || await db.Terminals.IgnoreQueryFilters().AnyAsync(t => t.ContactId == id)) throw new Problem($"{contact.Name} is still the contact of a unit or terminal. Choose somebody else there first.", status: 409);
+            if (await db.Units.IgnoreQueryFilters().AnyAsync(u => u.ContactId == id) || await db.Terminals.IgnoreQueryFilters().AnyAsync(t => t.ContactId == id)) throw new Problem($"{contact.Name} is still the contact of a unit or device. Choose somebody else there first.", status: 409);
             db.Contacts.Remove(contact);
             await db.SaveChangesAsync();
             return Results.NoContent();

@@ -88,7 +88,7 @@ export default function Faces() {
           stale={isPlaceholderData}
           rowKey={(r) => r.id}
           empty={
-            <Empty icon={state === 'Missing' ? 'seal-check' : 'scan-smiley'} title={q ? 'Nobody matches' : state === 'Missing' ? 'Everybody has a face' : state === 'Enrolled' ? 'Nobody is enrolled yet' : state === 'OnWall' ? 'Nobody is known only to wall terminals' : 'Nobody has withdrawn the permission'}>
+            <Empty icon={state === 'Missing' ? 'seal-check' : 'scan-smiley'} title={q ? 'Nobody matches' : state === 'Missing' ? 'Everybody has a face' : state === 'Enrolled' ? 'Nobody is enrolled yet' : state === 'OnWall' ? 'Nobody is known only to wall devices' : 'Nobody has withdrawn the permission'}>
               {state === 'Enrolled' && !q ? 'Start with the people under "No face yet".' : undefined}
             </Empty>
           }

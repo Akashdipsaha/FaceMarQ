@@ -97,7 +97,7 @@ export default function Closing() {
                       {!!u.silent.length && (
                         <span className="time-todo-item" title={u.silent.map((t) => `${t.name}: ${t.lastSeen ? `last heard ${when(t.lastSeen)}` : 'never heard'}`).join('\n')}>
                           <Icon name="wifi-slash" size={17} />
-                          {u.silent.length === 1 ? `${u.silent[0]!.name} is silent` : `${u.silent.length} terminals are silent`}
+                          {u.silent.length === 1 ? `${u.silent[0]!.name} is silent` : `${u.silent.length} devices are silent`}
                         </span>
                       )}
                     </span>
@@ -197,7 +197,7 @@ function Ask({ what, units, month, onClose, onDone }: { what: 'close' | 'reopen'
         ) : (
           <>
             <p className="muted">Corrections, roster and recalculation can change the days again, and reports may then differ from what payroll received.</p>
-            <ReasonField value={note} onChange={setNote} error={fieldError(send.error, 'reason')} options={['Late correction', 'A terminal sent punches late', 'Closed by mistake']} />
+            <ReasonField value={note} onChange={setNote} error={fieldError(send.error, 'reason')} options={['Late correction', 'A device sent punches late', 'Closed by mistake']} />
           </>
         )}
       </div>
@@ -235,7 +235,7 @@ function History({ unit, month, onClose }: { unit: ClosingRow; month: string; on
         )}
         {!!unit.silent.length && (
           <>
-            <h3>Silent terminals</h3>
+            <h3>Silent devices</h3>
             <p className="muted sm">They may still hold punches of this month.</p>
             <ul className="time-why">
               {unit.silent.map((t) => (

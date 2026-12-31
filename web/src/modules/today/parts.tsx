@@ -17,7 +17,7 @@ export const GROUPS: { group: Group; key: 'present' | 'due' | 'absent' | 'away' 
   { group: 'Away', key: 'away', label: 'On leave or duty', tone: 'leave', help: 'Approved leave, or approved duty elsewhere.' },
   { group: 'Holiday', key: 'holiday', label: 'Holiday', tone: 'holiday', help: 'A holiday in the calendar of the person or unit.' },
   { group: 'Rest', key: 'rest', label: 'Weekly off', tone: 'away', help: 'A day off by the weekly pattern or the roster.' },
-  { group: 'NoData', key: 'noData', label: 'No data', tone: 'miss', help: 'The terminal these people use was offline when their shift began. They may well be here.' },
+  { group: 'NoData', key: 'noData', label: 'No data', tone: 'miss', help: 'The device these people use was offline when their shift began. They may well be here.' },
   { group: 'Untracked', key: 'untracked', label: 'Not tracked', tone: 'half', help: 'No working rule yet, or no punch for 30 days.' },
 ]
 
@@ -27,7 +27,7 @@ export const REFUSED: Record<IssueKind, string> = {
   Blocked: 'Blocked, not let in',
   Left: 'No longer works here',
   OutsideArea: 'Phone outside the area',
-  WrongClock: 'Terminal clock is wrong',
+  WrongClock: 'Device clock is wrong',
   MonthClosed: 'Month is closed',
 }
 export const refusedIcon = (k: IssueKind): IconName => (k === 'Blocked' || k === 'Left' ? 'prohibit' : k === 'OutsideArea' ? 'map-pin' : k === 'WrongClock' ? 'clock-countdown' : k === 'MonthClosed' ? 'lock' : 'question')

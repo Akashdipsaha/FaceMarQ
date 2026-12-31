@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
-const api = process.env.FACEMARQ_API ?? 'http://127.0.0.1:5080'
+const api = process.env.FACEMARQ_API ?? 'http://127.0.0.1:8014'
 
 export default defineConfig({
   root: here('.'),

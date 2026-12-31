@@ -39,7 +39,7 @@ internal sealed partial class Importer
         Touched.UnionWith(stored.Select(p => p.EmployeeId));
         var names = await db.Terminals.AsNoTracking().ToDictionaryAsync(t => t.Id, t => t.Name, _cancel);
         foreach (var p in periods)
-            _report.Note("clock", "Clock faults that were put right", "After the old system's server was moved, its clock and the terminals were hours behind. These punches got their real time, and each one carries a note. The days of closed months stay as the old system had them.", false,
+            _report.Note("clock", "Clock faults that were put right", "After the old system's server was moved, its clock and the devices were hours behind. These punches got their real time, and each one carries a note. The days of closed months stay as the old system had them.", false,
                 names.GetValueOrDefault(p.Terminal, "Entered by hand"), string.Create(CultureInfo.InvariantCulture, $"{p.From:d MMM yyyy HH:mm} to {p.To:d MMM yyyy HH:mm}: {p.Punches} punches, {p.Minutes / 60} h {p.Minutes % 60:00} min too early"));
         await Actions(null);
     }

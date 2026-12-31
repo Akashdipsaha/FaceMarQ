@@ -41,7 +41,7 @@ export function NumberFields({ value: v, onChange, error, found }: Props) {
   return (
     <>
       <TextField label="Employee number" autoComplete="off" value={v.empNo ?? ''} onChange={(empNo) => set({ empNo })} {...note('empNo')} />
-      <NumberField label="Device number" value={v.deviceNo} onChange={(deviceNo) => set({ deviceNo })} {...note('deviceNo', 'Terminals know the person by it')} />
+      <NumberField label="Device number" value={v.deviceNo} onChange={(deviceNo) => set({ deviceNo })} {...note('deviceNo', 'Devices know the person by it')} />
       <TextField label="Card number" optional autoComplete="off" value={v.cardNo ?? ''} onChange={(cardNo) => set({ cardNo })} {...note('cardNo')} />
       <DateField label="Joining date" value={v.joinDate} onChange={(joinDate) => set({ joinDate })} max={addDays(today(), 366)} {...note('joinDate')} />
     </>

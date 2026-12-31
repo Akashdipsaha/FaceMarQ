@@ -112,7 +112,7 @@ function EditPerson({ detail: d, onClose }: { detail: PersonDetail; onClose: () 
     <Drawer open title={`Edit ${d.row.name}`} width={600} dirty={JSON.stringify(form) !== JSON.stringify(start)} onClose={onClose} onSubmit={() => send.mutate()} footer={<Foot onClose={onClose} busy={send.isPending} />}>
       <div className="stack" style={{ gap: 26 }}>
         <BasicFields value={form} onChange={setForm} error={send.error} numbers />
-        {form.deviceNo !== start.deviceNo && d.terminals > 0 && <Note tone="late">The terminals will know this person by the new device number. Their face is moved to it as soon as the terminals answer.</Note>}
+        {form.deviceNo !== start.deviceNo && d.terminals > 0 && <Note tone="late">The devices will know this person by the new device number. Their face is moved to it as soon as the devices answer.</Note>}
         {form.joinDate !== start.joinDate && <Note>Days are worked out again from the earlier of the two joining dates.</Note>}
         <JobFields value={form} onChange={setForm} error={send.error} choices={choices} />
       </div>

@@ -30,11 +30,14 @@ const initials = (name: string) => {
   return (first + last).toUpperCase()
 }
 
+/** The same person has the same tint everywhere. */
+const hue = (name: string) => [258, 295, 340, 30, 75, 150, 190, 225][[...name].reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 7) % 8]
+
 export function Avatar({ name, src, size = 36 }: { name: string; src?: string | null; size?: number }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [src])
   return (
-    <span className="avatar" style={{ '--size': `${size}px` } as CSSProperties} aria-hidden>
+    <span className="avatar" style={{ '--size': `${size}px`, '--hue': hue(name) } as CSSProperties} aria-hidden>
       {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : initials(name)}
     </span>
   )

@@ -162,10 +162,10 @@ export default function AddPerson() {
                   <RuleForm value={rule} onChange={change(setRule)} error={error} choices={choices} />
                   {next && next.terminals > 0 ? (
                     <Checkbox checked={send} onChange={setSend}>
-                      Send to {next.terminals === 1 ? 'the terminal' : `the ${next.terminals} terminals`} of the unit
+                      Send to {next.terminals === 1 ? 'the device' : `the ${next.terminals} devices`} of the unit
                     </Checkbox>
                   ) : (
-                    next && <Note tone="late">This unit has no terminal yet, so there is nowhere to punch. The person can still be added.</Note>
+                    next && <Note tone="late">This unit has no device yet, so there is nowhere to punch. The person can still be added.</Note>
                   )}
                 </div>
               )}
@@ -182,7 +182,7 @@ export default function AddPerson() {
                 </div>
               </div>
               <div className="next-steps">
-                <NextLink to={`/people/${done.id}?tab=faces`} icon="user-focus" title="Enrol the face" text="Without it, terminals cannot recognise them" />
+                <NextLink to={`/people/${done.id}?tab=faces`} icon="user-focus" title="Enrol the face" text="Without it, devices cannot recognise them" />
                 <button type="button" onClick={() => setPhoto(true)}>
                   <Icon name="camera" size={22} />
                   <span>

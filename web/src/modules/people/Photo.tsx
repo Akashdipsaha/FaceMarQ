@@ -80,7 +80,7 @@ export function PhotoDialog({ id, name, photo, onClose }: { id: number; name: st
     <Dialog
       open
       title={`Photo of ${name}`}
-      sub="For lists and the profile. The face for terminals is enrolled separately."
+      sub="For lists and the profile. The face for devices is enrolled separately."
       width={460}
       onClose={onClose}
       footer={

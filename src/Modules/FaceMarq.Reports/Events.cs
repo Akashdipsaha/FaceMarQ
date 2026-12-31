@@ -10,17 +10,17 @@ internal sealed class PunchReport : Report<PunchReport.Row>
 
     protected override int? PersonOf(Row x) => x.P?.Id;
     protected override DateOnly? DateOf(Row x) => x.Day ?? DateOnly.FromDateTime(x.At);
-    protected override IReadOnlyList<Grouping<Row>> Groupings { get; } = [Shared.ByDate<Row>(x => DateOnly.FromDateTime(x.At)), Shared.Text<Row>("terminal", "Terminal", x => x.Terminal), Shared.ByPerson<Row>(x => x.P ?? Unknown), Shared.ByUnit<Row>(x => x.Unit), .. Shared.BySorts<Row>(x => x.P ?? Unknown)];
+    protected override IReadOnlyList<Grouping<Row>> Groupings { get; } = [Shared.ByDate<Row>(x => DateOnly.FromDateTime(x.At)), Shared.Text<Row>("terminal", "Device", x => x.Terminal), Shared.ByPerson<Row>(x => x.P ?? Unknown), Shared.ByUnit<Row>(x => x.Unit), .. Shared.BySorts<Row>(x => x.P ?? Unknown)];
     protected override IReadOnlyList<Col<Row>> Cols { get; } =
     [
-        new("at", "Date and time", ReportCell.Moment, x => x.At, 158) { Pin = true }, Shared.Name<Row>(x => x.P ?? Unknown), Shared.EmpNo<Row>(x => x.P ?? Unknown) with { Pin = false }, new("number", "Terminal No", ReportCell.Text, x => x.Number?.ToString(), 100) { On = false, Help = "The number terminals know the person by" },
+        new("at", "Date and time", ReportCell.Moment, x => x.At, 158) { Pin = true }, Shared.Name<Row>(x => x.P ?? Unknown), Shared.EmpNo<Row>(x => x.P ?? Unknown) with { Pin = false }, new("number", "Device No", ReportCell.Text, x => x.Number?.ToString(), 100) { On = false, Help = "The number devices know the person by" },
         Shared.Unit<Row>(x => x.Unit), .. Shared.Sorts<Row>(x => x.P ?? Unknown, false),
-        new("direction", "In or out", ReportCell.Text, x => x.Direction switch { Direction.In => "In", Direction.Out => "Out", _ => null }, 84) { Help = "Worked out from the order of the punches of the day" }, new("terminal", "Terminal", ReportCell.Text, x => x.Terminal, 160),
+        new("direction", "In or out", ReportCell.Text, x => x.Direction switch { Direction.In => "In", Direction.Out => "Out", _ => null }, 84) { Help = "Worked out from the order of the punches of the day" }, new("terminal", "Device", ReportCell.Text, x => x.Terminal, 160),
         new("source", "Came from", ReportCell.Text, x => x.Source, 110), new("verified", "Checked by", ReportCell.Text, x => x.Verified, 96) { On = false, Help = "Face, card, finger or PIN" }, new("state", "State", ReportCell.Text, x => x.State, 130), new("day", "Counts for", ReportCell.Date, x => x.Day, 110) { Help = "After midnight a punch can belong to the day before." },
         new("delay", "Arrived after", ReportCell.Minutes, x => x.Delay > 2 ? x.Delay : null, 100) { On = false, Help = "Minutes between the punch and its arrival here, for example after a network fault" }, new("note", "Note", ReportCell.Text, x => x.Note, 220) { On = false },
     ];
 
-    public static string SourceName(PunchSource s) => s switch { PunchSource.Terminal => "Terminal", PunchSource.Kiosk => "FaceMarQ terminal", PunchSource.Phone => "Phone", PunchSource.Manual => "By hand", _ => "Import" };
+    public static string SourceName(PunchSource s) => s switch { PunchSource.Terminal => "Device", PunchSource.Kiosk => "FaceMarQ kiosk", PunchSource.Phone => "Phone", PunchSource.Manual => "By hand", _ => "Import" };
 
     protected override async Task<Found<Row>> Find(Desk desk, Choices c)
     {
@@ -41,7 +41,7 @@ internal sealed class PunchReport : Report<PunchReport.Row>
             rows = list.ConvertAll(i =>
             {
                 var p = i.EmployeeId is { } e ? people.GetValueOrDefault(e) : null;
-                return new Row(p, i.DeviceNo ?? p?.DeviceNo, desk.UnitName(p?.UnitId ?? (i.TerminalId is { } t && terminals.TryGetValue(t, out var x) ? x.UnitId : null)), i.At, null, Direction.None, Terminal(i.TerminalId), "Terminal", "",
+                return new Row(p, i.DeviceNo ?? p?.DeviceNo, desk.UnitName(p?.UnitId ?? (i.TerminalId is { } t && terminals.TryGetValue(t, out var x) ? x.UnitId : null)), i.At, null, Direction.None, Terminal(i.TerminalId), "Device", "",
                     i.Kind switch { IssueKind.UnknownNumber => "Unknown number", IssueKind.NotRecognised => "Not recognised", IssueKind.Blocked => "Person is blocked", IssueKind.Left => "Person has left", IssueKind.OutsideArea => "Outside the area", IssueKind.MonthClosed => "Month was closed", _ => "Wrong clock" } + (i.State == IssueState.Open ? "" : i.State == IssueState.Accepted ? ", accepted" : ", ignored"), i.Note, Delay(i.ReceivedAt, i.At));
             });
         }
@@ -61,7 +61,7 @@ internal sealed class PunchReport : Report<PunchReport.Row>
         }
         return new Found<Row>(rows)
         {
-            Figures = [new("Punches", rows.Count, ReportCell.Number, null, null), new("People", rows.Select(r => r.P?.Id).OfType<int>().Distinct().Count(), ReportCell.Number, null, null), new("Terminals", rows.Select(r => r.Terminal).OfType<string>().Distinct().Count(), ReportCell.Number, null, null),
+            Figures = [new("Punches", rows.Count, ReportCell.Number, null, null), new("People", rows.Select(r => r.P?.Id).OfType<int>().Distinct().Count(), ReportCell.Number, null, null), new("Devices", rows.Select(r => r.Terminal).OfType<string>().Distinct().Count(), ReportCell.Number, null, null),
                 new("Arrived late", rows.Count(r => r.Delay > 60), ReportCell.Number, "late", "more than an hour")],
         };
     }

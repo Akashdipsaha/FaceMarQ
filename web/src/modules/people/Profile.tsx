@@ -58,7 +58,7 @@ export default function Profile() {
     { value: 'units' as const, label: 'Units' },
     { value: 'documents' as const, label: 'Documents', count: d.documents || undefined },
     { value: 'faces' as const, label: 'Face' },
-    { value: 'terminals' as const, label: 'Terminals', count: d.terminals || undefined },
+    { value: 'terminals' as const, label: 'Devices', count: d.terminals || undefined },
     { value: 'history' as const, label: 'History', hidden: !history },
   ].filter((t) => !t.hidden)
   const tab: Tab = tabs.find((t) => t.value === params.get('tab'))?.value ?? tabs[0]!.value
@@ -218,7 +218,7 @@ const about = (d: PersonDay): [name: string, tone: Tone, short: string] => {
 }
 const clock = (at: string | null) => at?.slice(11, 16) ?? '–'
 const span = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`)
-const sources = { Terminal: 'Terminal', Kiosk: 'Kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' }
+const sources = { Terminal: 'Device', Kiosk: 'Kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'Imported' }
 const verified = { Unknown: '', Face: 'face', Card: 'card', Finger: 'finger', Pin: 'PIN' }
 
 function Overview({ detail, onRules }: { detail: PersonDetail; onRules: () => void }) {
@@ -278,7 +278,7 @@ function Overview({ detail, onRules }: { detail: PersonDetail; onRules: () => vo
                 {day.earlyMinutes > 0 && !day.excused && <span>{span(day.earlyMinutes)} early</span>}
                 {day.overtimeMinutes > 0 && <span>{span(day.overtimeMinutes)} overtime</span>}
                 {day.corrected && <span>Corrected by hand</span>}
-                <Button size="sm" kind="quiet" iconEnd="arrow-right" to={url('time', { from: day.date, to: day.date, q: p.empNo }).replace('/api', '')}>
+                <Button size="sm" kind="quiet" iconEnd="arrow-right" to={url('time', { date: day.date, q: p.empNo }).replace('/api', '')}>
                   Open in the register
                 </Button>
               </div>

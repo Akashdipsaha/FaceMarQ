@@ -39,19 +39,19 @@ export default function Terminals() {
 
   if (!list.data && !list.error)
     return (
-      <Page title="Terminals" lead="The devices at your gates where people punch.">
+      <Page title="Devices" lead="The devices at your gates where people punch.">
         <Skeleton h={38} />
         <div className="tm-cards">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} h={284} r={18} />)}</div>
       </Page>
     )
   return (
     <Page
-      title="Terminals"
+      title="Devices"
       lead={used && (used.length ? `${online} of ${used.length} online. ${plural(used.reduce((n, t) => n + t.punchesToday, 0), 'punch', 'punches')} today.` : 'The devices at your gates where people punch.')}
       actions={
         can('terminals.manage') && (
-          <Button kind="primary" icon="plus" to="/terminals/install">
-            Install a terminal
+          <Button kind="primary" icon="plus" to="/devices/install">
+            Install a device
           </Button>
         )
       }
@@ -60,8 +60,8 @@ export default function Terminals() {
       {list.error && !list.data && <Retry error={list.error} again={() => void list.refetch()} />}
       {all?.length === 0 && !strangers.length ? (
         <Panel>
-          <Empty icon="device-tablet" title="No terminals yet" action={can('terminals.manage') && <Button kind="primary" icon="plus" to="/terminals/install">Install a terminal</Button>}>
-            Install the first one, or turn any tablet, phone or PC with a camera into a terminal.
+          <Empty icon="device-tablet" title="No devices yet" action={can('terminals.manage') && <Button kind="primary" icon="plus" to="/devices/install">Install a device</Button>}>
+            Install the first one, or turn any tablet, phone or PC with a camera into a kiosk.
           </Empty>
         </Panel>
       ) : (
@@ -71,7 +71,7 @@ export default function Terminals() {
             {units.length > 1 && <Combobox aria-label="Unit" options={units} value={unit} onChange={(v) => at.set({ unit: v })} placeholder="All units" clearable size="sm" />}
             <div className="tm-seg">
               <Segmented<Show>
-                label="Which terminals"
+                label="Which devices"
                 value={show}
                 onChange={(v) => at.set({ show: v === 'all' ? null : v })}
                 options={[
@@ -93,16 +93,16 @@ export default function Terminals() {
             <Strangers list={strangers} />
           ) : rows.length === 0 ? (
             <Panel>
-              <Empty icon={show === 'attention' || show === 'offline' ? 'check-circle' : 'magnifying-glass'} title={words || unit ? 'No terminal matches' : show === 'attention' ? 'Nothing needs attention' : show === 'offline' ? 'Every terminal is in contact' : 'Nothing here'} action={(words || unit) && <Button onClick={() => at.set({ q: null, unit: null, show: null })}>Clear filters</Button>} />
+              <Empty icon={show === 'attention' || show === 'offline' ? 'check-circle' : 'magnifying-glass'} title={words || unit ? 'No device matches' : show === 'attention' ? 'Nothing needs attention' : show === 'offline' ? 'Every device is in contact' : 'Nothing here'} action={(words || unit) && <Button onClick={() => at.set({ q: null, unit: null, show: null })}>Clear filters</Button>} />
             </Panel>
           ) : table ? (
             <Panel flush>
-              <Table rows={rows} columns={columns} rowKey={(t) => t.id} onRow={(t) => go(`/terminals/${t.id}`)} />
+              <Table rows={rows} columns={columns} rowKey={(t) => t.id} onRow={(t) => go(`/devices/${t.id}`)} />
             </Panel>
           ) : (
             <div className="tm-cards">
               {rows.map((t) => (
-                <Card key={t.id} t={t} onOpen={() => go(`/terminals/${t.id}`)} />
+                <Card key={t.id} t={t} onOpen={() => go(`/devices/${t.id}`)} />
               ))}
             </div>
           )}
@@ -117,7 +117,7 @@ const Jobs = ({ t }: { t: TerminalRow }) => (t.failedJobs ? <span className="tm-
 
 const columns: Column<TerminalRow>[] = [
   {
-    key: 'name', head: 'Terminal', phone: 'title', sortBy: (t) => t.name,
+    key: 'name', head: 'Device', phone: 'title', sortBy: (t) => t.name,
     cell: (t) => (
       <span className="tm-two">
         <b>{t.name}</b>
@@ -139,8 +139,11 @@ function Card({ t, onOpen }: { t: TerminalRow; onOpen: () => void }) {
   // always one line, so that cards keep their size when something changes
   const need = needs(t)
   return (
-    <button type="button" className="tm-card" data-off={t.state === 'Offline' || undefined} onClick={onOpen}>
-      <span className="row between" style={{ alignItems: 'flex-start' }}>
+    <button type="button" className="tm-card" data-off={t.state === 'Offline' || undefined} data-idle={t.state === 'Never' || t.state === 'Retired' || undefined} onClick={onOpen}>
+      <span className="tm-top" data-area="terminals">
+        <span className="sign" aria-hidden>
+          <Icon name={t.family === 'Kiosk' ? 'user-focus' : 'scan-smiley'} size={25} fill />
+        </span>
         <span className="tm-two">
           <b className="tm-name">{t.name}</b>
           <small>
@@ -183,14 +186,14 @@ function Card({ t, onOpen }: { t: TerminalRow; onOpen: () => void }) {
   )
 }
 
-/** Terminals nobody has installed yet, in one line, however many there are. */
+/** Devices nobody has installed yet, in one line, however many there are. */
 function Waiting({ list, onShow }: { list: UnknownRow[]; onShow: () => void }) {
   const [one] = list
   return (
     <div className="tm-new">
       <Icon name="plugs" size={24} />
       <div className="tm-text">
-        <b>{list.length === 1 ? 'A new terminal is calling in' : `${count(list.length)} new terminals are calling in`}</b>
+        <b>{list.length === 1 ? 'A new device is calling in' : `${count(list.length)} new devices are calling in`}</b>
         <div className="muted sm">
           {list.length === 1 && <>Serial number <span className="num">{one!.serial}</span>. </>}
           {list.length === 1 ? 'It gets no data until it is installed, and keeps its punches.' : 'They get no data until they are installed, and keep their punches.'}
@@ -216,7 +219,7 @@ function Strangers({ list }: { list: UnknownRow[] }) {
       <Table
         rows={list}
         rowKey={(u) => u.serial}
-        empty={<Empty icon="plugs" title="No new terminal is calling in">Enter this server's address on a terminal and it shows up here, even before it is installed.</Empty>}
+        empty={<Empty icon="plugs" title="No new device is calling in">Enter this server's address on a device and it shows up here, even before it is installed.</Empty>}
         columns={[
           { key: 'serial', head: 'Serial number', phone: 'title', cell: (u) => <b className="num">{u.serial}</b> },
           { key: 'kind', head: 'Kind', cell: (u) => families[u.family].label },
@@ -239,7 +242,7 @@ function Strangers({ list }: { list: UnknownRow[] }) {
 }
 
 const InstallThis = ({ u, size, kind }: { u: UnknownRow; size?: 'sm'; kind?: 'primary' }) => (
-  <Button kind={kind ?? 'tint'} size={size} to={`/terminals/install?serial=${encodeURIComponent(u.serial)}&family=${u.family}`}>
+  <Button kind={kind ?? 'tint'} size={size} to={`/devices/install?serial=${encodeURIComponent(u.serial)}&family=${u.family}`}>
     Install
   </Button>
 )
@@ -252,7 +255,7 @@ function Dismiss({ u, size }: { u: UnknownRow; size?: 'sm' }) {
       size={size}
       busy={drop.isPending}
       onClick={async () => {
-        if (await confirm({ title: 'Remove this notice?', body: `If terminal ${u.serial} calls in again, it shows up here again.`, action: 'Remove notice' })) drop.mutate()
+        if (await confirm({ title: 'Remove this notice?', body: `If device ${u.serial} calls in again, it shows up here again.`, action: 'Remove notice' })) drop.mutate()
       }}
     >
       Dismiss

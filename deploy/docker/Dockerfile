@@ -17,12 +17,14 @@ COPY src src
 RUN dotnet publish src/FaceMarq.Server -c Release -a $TARGETARCH --self-contained false -o /out
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# reading old records from SQL Server needs this library
+RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=server /out .
 COPY --from=web /app/web/dist wwwroot
-ENV FACEMARQ_Urls=http://+:5080 FACEMARQ_Data=/data
+ENV ASPNETCORE_HTTP_PORTS= FACEMARQ_Urls=http://+:5080 FACEMARQ_Data=/data
 RUN mkdir /data && chown app /data
 VOLUME /data
 USER app
-EXPOSE 5080 8000 8001/udp
+EXPOSE 5080 8016 8016/udp
 ENTRYPOINT ["dotnet", "FaceMarq.Server.dll"]

@@ -21,16 +21,16 @@ export default function Terminal() {
   const detail = useApi<TerminalDetail>(`terminals/${id}`, {}, { every: 20_000, keep: false })
   const list = useApi<TerminalList>('terminals')
   const d = detail.data
-  const back = { to: '/terminals', label: 'Terminals' }
+  const back = { to: '/devices', label: 'Devices' }
   if (detail.error && !d)
     return (
-      <Page title="Terminal" back={back}>
+      <Page title="Device" back={back}>
         <Retry error={detail.error} again={() => void detail.refetch()} />
       </Page>
     )
   if (!d)
     return (
-      <Page title="Terminal" back={back}>
+      <Page title="Device" back={back}>
         <Skeleton h={42} />
         <div className="grid" style={{ '--min': '150px' } as CSSProperties}>
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} h={116} r={18} />)}
@@ -46,7 +46,7 @@ export default function Terminal() {
     <Page title={t.name} back={back} lead={<span className="row wrap" style={{ gap: 10 }}><State t={t} /> {since(t)}</span>} actions={t.own && t.state !== 'Retired' && device && can('terminals.send') && <Actions d={d} />}>
       {device && <LinkOff link={list.data?.link} />}
       <Tabs<Tab>
-        label="About this terminal"
+        label="About this device"
         value={tab}
         onChange={go}
         tabs={[
@@ -69,12 +69,12 @@ export default function Terminal() {
 
 /* ------------------------------------------------------------------ actions */
 
-const said: Partial<Record<JobKind, string>> = { SetClock: 'The clock is set when the terminal calls in.', ReadInfo: 'The terminal is asked when it calls in.', RemoveManagers: 'The managers are removed when the terminal calls in.', ReadPunches: 'The punches are read when the terminal calls in. Known ones are not counted twice.' }
+const said: Partial<Record<JobKind, string>> = { SetClock: 'The clock is set when the device calls in.', ReadInfo: 'The device is asked when it calls in.', RemoveManagers: 'The managers are removed when the device calls in.', ReadPunches: 'The punches are read when the device calls in. Known ones are not counted twice.' }
 
 function useJob(id: number, after?: () => void) {
   return useSend((j: Partial<JobInput> & { kind: JobKind }) => call<Changed>('POST', `terminals/${id}/jobs`, { from: null, to: null, all: false, ...j } satisfies JobInput), {
     areas: ['terminals'],
-    done: (r, j) => (r.count === 0 ? 'This is already waiting for the terminal.' : (said[j.kind] ?? `${plural(r.count, 'face')} will be fetched.`)),
+    done: (r, j) => (r.count === 0 ? 'This is already waiting for the device.' : (said[j.kind] ?? `${plural(r.count, 'face')} will be fetched.`)),
     after,
   })
 }
@@ -88,7 +88,7 @@ function Actions({ d }: { d: TerminalDetail }) {
   const job = useJob(t.id, () => setReading(false))
   const fetchFaces = async () => {
     const missing = d.facesToFetch
-    if (missing === 0 && !(await confirm({ title: 'Fetch all faces again?', body: 'Every face on this terminal is already stored in FaceMarQ. Fetching them again replaces the stored ones.', action: 'Fetch all again' }))) return
+    if (missing === 0 && !(await confirm({ title: 'Fetch all faces again?', body: 'Every face on this device is already stored in FaceMarQ. Fetching them again replaces the stored ones.', action: 'Fetch all again' }))) return
     job.mutate({ kind: 'FetchFace', all: missing === 0 })
   }
   return (
@@ -104,13 +104,13 @@ function Actions({ d }: { d: TerminalDetail }) {
         items={[
           { label: 'Read punches again', icon: 'clock-clockwise', onSelect: () => (job.reset(), setReading(true)) },
           { label: 'Fetch faces of all', icon: 'download-simple', disabled: t.people - t.noFace <= 0, end: d.facesToFetch ? count(d.facesToFetch) : undefined, onSelect: () => void fetchFaces() },
-          { label: 'Send people', icon: 'paper-plane-tilt', onSelect: () => go(`/terminals/send?terminals=${t.id}`) },
+          { label: 'Send people', icon: 'paper-plane-tilt', onSelect: () => go(`/devices/send?terminals=${t.id}`) },
           {
             label: 'Remove managers',
             icon: 'key',
             hidden: !can('terminals.manage'),
             onSelect: async () => {
-              if (await confirm({ title: 'Remove all managers from this terminal?', body: 'Anyone at the device can then open its menu until a new manager is set there. Use this when nobody knows the manager any more.', action: 'Remove managers', danger: true })) job.mutate({ kind: 'RemoveManagers' })
+              if (await confirm({ title: 'Remove all managers from this device?', body: 'Anyone at the device can then open its menu until a new manager is set there. Use this when nobody knows the manager any more.', action: 'Remove managers', danger: true })) job.mutate({ kind: 'RemoveManagers' })
             },
           },
         ]}
@@ -119,7 +119,7 @@ function Actions({ d }: { d: TerminalDetail }) {
         open={reading}
         onClose={() => setReading(false)}
         title="Read punches again"
-        sub="For punches that are on the terminal but not in FaceMarQ. Punches that are already here are not counted twice."
+        sub="For punches that are on the device but not in FaceMarQ. Punches that are already here are not counted twice."
         onSubmit={() => job.mutate({ kind: 'ReadPunches', from: `${range.from}T00:00:00`, to: `${range.to}T23:59:59` })}
         footer={
           <>
@@ -153,8 +153,8 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
   const fix = screens.find((s) => s.path === 'time/exceptions')
   const removal = d.removals && (
     <Note tone="late">
-      <b>{plural(d.removals.people, 'person', 'people')} should not be on this terminal</b>: {d.removals.names.join(', ')}
-      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'Nobody has confirmed the people on this terminal yet, so' : 'Because they are many,'} FaceMarQ asks before it removes them. Nobody is removed until you answer.
+      <b>{plural(d.removals.people, 'person', 'people')} should not be on this device</b>: {d.removals.names.join(', ')}
+      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'Nobody has confirmed the people on this device yet, so' : 'Because they are many,'} FaceMarQ asks before it removes them. Nobody is removed until you answer.
       {send && (
         <span className="row wrap tm-answers">
           <Button size="sm" disabled={at.text('place') === 'Extra'} onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
@@ -167,7 +167,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
             onClick={async () => {
               // the list may grow while the question is open; only these were asked about
               const { employees } = d.removals!
-              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarQ with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate(employees)
+              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this device. They stay in FaceMarQ with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate(employees)
             }}
           >
             Remove
@@ -179,15 +179,15 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
   if (removalsOnly) return removal
   return (
     <>
-      {!t.own && <Note>This terminal belongs to {t.unit}. You see it because people of your units punch there.</Note>}
+      {!t.own && <Note>This device belongs to {t.unit}. You see it because people of your units punch there.</Note>}
       {t.state === 'Offline' && (
         <Note tone="absent">
-          <b>No contact since {moment(t.lastSeen)}.</b> Check its power and network. Punches stay on the terminal and arrive when it is back.
+          <b>No contact since {moment(t.lastSeen)}.</b> Check its power and network. Punches stay on the device and arrive when it is back.
           {t.contact && ` Contact: ${t.contact}${t.contactPhone ? `, ${t.contactPhone}` : ''}.`}
         </Note>
       )}
       {t.state === 'Never' && t.family !== 'Kiosk' && (
-        <Note action={can('terminals.manage') && t.own && <Button size="sm" to={`/terminals/install?id=${t.id}`}>Show the settings</Button>}>This terminal has not called in yet. Enter the server's address and ports on the device.</Note>
+        <Note action={can('terminals.manage') && t.own && <Button size="sm" to={`/devices/install?id=${t.id}`}>Show the settings</Button>}>This device has not called in yet. Enter the server's address and ports on the device.</Note>
       )}
       {clockOff(t) && (
         <Note tone="late" action={send && <Button size="sm" busy={job.isPending} onClick={() => job.mutate({ kind: 'SetClock' })}>Set clock</Button>}>
@@ -196,7 +196,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
       )}
       {d.waitingPunches > 0 && (
         <Note tone="late" action={fix && can(...(fix.needs ?? [])) && <Button size="sm" to={`/${fix.path}`}>Check them</Button>}>
-          {plural(d.waitingPunches, 'punch', 'punches')} from this terminal could not be counted: the clock was wrong or the person is not known.
+          {plural(d.waitingPunches, 'punch', 'punches')} from this device could not be counted: the clock was wrong or the person is not known.
         </Note>
       )}
       {removal}
@@ -229,7 +229,7 @@ function Overview({ d }: { d: TerminalDetail }) {
         {device && <Panel><Stat label="Clock" value={clockWords(t.clockOffset)} detail={m.readAt ? `Read ${moment(m.readAt)}` : 'Read at the first contact'} tone={clockOff(t) ? 'late' : undefined} /></Panel>}
       </div>
       <div className="split">
-        <Panel title="The terminal">
+        <Panel title="The device">
           <DefList
             rows={[
               ['Unit', t.unit],
@@ -276,8 +276,8 @@ function People({ d }: { d: TerminalDetail }) {
   useEffect(clear, [place, at.page])
   const send = usePeopleOn<SendResult>(t.id, 'send', sentWords, clear)
   const remove = usePeopleOn<SendResult>(t.id, 'remove', (r) => (r.jobs ? `${people(r.jobs)} will be removed.` : 'Nothing had to be removed.'), clear)
-  const keep = usePeopleOn<Changed>(t.id, 'keep', (r) => `${people(r.count)} will stay on this terminal.`, clear)
-  const enrol = usePeopleOn<Changed>(t.id, 'enrol', () => 'Ask the person to stand in front of the terminal. It takes the face as soon as it calls in.', clear)
+  const keep = usePeopleOn<Changed>(t.id, 'keep', (r) => `${people(r.count)} will stay on this device.`, clear)
+  const enrol = usePeopleOn<Changed>(t.id, 'enrol', () => 'Ask the person to stand in front of the device. It takes the face as soon as it calls in.', clear)
   const change = t.own && t.state !== 'Retired' && t.family !== 'Kiosk' && can('terminals.send')
   const ids = [...picked].map(Number)
   const askRemove = async (list: number[], name?: string) => {
@@ -301,7 +301,7 @@ function People({ d }: { d: TerminalDetail }) {
         <Search value={q} onChange={setQ} placeholder="Name or number" />
         {place && <span className="muted sm">{places[place].why}</span>}
         <span className="spacer" />
-        {change && <Button icon="user-plus" to={`/terminals/send?terminals=${t.id}`}>Send more people</Button>}
+        {change && <Button icon="user-plus" to={`/devices/send?terminals=${t.id}`}>Send more people</Button>}
       </div>
       {list.error && !list.data ? (
         <Retry error={list.error} again={() => void list.refetch()} />
@@ -314,7 +314,7 @@ function People({ d }: { d: TerminalDetail }) {
             stale={list.isPlaceholderData}
             selected={change ? picked : undefined}
             onSelect={change ? setPicked : undefined}
-            empty={<Empty icon="users-three" title={q || place ? 'Nobody matches' : 'Nobody is on this terminal yet'}>{!q && !place && t.family !== 'Kiosk' && 'After the first contact FaceMarQ sends everyone of its unit by itself.'}</Empty>}
+            empty={<Empty icon="users-three" title={q || place ? 'Nobody matches' : 'Nobody is on this device yet'}>{!q && !place && t.family !== 'Kiosk' && 'After the first contact FaceMarQ sends everyone of its unit by itself.'}</Empty>}
             columns={[
               { key: 'name', head: 'Name', phone: 'title', cell: (p) => <Person name={p.name} sub={p.empNo} src={file(p.photoId)} /> },
               { key: 'unit', head: 'Unit', cell: (p) => <span className="tm-two"><span>{p.unit}</span>{p.department && <small>{p.department}</small>}</span> },
@@ -344,8 +344,8 @@ function People({ d }: { d: TerminalDetail }) {
                     items={[
                       { label: 'Send again', icon: 'paper-plane-tilt', hidden: p.place === 'Extra', onSelect: () => send.mutate([p.employeeId]) },
                       { label: 'Keep here', icon: 'push-pin', hidden: p.place !== 'Extra', onSelect: () => keep.mutate([p.employeeId]) },
-                      { label: 'Take face at the terminal', icon: 'camera', hidden: p.place === 'Extra' || p.place === 'LeftOut', onSelect: () => enrol.mutate([p.employeeId]) },
-                      { label: 'Remove from this terminal', icon: 'user-minus', danger: true, hidden: p.place === 'LeftOut' || p.place === 'Removing', onSelect: () => void askRemove([p.employeeId], p.name) },
+                      { label: 'Take face at the device', icon: 'camera', hidden: p.place === 'Extra' || p.place === 'LeftOut', onSelect: () => enrol.mutate([p.employeeId]) },
+                      { label: 'Remove from this device', icon: 'user-minus', danger: true, hidden: p.place === 'LeftOut' || p.place === 'Removing', onSelect: () => void askRemove([p.employeeId], p.name) },
                     ]}
                   />
                 ),
@@ -450,7 +450,7 @@ function Punches({ d }: { d: TerminalDetail }) {
 
 function Picture({ src, name }: { src: string; name: string }) {
   const [bad, setBad] = useState(false)
-  return bad ? <Empty icon="warning-circle" title="This picture cannot be shown">The terminal sent a file that is not a complete picture.</Empty> : <img className="tm-picture" src={src} alt={`Taken when ${name} punched`} onError={() => setBad(true)} />
+  return bad ? <Empty icon="warning-circle" title="This picture cannot be shown">The device sent a file that is not a complete picture.</Empty> : <img className="tm-picture" src={src} alt={`Taken when ${name} punched`} onError={() => setBad(true)} />
 }
 
 /* ----------------------------------------------------------------- settings */
@@ -465,11 +465,11 @@ function Settings({ d }: { d: TerminalDetail }) {
   useUnsaved(dirty)
   const [replacing, setReplacing] = useState(false)
   const save = useSend((x: Draft) => call('PUT', `terminals/${t.id}`, x satisfies TerminalInput), { areas: ['terminals', 'choices'], done: 'Saved.', after: (_, x) => setSaved(JSON.stringify(x)) })
-  const retire = useSend(() => call('POST', `terminals/${t.id}/retire`), { areas: ['terminals', 'choices'], done: `${t.name} is retired.`, after: () => go('/terminals') })
+  const retire = useSend(() => call('POST', `terminals/${t.id}/retire`), { areas: ['terminals', 'choices'], done: `${t.name} is retired.`, after: () => go('/devices') })
   const restore = useSend(() => call('POST', `terminals/${t.id}/restore`), { areas: ['terminals', 'choices'], done: `${t.name} is in use again.` })
   if (t.state === 'Retired')
     return (
-      <Panel title="This terminal is retired">
+      <Panel title="This device is retired">
         <div className="stack">
           <p className="muted">It is refused when it calls in and gets no data. Its punches are kept.</p>
           <div className="row">
@@ -518,7 +518,7 @@ function Settings({ d }: { d: TerminalDetail }) {
           )}
           <div>
             <div>
-              <b>Retire this terminal</b>
+              <b>Retire this device</b>
               <p className="muted sm">For a device that is taken down. It is refused and gets no data; its punches stay in every report. It can be brought back.</p>
             </div>
             <Button
@@ -526,7 +526,7 @@ function Settings({ d }: { d: TerminalDetail }) {
               icon="archive"
               busy={retire.isPending}
               onClick={async () => {
-                if (await confirm({ title: `Retire ${t.name}?`, body: `${t.openJobs ? `${plural(t.openJobs, 'open job')} will be cancelled. ` : ''}People can no longer punch there. Read its last punches first if it still holds some.`, action: 'Retire terminal', danger: true })) retire.mutate()
+                if (await confirm({ title: `Retire ${t.name}?`, body: `${t.openJobs ? `${plural(t.openJobs, 'open job')} will be cancelled. ` : ''}People can no longer punch there. Read its last punches first if it still holds some.`, action: 'Retire device', danger: true })) retire.mutate()
               }}
             >
               Retire
@@ -546,7 +546,7 @@ function Replace({ d, open, onClose }: { d: TerminalDetail; open: boolean; onClo
   const [serial, setSerial] = useState('')
   const [family, setFamily] = useState<TerminalFamily>(t.family)
   const [model, setModel] = useState(t.model ?? '')
-  const replace = useSend(() => call('POST', `terminals/${t.id}/replace`, { serial: serial.trim(), family, model } satisfies ReplaceInput), { areas: ['terminals'], done: 'Replaced. Now connect the new device.', after: () => go(`/terminals/install?id=${t.id}`) })
+  const replace = useSend(() => call('POST', `terminals/${t.id}/replace`, { serial: serial.trim(), family, model } satisfies ReplaceInput), { areas: ['terminals'], done: 'Replaced. Now connect the new device.', after: () => go(`/devices/install?id=${t.id}`) })
   return (
     <Dialog
       open={open}
@@ -565,7 +565,7 @@ function Replace({ d, open, onClose }: { d: TerminalDetail; open: boolean; onClo
       }
     >
       <div className="stack">
-        {unknown.length > 0 && <Combobox label="Terminals that are calling in" optional clearable options={unknown.map((u) => ({ value: u.serial, label: u.serial, hint: `${families[u.family].label}, ${moment(u.lastSeen)}` }))} value={unknown.some((u) => u.serial === serial) ? serial : null} onChange={(s) => (setSerial(s ?? ''), setFamily(unknown.find((u) => u.serial === s)?.family ?? family))} placeholder="Choose, or type the number below" />}
+        {unknown.length > 0 && <Combobox label="Devices that are calling in" optional clearable options={unknown.map((u) => ({ value: u.serial, label: u.serial, hint: `${families[u.family].label}, ${moment(u.lastSeen)}` }))} value={unknown.some((u) => u.serial === serial) ? serial : null} onChange={(s) => (setSerial(s ?? ''), setFamily(unknown.find((u) => u.serial === s)?.family ?? family))} placeholder="Choose, or type the number below" />}
         <TextField label="Serial number of the new device" value={serial} onChange={setSerial} placeholder="Digits as shown on the device" error={fieldError(replace.error, 'serial')} autoFocus autoComplete="off" />
         <SelectField label="Kind" value={family} onChange={setFamily} options={(['Fa', 'Vf'] as const).map((f) => ({ value: f, label: families[f].label }))} error={fieldError(replace.error, 'family')} hint={family !== t.family ? 'Another kind needs other faces: those stored for the old kind cannot be sent to it.' : undefined} />
         <TextField label="Model" optional value={model} onChange={setModel} maxLength={60} />

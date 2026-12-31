@@ -62,7 +62,7 @@ internal static class MyData
             await db.SaveChangesAsync();
             await files.Remove(db, pictures);
             await t.CommitAsync();
-            await alerts.Raise(key, Severity.Warning, $"{e.Name} no longer agrees to the use of their face", "The face stored here is deleted. Remove it from the terminals too, and agree on another way to punch.", $"/people/{e.Id}", e.UnitId);
+            await alerts.Raise(key, Severity.Warning, $"{e.Name} no longer agrees to the use of their face", "The face stored here is deleted. Remove it from the devices too, and agree on another way to punch.", $"/people/{e.Id}", e.UnitId);
             return Results.NoContent();
         }).OwnData();
 

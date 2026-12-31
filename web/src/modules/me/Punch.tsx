@@ -39,7 +39,7 @@ export default function Punch() {
                   </Button>
                 }
               >
-                You punch at the terminal. If you work outside, ask your HR office to switch on punching by phone.
+                You punch at the device. If you work outside, ask your HR office to switch on punching by phone.
               </Empty>
             </Panel>
           ) : d.blocked ? (
@@ -222,7 +222,7 @@ function Marks({ state: s }: { state: MyPunchState }) {
             <li key={p.at}>
               <Icon name={p.waiting ? 'hourglass-medium' : 'check-circle'} size={19} fill className="faint" />
               <b className="num">{time(p.at)}</b>
-              <span className="grow muted">{p.waiting ? 'Waits for approval' : p.source === 'Phone' ? 'By phone' : 'At a terminal'}</span>
+              <span className="grow muted">{p.waiting ? 'Waits for approval' : p.source === 'Phone' ? 'By phone' : 'At a device'}</span>
             </li>
           ))}
         </ul>

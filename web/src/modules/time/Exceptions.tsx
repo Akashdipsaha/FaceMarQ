@@ -13,8 +13,8 @@ import { days, FilterBar, minutesOf, momentOf, peopleWord, PunchTime, ReasonFiel
 type Paged<T> = { rows: T[]; total: number }
 type Tab = 'issues' | 'waiting' | 'single' | 'away'
 const KINDS: Record<IssueKind, { label: string; tone: Tone; icon: IconName; help: string }> = {
-  UnknownNumber: { label: 'Unknown number', tone: 'miss', icon: 'question', help: 'Nobody has this number on the terminal' },
-  NotRecognised: { label: 'Not recognised', tone: 'late', icon: 'user-focus', help: 'The terminal saw a face it does not know' },
+  UnknownNumber: { label: 'Unknown number', tone: 'miss', icon: 'question', help: 'Nobody has this number on the device' },
+  NotRecognised: { label: 'Not recognised', tone: 'late', icon: 'user-focus', help: 'The device saw a face it does not know' },
   Blocked: { label: 'Blocked', tone: 'absent', icon: 'prohibit', help: 'This person may not punch at the moment' },
   Left: { label: 'Has left', tone: 'away', icon: 'sign-out', help: 'This person left the company before' },
   OutsideArea: { label: 'Outside the area', tone: 'holiday', icon: 'map-pin', help: 'The phone was too far from the work place' },
@@ -161,7 +161,7 @@ function Issues() {
                   <span className="time-two-lines">
                     <span>{r.employee ? `${r.employee}, ${r.empNo}` : r.deviceNo ? `Number ${r.deviceNo}` : 'Unknown'}</span>
                     <span className="sm faint">
-                      {r.name && !r.employee ? `${r.name} on the terminal` : r.hint ? `Perhaps ${r.hint.name}` : (r.note ?? '')}
+                      {r.name && !r.employee ? `${r.name} on the device` : r.hint ? `Perhaps ${r.hint.name}` : (r.note ?? '')}
                       {r.sameNumber > 0 && (
                         <button type="button" className="link" onClick={() => a.set({ number: r.deviceNo })}>
                           {' '}
@@ -172,7 +172,7 @@ function Issues() {
                   </span>
                 ),
               },
-              { key: 'where', head: 'Terminal', phone: 'hide', cell: (r) => <span className="time-two-lines"><span>{r.terminal ?? 'Phone'}</span><span className="sm faint">{r.unit}</span></span> },
+              { key: 'where', head: 'Device', phone: 'hide', cell: (r) => <span className="time-two-lines"><span>{r.terminal ?? 'Phone'}</span><span className="sm faint">{r.unit}</span></span> },
               state !== 'Open' && { key: 'by', head: 'Decided by', cell: (r) => <span className="time-two-lines"><span>{r.handledBy ?? 'FaceMarQ'}</span><span className="sm faint">{r.note}</span></span> },
               may &&
                 state !== 'Accepted' && {
@@ -285,7 +285,7 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: IssueRow[]; onClose: ()
             Also the {one.sameNumber} other open {one.sameNumber === 1 ? 'punch' : 'punches'} with number {one.deviceNo}
           </Checkbox>
         )}
-        <ReasonField value={reason} onChange={setReason} error={fieldError(send.error, 'reason')} options={['Number was new', 'Recognised in the picture', 'Terminal had a wrong time', 'Allowed to work']} />
+        <ReasonField value={reason} onChange={setReason} error={fieldError(send.error, 'reason')} options={['Number was new', 'Recognised in the picture', 'Device had a wrong time', 'Allowed to work']} />
       </div>
     </Dialog>
   )

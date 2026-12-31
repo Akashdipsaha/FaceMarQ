@@ -1,10 +1,14 @@
 import { motion } from 'motion/react'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useId, useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import { Button } from './Button.tsx'
 import { Icon, type IconName } from './Icon.tsx'
 
+/** The sign of the area a page belongs to. The frame of the app sets it. */
+export const PageSign = createContext<IconName | null>(null)
+
 export function Page({ title, lead, actions, children, back, wide }: { title: ReactNode; lead?: ReactNode; actions?: ReactNode; children: ReactNode; back?: { to: string; label: string }; wide?: boolean }) {
+  const sign = useContext(PageSign)
   useEffect(() => {
     if (typeof title === 'string') document.title = `${title} · FaceMarQ`
   }, [title])
@@ -18,8 +22,18 @@ export function Page({ title, lead, actions, children, back, wide }: { title: Re
               {back.label}
             </NavLink>
           )}
-          <h1>{title}</h1>
-          {lead && <p className="lead">{lead}</p>}
+          <div className="page-title">
+            {/* a person has a picture of their own there */}
+            {sign && typeof title === 'string' && (
+              <span className="page-sign" aria-hidden>
+                <Icon name={sign} size={26} fill />
+              </span>
+            )}
+            <div style={{ minWidth: 0 }}>
+              <h1>{title}</h1>
+              {lead && <p className="lead">{lead}</p>}
+            </div>
+          </div>
         </div>
         {actions && <div className="page-actions no-print">{actions}</div>}
       </header>

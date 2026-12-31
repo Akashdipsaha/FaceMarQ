@@ -10,7 +10,7 @@
 **Face attendance for every unit, every shift.**
 
 Punches from every gate, working time that explains itself, and reports payroll can trust.
-Runs on your own server. Works with the face terminals you already have.
+Runs on your own server. Works with the face devices you already have.
 
 [Step-by-step guide](docs/guide.md) · [Install](docs/install.md) · [Move from another system](docs/switch-over.md) · [Try the demo](docs/demo.md) · [Develop](docs/developing.md)
 
@@ -35,7 +35,7 @@ Runs on your own server. Works with the face terminals you already have.
 <td width="50%" valign="top">
 
 ### See the day as it happens
-Arrivals and departures against the shifts, headcount by unit, terminals that went quiet, and a short list of what needs a decision.
+Arrivals and departures against the shifts, headcount by unit, devices that went quiet, and a short list of what needs a decision.
 
 </td>
 <td width="50%" valign="top">
@@ -48,14 +48,14 @@ Every day shows its punches, shift, lateness, overtime and corrections. Nothing 
 <tr>
 <td valign="top">
 
-### Keep your terminals
-Hanvon FaceID and FaceGo terminals report to FaceMarQ after one change of address. People and faces are sent to them on their own.
+### Keep your devices
+Hanvon FaceID and FaceGo devices report to FaceMarQ after one change of address. People and faces are sent to them on their own.
 
 </td>
 <td valign="top">
 
-### Turn any tablet into one
-Open a page, pair it once. It recognises faces on the device, checks that they are alive, speaks three languages and works offline.
+### Turn any tablet into a kiosk
+Open a page, pair it once. It recognises faces on the tablet itself, checks that they are alive, speaks three languages and works offline.
 
 </td>
 </tr>
@@ -80,7 +80,7 @@ Leave, missed punches, duty and shift changes from the phone, to the right appro
 <img src="docs/images/muster.png" width="49%" alt="Monthly muster">
 <br>
 <img src="docs/images/people.png" width="49%" alt="People directory">
-<img src="docs/images/terminals.png" width="49%" alt="Terminals with their state">
+<img src="docs/images/devices.png" width="49%" alt="Devices with their state">
 </div>
 
 <sub>All screenshots show a made-up company.</sub>
@@ -89,16 +89,19 @@ Leave, missed punches, duty and shift changes from the phone, to the right appro
 
 **Windows:** build the `FaceMarQ` folder once with `bash tools/package.sh` ([what that needs](docs/developing.md)), or get it from whoever looks after FaceMarQ for you.
 Copy it to any PC, double-click **2 Try FaceMarQ**, create your account. No administrator rights, no downloads.
-The [step-by-step guide](docs/guide.md) leads you from there to every terminal and every month end.
+The [step-by-step guide](docs/guide.md) leads you from there to every device and every month end.
 
 **Docker:**
 
 ```bash
 git clone https://github.com/Akashdipsaha/FaceMarQ.git
 cd FaceMarQ/deploy/docker
-cp .env.example .env     # choose a database password
+cp .env.example .env     # choose a database password and the address
 docker compose up -d --build
 ```
+
+The web page is at `https://` your address `:8014`, and the devices report to port 8016. To carry it to a server without internet or source code, make a
+ready package with `bash tools/package-docker.sh`: [how to move it](docs/docker.md).
 
 The [installation guide](docs/install.md) covers servers, certificates, ports, backups and tablets.
 
@@ -106,8 +109,8 @@ The [installation guide](docs/install.md) covers servers, certificates, ports, b
 
 ```mermaid
 flowchart LR
-  T[Hanvon terminals] -- TCP 8000, UDP 8001 --> L[Terminal link]
-  K[Tablet terminals] -- HTTPS --> A
+  T[Hanvon devices] -- TCP and UDP 8016 --> L[Device link]
+  K[Tablet kiosks] -- HTTPS --> A
   B[Browsers and phones] -- HTTPS --> A[API and live updates]
   subgraph F [FaceMarQ server, .NET 10]
     L --> P[Punch intake]
@@ -126,9 +129,9 @@ flowchart LR
 | --- | --- |
 | `src/FaceMarq.Core` | Attendance engine and permissions |
 | `src/FaceMarq.Data`, `src/FaceMarq.Platform` | Database, sign-in, audit trail, live updates |
-| `src/Modules` | People, time, terminals, faces, reports and the rest |
-| `src/FaceMarq.Simulator` | Pretend terminals for testing |
-| `web` | The web app and the tablet terminal |
+| `src/Modules` | People, time, devices, faces, reports and the rest |
+| `src/FaceMarq.Simulator` | Pretend devices for testing |
+| `web` | The web app and the tablet kiosk |
 | `deploy` | Docker and Windows installation |
 
 ## Privacy and security
@@ -140,8 +143,8 @@ flowchart LR
 
 ## State of the project
 
-Working-time rules were checked against stored results of the system they replace. The connection to Hanvon terminals has been tested with a
-simulator only, so begin with a single terminal. Recognition on tablets has not yet been measured with helmets, dust or
+Working-time rules were checked against stored results of the system they replace. The connection to Hanvon devices has been tested with a
+simulator only, so begin with a single device. Recognition on tablets has not yet been measured with helmets, dust or
 gate lighting.
 
 FaceMarQ is an independent product, written from scratch. Hanvon, FaceID, FaceGo and other names belong to their owners, who are not connected with it.

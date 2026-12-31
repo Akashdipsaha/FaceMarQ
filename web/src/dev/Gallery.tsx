@@ -51,7 +51,7 @@ export function Gallery() {
         }
       />
       <div className="grid" style={{ '--min': '210px' } as React.CSSProperties}>
-        {([['On time today', 1107, 'ok', 'check-circle', '93% of those present'], ['Came late', 84, 'late', 'clock-countdown', '14 min on average'], ['Did not come', 122, 'absent', 'x-circle', '18 more than yesterday'], ['Terminals online', '4 of 16', 'brand', 'device-tablet', '11 silent for a day']] as const).map(([l, v, tone, icon, d]) => (
+        {([['On time today', 1107, 'ok', 'check-circle', '93% of those present'], ['Came late', 84, 'late', 'clock-countdown', '14 min on average'], ['Did not come', 122, 'absent', 'x-circle', '18 more than yesterday'], ['Devices online', '4 of 16', 'brand', 'device-tablet', '11 silent for a day']] as const).map(([l, v, tone, icon, d]) => (
           <U.Panel key={l}><U.Stat label={l} value={v} tone={tone} icon={icon} detail={d} /></U.Panel>
         ))}
       </div>
@@ -99,7 +99,7 @@ export function Gallery() {
         />
       </U.Panel>
       <U.BulkBar selected={sel} noun="people" onClear={() => setSel(new Set())}>
-        <U.Button kind="quiet" size="sm" icon="device-tablet">Send to terminals</U.Button>
+        <U.Button kind="quiet" size="sm" icon="device-tablet">Send to devices</U.Button>
         <U.Button kind="danger-quiet" size="sm" icon="trash">Remove</U.Button>
       </U.BulkBar>
       <U.Panel title="Form">
@@ -116,12 +116,12 @@ export function Gallery() {
         </div>
       </U.Panel>
       <div className="grid">
-        <U.Note>Terminals keep working when the network is down. Records arrive when it is back.</U.Note>
-        <U.Note tone="late">11 terminals have been silent for more than a day.</U.Note>
+        <U.Note>Devices keep working when the network is down. Records arrive when it is back.</U.Note>
+        <U.Note tone="late">11 devices have been silent for more than a day.</U.Note>
         <U.Note tone="absent">The connection to the mail server was refused.</U.Note>
       </div>
-      <U.Panel><U.Empty icon="user-focus" title="No faces waiting" action={<U.Button kind="tint" icon="camera">Take a photo</U.Button>}>New photos appear here when someone enrols at a terminal or on a phone.</U.Empty></U.Panel>
-      <U.Drawer open={drawer} onClose={() => setDrawer(false)} title="Add someone" sub="They can use every terminal of their unit straight away." footer={<><U.Button kind="quiet" onClick={() => setDrawer(false)}>Cancel</U.Button><U.Button kind="primary" onClick={() => (setDrawer(false), U.toast.ok('Asha Verma added', { label: 'Undo', onClick: () => undefined }))}>Add person</U.Button></>}>
+      <U.Panel><U.Empty icon="user-focus" title="No faces waiting" action={<U.Button kind="tint" icon="camera">Take a photo</U.Button>}>New photos appear here when someone enrols at a device or on a phone.</U.Empty></U.Panel>
+      <U.Drawer open={drawer} onClose={() => setDrawer(false)} title="Add someone" sub="They can use every device of their unit straight away." footer={<><U.Button kind="quiet" onClick={() => setDrawer(false)}>Cancel</U.Button><U.Button kind="primary" onClick={() => (setDrawer(false), U.toast.ok('Asha Verma added', { label: 'Undo', onClick: () => undefined }))}>Add person</U.Button></>}>
         <div className="stack">
           <U.DayStrip from={300} to={1140} now={852} shift={{ from: 360, to: 840, label: 'A' }} spans={[{ from: 372, to: 600, kind: 'work' }, { from: 600, to: 630, kind: 'break' }, { from: 630, to: 840, kind: 'work' }, { from: 840, to: 960, kind: 'ot' }]} punches={[{ at: 372, dir: 'in' }, { at: 600, dir: 'out' }, { at: 630, dir: 'in' }, { at: 960, dir: 'out', manual: true }]} />
           <U.DefList rows={[['Unit', 'North Mill'], ['Department', 'Spinning'], ['Shift', 'A, 06:00 to 14:00'], ['Card', '']]} />

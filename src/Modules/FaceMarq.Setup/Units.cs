@@ -88,7 +88,7 @@ internal static class Units
                 var people = await db.Employees.IgnoreQueryFilters().CountAsync(e => e.UnitId == id && e.State == EmployeeState.Active);
                 var terminals = await db.Terminals.IgnoreQueryFilters().CountAsync(x => x.UnitId == id && x.RetiredAt == null);
                 var below = await db.Units.IgnoreQueryFilters().CountAsync(u => u.ParentId == id && u.ArchivedAt == null);
-                string[] inUse = [.. new[] { people > 0 ? $"{people} active {(people == 1 ? "person" : "people")}" : "", terminals > 0 ? $"{terminals} {(terminals == 1 ? "terminal" : "terminals")}" : "", below > 0 ? $"{below} {(below == 1 ? "unit" : "units")} below" : "" }.Where(s => s != "")];
+                string[] inUse = [.. new[] { people > 0 ? $"{people} active {(people == 1 ? "person" : "people")}" : "", terminals > 0 ? $"{terminals} {(terminals == 1 ? "device" : "devices")}" : "", below > 0 ? $"{below} {(below == 1 ? "unit" : "units")} below" : "" }.Where(s => s != "")];
                 if (inUse.Length > 0) throw new Problem($"{unit.Name} still has {(inUse.Length > 1 ? $"{string.Join(", ", inUse[..^1])} and {inUse[^1]}" : inUse[0])}. Move them first.", status: 409);
                 unit.ArchivedAt ??= DateTimeOffset.UtcNow;
             }

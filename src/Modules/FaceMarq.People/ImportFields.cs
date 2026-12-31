@@ -15,7 +15,7 @@ internal static class ImportFields
     [
         new("empNo", "Employee number", Basics, "Finds the person. A new number adds somebody.", ["emp no", "empno", "employee no", "employee code", "emp code", "ticket no"], Needed: true),
         new("name", "Name", Basics, "Needed for new people.", ["emp name", "employee name", "full name"], Width: 28, Needed: true),
-        new("deviceNo", "Device number", Basics, "The number terminals know the person by. Left empty for new people, the next free one is taken.", ["id no", "idno", "device id", "machine id", "device user id"]),
+        new("deviceNo", "Device number", Basics, "The number devices know the person by. Left empty for new people, the next free one is taken.", ["id no", "idno", "device id", "machine id", "device user id"]),
         new("cardNo", "Card number", Basics, "Only if cards are used.", ["card no", "cardno", "card"]),
         new("gender", "Gender", Basics, "Male, Female or Other.", ["sex"], Lists: "Gender", Width: 11),
         new("birthDate", "Birth date", Basics, Date, ["dob", "date of birth"]),

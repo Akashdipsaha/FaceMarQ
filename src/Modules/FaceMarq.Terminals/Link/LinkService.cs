@@ -29,7 +29,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         {
             try { await work(stop); }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception e) { log.LogError(e, "The terminal link cannot use {What} port {Port}. It tries again in 10 seconds.", what, port); }
+            catch (Exception e) { log.LogError(e, "The device link cannot use {What} port {Port}. It tries again in 10 seconds.", what, port); }
             try { await Task.Delay(TimeSpan.FromSeconds(10), stop); } catch (OperationCanceledException) { return; }
         }
     }
@@ -38,7 +38,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
     {
         using var listener = new TcpListener(IPAddress.Any, options.Port);
         listener.Start(200);
-        log.LogInformation("Terminals can connect on TCP port {Port}", options.Port);
+        log.LogInformation("Devices can connect on TCP port {Port}", options.Port);
         while (true)
         {
             TcpClient client;
@@ -52,7 +52,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
                 try { await Serve(client, address, stop); }
                 catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or OperationCanceledException) { }
                 catch (WireException e) { log.LogInformation("{Address} was hung up on: {Why}", address, e.Message); }
-                catch (Exception e) { log.LogError(e, "The connection from {Address} failed. The terminal will try again.", address); }
+                catch (Exception e) { log.LogError(e, "The connection from {Address} failed. The device will try again.", address); }
                 finally { Leave(address); client.Dispose(); }
             }, CancellationToken.None);
         }
@@ -71,7 +71,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         var reader = new MessageReader(options.Key) { Limit = StrangerLimit };
         var session = new LinkSession(desk, address, settings.Int("faces.keepPhotos") > 0);
         var chunk = ArrayPool<byte>.Shared.Rent(32 * 1024);
-        var why = "The connection was lost before the terminal answered.";
+        var why = "The connection was lost before the device answered.";
         DateTime? begun = null;
         try
         {
@@ -85,7 +85,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
                 {
                     timer.CancelAfter(wait);
                     try { got = await stream.ReadAsync(chunk, timer.Token); }
-                    catch (OperationCanceledException) when (!stop.IsCancellationRequested) { why = "The terminal did not answer in time."; return; }
+                    catch (OperationCanceledException) when (!stop.IsCancellationRequested) { why = "The device did not answer in time."; return; }
                 }
                 if (got == 0) return;
                 foreach (var message in reader.Feed(chunk.AsSpan(0, got)))

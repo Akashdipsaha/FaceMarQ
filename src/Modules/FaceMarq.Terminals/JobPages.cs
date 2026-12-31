@@ -40,11 +40,11 @@ internal static class JobPages
                 case JobKind.SetClock or JobKind.ReadInfo:
                     break;
                 case JobKind.RemoveManagers:
-                    if (!me.Can(Permissions.TerminalsManage)) throw new Problem("Only someone who may change terminals can remove their managers.", status: 403);
+                    if (!me.Can(Permissions.TerminalsManage)) throw new Problem("Only someone who may change devices can remove their managers.", status: 403);
                     break;
                 case JobKind.FetchFace:
                     var people = await TerminalPages.ToFetch(db, t, input.All).Select(p => p.EmployeeId).ToListAsync();
-                    if (people.Count == 0) throw new Problem("There are no faces to fetch from this terminal.");
+                    if (people.Count == 0) throw new Problem("There are no faces to fetch from this device.");
                     return new Changed(await queue.ForPeople(id, JobKind.FetchFace, people, me.UserId));
                 case JobKind.ReadPunches:
                     if (input.From is not { } from || input.To is not { } to) throw new Problem("Choose a period.", "from");

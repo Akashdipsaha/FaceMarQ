@@ -15,7 +15,7 @@ public sealed class LinkSettings
         var development = config["ASPNETCORE_ENVIRONMENT"] == Environments.Development || config["DOTNET_ENVIRONMENT"] == Environments.Development;
         return new LinkSettings
         {
-            Enabled = config.GetValue<bool?>("Link:Enabled") ?? !development, Port = config.GetValue("Link:Port", 8000), UdpPort = config.GetValue("Link:UdpPort", 8001),
+            Enabled = config.GetValue<bool?>("Link:Enabled") ?? !development, Port = config.GetValue("Link:Port", 8016), UdpPort = config.GetValue("Link:UdpPort", 8016),
             Key = Cipher.Key(config["Link:Password"]), Address = config["Link:Address"],
         };
     }

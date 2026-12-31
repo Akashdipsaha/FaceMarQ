@@ -11,7 +11,7 @@ internal static class PeoplePages
     {
         api.MapGet("/{id:int}/people", async (int id, string? q, PlaceOnTerminal? place, int? page, Db db, Facts facts, Clock clock) =>
         {
-            var t = await db.Terminals.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id) ?? throw Problem.NotFound("terminal");
+            var t = await db.Terminals.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id) ?? throw Problem.NotFound("device");
             var all = await Places(db, facts, clock, t);
             var counts = all.Values.GroupBy(p => p.Place).ToDictionary(g => g.Key.ToString(), g => g.Count());
             var ids = all.Where(p => place == null || p.Value.Place == place).Select(p => p.Key).ToArray();
@@ -31,7 +31,7 @@ internal static class PeoplePages
         {
             await views.OwnDevice(id);
             var allowed = await Reach.Allowed(db.Employees.AsNoTracking(), clock.Today).Where(e => input.Employees.Contains(e.Id)).Select(e => e.Id).ToListAsync();
-            if (allowed.Count == 0) throw new Problem("Somebody who has left or is blocked cannot be kept on a terminal.");
+            if (allowed.Count == 0) throw new Problem("Somebody who has left or is blocked cannot be kept on a device.");
             await PutOn(db, facts, clock, id, allowed);
             bell.Ring();
             return new Changed(allowed.Count);
@@ -41,7 +41,7 @@ internal static class PeoplePages
         {
             await views.OwnDevice(id);
             var people = await Reach.Allowed(db.Employees.AsNoTracking(), clock.Today).Where(e => input.Employees.Contains(e.Id)).Select(e => e.Id).ToListAsync();
-            if (people.Count != 1 || input.Employees.Length != 1) throw new Problem("Choose one person who works here and has a number for terminals.");
+            if (people.Count != 1 || input.Employees.Length != 1) throw new Problem("Choose one person who works here and has a number for devices.");
             // the terminal waits in front of this person, so an earlier one that nobody came for must not be in the way
             return new Changed(await queue.ForPeople(id, JobKind.Enrol, people, me.UserId));
         }).Needs(Permissions.TerminalsSend);
@@ -189,23 +189,23 @@ internal static class PeoplePages
     private static async Task<List<Terminal>> Chosen(Db db, int[] ids)
     {
         var list = await db.Terminals.AsNoTracking().Where(t => ids.Contains(t.Id)).ToListAsync();
-        if (list.Count != ids.Distinct().Count()) throw Problem.NotFound("terminal");
+        if (list.Count != ids.Distinct().Count()) throw Problem.NotFound("device");
         return list;
     }
 
     private static async Task<SendResult> Send(Db db, Me me, Facts facts, Clock clock, JobQueue queue, SendInput input)
     {
         var terminals = await Chosen(db, input.Terminals ?? []);
-        if (terminals.Count == 0) throw new Problem("Choose at least one terminal.", "terminals");
+        if (terminals.Count == 0) throw new Problem("Choose at least one device.", "terminals");
         if (terminals.FirstOrDefault(t => t.RetiredAt is not null || t.Family == TerminalFamily.Kiosk) is { } wrong) throw new Problem($"Nothing can be sent to {wrong.Name}.", "terminals");
-        if ((long)(input.Employees?.Length ?? 0) * terminals.Count > MostJobs) throw new Problem("This is too much at once. Choose fewer people or terminals.", "employees");
+        if ((long)(input.Employees?.Length ?? 0) * terminals.Count > MostJobs) throw new Problem("This is too much at once. Choose fewer people or devices.", "employees");
         // taking somebody off also works after they have left or were blocked
         var ids = input.Employees ?? [];
         var people = await (input.What == SendWhat.Remove ? db.Employees : Reach.Allowed(db.Employees, clock.Today)).AsNoTracking().Where(e => ids.Contains(e.Id)).Select(e => new { e.Id, e.DeviceNo }).ToListAsync();
         var chosen = await db.Employees.CountAsync(e => ids.Contains(e.Id));
         if (chosen != ids.Distinct().Count()) throw Problem.NotFound("person");
         var able = people.Where(p => p.DeviceNo is not null).Select(p => p.Id).ToArray();
-        if (able.Length == 0) throw new Problem(ids.Length == 0 ? "Choose at least one person." : "None of these people can be sent: they have no number for terminals, have left or are blocked.", "employees");
+        if (able.Length == 0) throw new Problem(ids.Length == 0 ? "Choose at least one person." : "None of these people can be sent: they have no number for devices, have left or are blocked.", "employees");
 
         var reach = await Reach.Load(db, clock.Today, []);
         var (jobs, faceless) = (0, new HashSet<int>());

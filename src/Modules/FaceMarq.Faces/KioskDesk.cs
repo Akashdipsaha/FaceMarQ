@@ -45,7 +45,7 @@ internal sealed class KioskDesk(Db db, KioskDoor door, FaceIndex index, Attempts
             var belongs = door.Units.Contains(e.UnitId);
             var (verdict, alike) = Matching.Judge(v, claimed, _faces ??= await index.Load(db, door.Faces()), (float)settings.Decimal("faces.match"));
             if (live && (!belongs || verdict != Verdict.Same)) return Say(KioskAnswer.NotSame);
-            if (!belongs) doubts.Add("The person belongs to a unit that does not punch at this terminal.");
+            if (!belongs) doubts.Add("The person belongs to a unit that does not punch at this device.");
             else if (verdict != Verdict.Same) doubts.Add(verdict == Verdict.NotAlikeEnough ? "The face did not match again on the server." : "Somebody else looks nearly the same.");
             (who, how, score) = (e, VerifiedBy.Face, alike);
         }
@@ -58,7 +58,7 @@ internal sealed class KioskDesk(Db db, KioskDoor door, FaceIndex index, Attempts
             {
                 // nobody can ask the person again, so it goes to the list of punches that need a decision
                 if (!live && long.TryParse(number, out var typed))
-                    await intake.Add(new NewPunch(clock.ToLocal(when.At), PunchSource.Kiosk) { DeviceNo = typed, TerminalId = door.Terminal.Id, SourceRef = reference, Photo = Picture(p.Photo), Note = "This number was typed while there was no network. It belongs to nobody at this terminal.", NeedsApproval = true });
+                    await intake.Add(new NewPunch(clock.ToLocal(when.At), PunchSource.Kiosk) { DeviceNo = typed, TerminalId = door.Terminal.Id, SourceRef = reference, Photo = Picture(p.Photo), Note = "This number was typed while there was no network. It belongs to nobody at this device.", NeedsApproval = true });
                 return Say(KioskAnswer.UnknownNumber);
             }
             how = VerifiedBy.Unknown;

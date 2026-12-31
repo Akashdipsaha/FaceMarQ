@@ -31,7 +31,7 @@ export function dayWords(d: MyDay): { text: string; tone: Tone; symbol: string }
   return { text: d.leave ? (d.symbol.includes('-') ? `Worked, and half a day of ${d.leave.toLowerCase()}` : d.leave) : 'On leave', tone: 'leave', symbol }
 }
 
-export const SOURCES: Record<PunchSource, string> = { Terminal: 'Terminal', Kiosk: 'Kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'From a file' }
+export const SOURCES: Record<PunchSource, string> = { Terminal: 'Device', Kiosk: 'Kiosk', Phone: 'Phone', Manual: 'Added by hand', Import: 'From a file' }
 
 /** What somebody wants to know first: am I in, and since when. */
 export function headline(d: MyDay): string {

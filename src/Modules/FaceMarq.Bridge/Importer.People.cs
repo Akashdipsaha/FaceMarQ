@@ -108,7 +108,7 @@ internal sealed partial class Importer
                 e.Name = Cut(p.Name, 200);
                 if (e.DeviceNo != p.DeviceNo)
                 {
-                    if (p.DeviceNo is { } d && devices.TryGetValue(d, out var other) && other != e) _report.Note("samedevice", "Terminal numbers used twice", "The second person was brought over without a number for terminals. Without one, their punches cannot be recognised.", true, who, $"{d}, already used by {other.EmpNo}");
+                    if (p.DeviceNo is { } d && devices.TryGetValue(d, out var other) && other != e) _report.Note("samedevice", "Device numbers used twice", "The second person was brought over without a number for devices. Without one, their punches cannot be recognised.", true, who, $"{d}, already used by {other.EmpNo}");
                     else { e.DeviceNo = p.DeviceNo; if (p.DeviceNo is { } mine) devices[mine] = e; }
                 }
                 if (p.CardNo is not null && cards.TryGetValue(p.CardNo, out var holder) && holder != e) _report.Note("samecard", "Card numbers used twice", "The second person was brought over without the card.", true, who, $"Already used by {holder.EmpNo}");
@@ -211,8 +211,8 @@ internal sealed partial class Importer
                 if (_links.Of("terminal", row.TerminalId) is not { } t || _links.Of("person", row.PersonId) is not { } p || !terminals.TryGetValue(t, out var terminal) || !people.TryGetValue(p, out var person)) continue;
                 if (person.State == EmployeeState.Left)
                 {
-                    _report.Count("People on terminals", read: 1, left: 1);
-                    if (terminal.RetiredAt is null) _report.Note("ghosts", "Left, but still stored on a terminal", "They could still punch there. Remove them at the terminal, or let FaceMarQ do it after the switch-over.", true, $"{person.EmpNo} · {person.Name}", terminal.Name, $"/people/{p}");
+                    _report.Count("People on devices", read: 1, left: 1);
+                    if (terminal.RetiredAt is null) _report.Note("ghosts", "Left, but still stored on a device", "They could still punch there. Remove them at the device, or let FaceMarQ do it after the switch-over.", true, $"{person.EmpNo} · {person.Name}", terminal.Name, $"/people/{p}");
                     continue;
                 }
                 if (person.UnitId != terminal.UnitId) visitors[(person.UnitId, t)] = visitors.GetValueOrDefault((person.UnitId, t)) + 1;
@@ -220,11 +220,11 @@ internal sealed partial class Importer
                 var face = row.Status is 1 or 2;
                 if (here.TryGetValue((t, p), out var known))
                 {
-                    _report.Count("People on terminals", read: 1, same: known.HasFace == face ? 1 : 0, changed: known.HasFace == face ? 0 : 1);
+                    _report.Count("People on devices", read: 1, same: known.HasFace == face ? 1 : 0, changed: known.HasFace == face ? 0 : 1);
                     if (known.HasFace != face) (known.HasFace, known.UpdatedAt) = (face, clock.Utc);
                     continue;
                 }
-                _report.Count("People on terminals", read: 1, added: 1);
+                _report.Count("People on devices", read: 1, added: 1);
                 db.TerminalPeople.Add(new TerminalPerson { TerminalId = t, EmployeeId = p, State = OnTerminal.Present, HasFace = face, UpdatedAt = clock.Utc });
                 if (person.UnitId != terminal.UnitId) guests.Add((t, p, person.UnitId));
             }
@@ -280,7 +280,7 @@ internal sealed partial class Importer
                         db.DeviceTemplates.RemoveRange(before);
                         db.DeviceTemplates.Add(new DeviceTemplate { EmployeeId = e.Id, Family = family, Data = data, CreatedAt = Moment(info.CreatedOn) });
                     }
-                    if (!any) _report.Note("noface", "Faces that cannot be used", "The old system has a record for them, but no face in it that a terminal accepts. Take their face again.", true, $"{e.EmpNo} · {e.Name}", null, $"/people/{e.Id}");
+                    if (!any) _report.Note("noface", "Faces that cannot be used", "The old system has a record for them, but no face in it that a device accepts. Take their face again.", true, $"{e.EmpNo} · {e.Name}", null, $"/people/{e.Id}");
                     // only a photo that came from the old system itself is replaced
                     var again = e.PhotoId is { } now && _links.IsSame("photo", info.PersonId, Mapping.Print(now));
                     if (Mapping.Picture(row.Picture) is { } picture && (e.PhotoId is null || again))

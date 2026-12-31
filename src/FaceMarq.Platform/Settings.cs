@@ -37,9 +37,9 @@ public static class SettingList
         new("faces.live", "Face recognition", "Check for photos and screens", "Refuses a picture held in front of the camera.", SettingType.YesNo, true),
         new("faces.keepPhotos", "Face recognition", "Keep punch photos for", "Then they are deleted. The punch stays.", SettingType.Number, 90, "days"),
 
-        new("terminals.quiet", "Terminals", "Offline after", "Without contact for this long.", SettingType.Number, 15, "minutes"),
-        new("terminals.alertFrom", "Terminals", "Alert between, from", "Hour of the day.", SettingType.Number, 5, "o'clock"),
-        new("terminals.alertTo", "Terminals", "Alert between, to", "Hour of the day.", SettingType.Number, 23, "o'clock"),
+        new("terminals.quiet", "Device Manager", "Offline after", "Without contact for this long.", SettingType.Number, 15, "minutes"),
+        new("terminals.alertFrom", "Device Manager", "Alert between, from", "Hour of the day.", SettingType.Number, 5, "o'clock"),
+        new("terminals.alertTo", "Device Manager", "Alert between, to", "Hour of the day.", SettingType.Number, 23, "o'clock"),
 
         new("security.minutes", "Security", "Sign out after no activity for", "", SettingType.Number, 480, "minutes"),
         new("security.passwordLength", "Security", "Shortest password", "", SettingType.Number, 10, "characters"),
@@ -49,7 +49,7 @@ public static class SettingList
         new("mail.user", "E-mail", "User name", "", SettingType.Text, ""),
         new("mail.password", "E-mail", "Password", "Stored encrypted.", SettingType.Secret, ""),
         new("mail.from", "E-mail", "Sender address", "", SettingType.Text, ""),
-        new("mail.alerts", "E-mail", "Send alerts to", "One address per line.", SettingType.Emails, ""),
+        new("mail.alerts", "E-mail", "Send alerts to", "Silent devices, wrong clocks and the like. One address per line.", SettingType.Emails, ""),
     ];
 }
 

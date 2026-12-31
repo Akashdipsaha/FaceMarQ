@@ -94,7 +94,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
 
     private Task Double(Known k, string here, string there) => With(async (_, services) =>
     {
-        await services.GetRequiredService<Alerts>().Raise($"terminal-double:{k.Who.Id}", Severity.Serious, $"A second device says it is {k.Name}", $"{there} was refused, because the terminal is at {here}. If the terminal just got a new address, it is accepted after five minutes. If not, find out what is at {there}.", $"/terminals/{k.Who.Id}", k.UnitId);
+        await services.GetRequiredService<Alerts>().Raise($"terminal-double:{k.Who.Id}", Severity.Serious, $"A second device says it is {k.Name}", $"{there} was refused, because the device is at {here}. If the device just got a new address, it is accepted after five minutes. If not, find out what is at {there}.", $"/devices/{k.Who.Id}", k.UnitId);
         return 0;
     });
 
@@ -106,7 +106,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         await db.Database.ExecuteSqlAsync($"insert into unknown_terminals (serial, family, address, first_seen, last_seen) values ({serial}, {kind}, {address}, {now}, {now}) on conflict (serial) do update set last_seen = excluded.last_seen, address = excluded.address");
         if (family is { } sure) await db.UnknownTerminals.Where(u => u.Serial == serial && u.Family != sure).ExecuteUpdateAsync(s => s.SetProperty(u => u.Family, sure));
         if (!isNew) return;
-        await services.GetRequiredService<Alerts>().Raise($"terminal-unknown:{serial}", Severity.Info, "A new terminal is calling in", "It gets no data until it is installed. Its serial number is on the terminals page.", "/terminals");
+        await services.GetRequiredService<Alerts>().Raise($"terminal-unknown:{serial}", Severity.Info, "A new device is calling in", "It gets no data until it is installed. Its serial number is on the devices page.", "/devices");
         live.Send(new LiveEvent("terminal", null, new { }));
     }
 
@@ -206,16 +206,16 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
             PunchIssue Issue(IssueKind kind, string note) => new() { At = at ?? new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second), TerminalId = who.Id, DeviceNo = number, Name = name, Kind = kind, Note = note.Length > 500 ? note[..500] : note, ReceivedAt = clock.Utc };
             if (at is not { } when)
             {
-                issues.Add(Issue(IssueKind.WrongClock, $"The terminal sent a time that cannot be read: '{CleanName(readable)}'."));
+                issues.Add(Issue(IssueKind.WrongClock, $"The device sent a time that cannot be read: '{CleanName(readable)}'."));
                 tally += new Tally(0, 0, 0, 1);
                 continue;
             }
-            if (!p.Recognised || string.IsNullOrWhiteSpace(p.Number) || p.Number.Trim() is "0" or "-1") { issues.Add(Issue(IssueKind.NotRecognised, "The terminal did not recognise the person.")); continue; }
+            if (!p.Recognised || string.IsNullOrWhiteSpace(p.Number) || p.Number.Trim() is "0" or "-1") { issues.Add(Issue(IssueKind.NotRecognised, "The device did not recognise the person.")); continue; }
             if (known.ClockIsWrong)
             {
                 wrongClock = true;
                 var behind = known.ClockOffset < 0;
-                issues.Add(Issue(IssueKind.WrongClock, $"The clock of the terminal was {Words.Span(Math.Abs(known.ClockOffset!.Value))} {(behind ? "behind" : "ahead")}. The real time was probably {when.AddSeconds(-known.ClockOffset.Value):d MMM HH:mm}."));
+                issues.Add(Issue(IssueKind.WrongClock, $"The clock of the device was {Words.Span(Math.Abs(known.ClockOffset!.Value))} {(behind ? "behind" : "ahead")}. The real time was probably {when.AddSeconds(-known.ClockOffset.Value):d MMM HH:mm}."));
                 continue;
             }
             if (when > now.AddMinutes(10)) wrongClock = true;
@@ -224,7 +224,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
             {
                 DeviceNo = number, Name = name, TerminalId = who.Id, Verified = VerifiedBy.Face, Photo = Picture(p.Photo),
                 Score = float.TryParse(p.Score, NumberStyles.Float, CultureInfo.InvariantCulture, out var score) && float.IsFinite(score) ? score : null,
-                Note = t.Mode switch { TerminalMode.In => "Punched at an entry terminal.", TerminalMode.Out => "Punched at an exit terminal.", _ => null },
+                Note = t.Mode switch { TerminalMode.In => "Punched at an entry device.", TerminalMode.Out => "Punched at an exit device.", _ => null },
             };
             if (number is not null) good.Add(punch);
             else named.Add((punch, CleanName(p.Number)));
@@ -240,7 +240,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         {
             // a few terminals were set up with employee numbers that hold letters
             var employee = await db.Employees.Where(e => e.EmpNo == empNo).Select(e => (int?)e.Id).FirstOrDefaultAsync();
-            Count([await intake.Add(p with { EmployeeId = employee, Note = employee is null ? $"The terminal sent '{empNo}' instead of a number." : p.Note })]);
+            Count([await intake.Add(p with { EmployeeId = employee, Note = employee is null ? $"The device sent '{empNo}' instead of a number." : p.Note })]);
         }
         foreach (var i in issues)
         {
@@ -254,7 +254,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         if (latest is { } l && !(t.LastPunchAt >= l)) await db.Terminals.Where(x => x.Id == who.Id && (x.LastPunchAt == null || x.LastPunchAt < l)).ExecuteUpdateAsync(s => s.SetProperty(x => x.LastPunchAt, l));
         if (wrongClock)
         {
-            await services.GetRequiredService<Alerts>().Raise($"terminal-clock:{who.Id}", Severity.Serious, $"The clock of {t.Name} is wrong", "Its punches are kept aside until someone checks them. Set the clock on the terminal's page.", $"/terminals/{who.Id}", t.UnitId);
+            await services.GetRequiredService<Alerts>().Raise($"terminal-clock:{who.Id}", Severity.Serious, $"The clock of {t.Name} is wrong", "Its punches are kept aside until someone checks them. Set the clock on the device's page.", $"/devices/{who.Id}", t.UnitId);
             var lately = clock.Utc.AddMinutes(-30);
             if (!(known.ReadAt > lately) && !await db.TerminalJobs.AnyAsync(j => j.TerminalId == who.Id && j.Kind == JobKind.ReadInfo && j.CreatedAt > lately)) await services.GetRequiredService<JobQueue>().For(who.Id, JobKind.ReadInfo, null);
         }
@@ -299,7 +299,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         if (employee is null)
         {
             var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == who.Id);
-            await services.GetRequiredService<Alerts>().Raise($"terminal-enrol:{who.Id}:{number}", Severity.Warning, $"Someone unknown was enrolled at {t.Name}", $"Terminal number {number}{(name is null ? "" : $", {name}")}. Nobody here has this number, so their punches wait for a decision. Add the person, or correct the number.", $"/terminals/{who.Id}", t.UnitId);
+            await services.GetRequiredService<Alerts>().Raise($"terminal-enrol:{who.Id}:{number}", Severity.Warning, $"Someone unknown was enrolled at {t.Name}", $"Device number {number}{(name is null ? "" : $", {name}")}. Nobody here has this number, so their punches wait for a decision. Add the person, or correct the number.", $"/devices/{who.Id}", t.UnitId);
             return 0;
         }
         await SaveFace(db, who, employee, person);
@@ -390,7 +390,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
                     days.Add(new GetPunches(from, from.Date == job.EndAt.Value.Date ? job.EndAt.Value : from.Date.AddDays(1).AddSeconds(-1)));
                 return (days, null);
         }
-        if (job.DeviceNo is not { } number) return (null, "This person has no number for terminals.");
+        if (job.DeviceNo is not { } number) return (null, "This person has no number for devices.");
         if (job.Kind == JobKind.RemovePerson) return ([new DeletePerson(number), new DeleteName(number) { Optional = true }], null);
         if (job.Kind == JobKind.FetchFace) return ([new GetPerson(number)], null);
         var e = await db.Employees.AsNoTracking().FirstAsync(x => x.Id == job.EmployeeId);
@@ -444,12 +444,12 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         if (step is GetPunches && reason.Length == 0) { run.Refused++; return (null, false); }
         return reason switch
         {
-            "unknown id" => ("The terminal does not know this person.", false),
-            "employee overflow" => ("The terminal is full.", false),
-            "bad parameter" => ("The terminal did not accept the data.", false),
+            "unknown id" => ("The device does not know this person.", false),
+            "employee overflow" => ("The device is full.", false),
+            "bad parameter" => ("The device did not accept the data.", false),
             "unknown command" => ("This model cannot do that.", false),
-            "device busy" => ("The terminal was busy.", true),
-            _ => (reason.Length == 0 ? "The terminal refused without giving a reason." : $"The terminal refused: {CleanName(reason)}.", true),
+            "device busy" => ("The device was busy.", true),
+            _ => (reason.Length == 0 ? "The device refused without giving a reason." : $"The device refused: {CleanName(reason)}.", true),
         };
     }
 
@@ -465,10 +465,10 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
                 await On(db, who.Id, job.EmployeeId!.Value, p => (p.State, p.HasFace, p.UpdatedAt) = (OnTerminal.Present, true, clock.Utc));
                 break;
             case EnrolPerson when reply["status"] is "cancel":
-                return ("Cancelled at the terminal.", false);
+                return ("Cancelled at the device.", false);
             case GetPerson:
                 var employee = await db.Employees.AsNoTracking().FirstAsync(e => e.Id == job.EmployeeId);
-                if (!await SaveFace(db, who, employee, reply)) return ("The terminal has this person without a face.", false);
+                if (!await SaveFace(db, who, employee, reply)) return ("The device has this person without a face.", false);
                 break;
             case GetPunches:
                 run.Punches += await StoreAll(who, [.. reply.Records().Select(RawPunch.From)]);
@@ -508,7 +508,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         var alerts = services.GetRequiredService<Alerts>();
         var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == who.Id);
         if (!facts.Of(who.Id).ClockIsWrong) await alerts.Resolve($"terminal-clock:{who.Id}");
-        else await alerts.Raise($"terminal-clock:{who.Id}", Severity.Serious, $"The clock of {t.Name} is wrong", $"It is {Words.Span(Math.Abs(offset ?? 0))} {(offset < 0 ? "behind" : "ahead")}. Its punches are kept aside until someone checks them. Set the clock on the terminal's page.", $"/terminals/{who.Id}", t.UnitId);
+        else await alerts.Raise($"terminal-clock:{who.Id}", Severity.Serious, $"The clock of {t.Name} is wrong", $"It is {Words.Span(Math.Abs(offset ?? 0))} {(offset < 0 ? "behind" : "ahead")}. Its punches are kept aside until someone checks them. Set the clock on the device's page.", $"/devices/{who.Id}", t.UnitId);
         live.Send(new LiveEvent("terminal", t.UnitId, new { id = t.Id }));
     }
 
@@ -538,10 +538,10 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     private async Task Finish(Db db, IServiceProvider services, Caller who, TerminalJob job, Run run)
     {
         if (job.Kind == JobKind.RemovePerson) await db.TerminalPeople.Where(p => p.TerminalId == who.Id && p.EmployeeId == job.EmployeeId).ExecuteDeleteAsync();
-        if (job.Kind == JobKind.ReadPunches && run.Refused == run.Total) { await End(db, services, job, JobState.Failed, "The terminal gave no punches for this period."); return; }
+        if (job.Kind == JobKind.ReadPunches && run.Refused == run.Total) { await End(db, services, job, JobState.Failed, "The device gave no punches for this period."); return; }
         var p = run.Punches;
         var clockNow = facts.Of(who.Id).ClockOffset;
-        if (job.Kind == JobKind.SetClock && clockNow is (> 120 or < -120)) { await End(db, services, job, JobState.Failed, $"The terminal did not take the new time: its clock is still {Words.Span(Math.Abs(clockNow.Value))} {(clockNow < 0 ? "behind" : "ahead")}."); return; }
+        if (job.Kind == JobKind.SetClock && clockNow is (> 120 or < -120)) { await End(db, services, job, JobState.Failed, $"The device did not take the new time: its clock is still {Words.Span(Math.Abs(clockNow.Value))} {(clockNow < 0 ? "behind" : "ahead")}."); return; }
         await End(db, services, job, JobState.Done, job.Kind switch
         {
             JobKind.ReadPunches => p.All == 0 ? "No punches in this period." : string.Join(", ", new[] { $"{Words.Count(p.All, "punch", "punches")} read", $"{p.New} new", p.Waiting > 0 ? $"{p.Waiting} waiting for a decision" : null, p.Unreadable > 0 ? $"{p.Unreadable} not readable" : null }.Where(x => x is not null)) + ".",
@@ -589,7 +589,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
             foreach (var job in await db.TerminalJobs.Where(j => j.State == JobState.Sent && j.SentAt < longAgo).Take(200).ToListAsync())
             {
                 _runs.TryRemove(job.Id, out _);
-                await Trouble(db, services, job, "The terminal did not finish this.", true);
+                await Trouble(db, services, job, "The device did not finish this.", true);
             }
             return 0;
         });

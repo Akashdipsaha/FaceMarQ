@@ -113,18 +113,18 @@ internal sealed partial class Importer
         await Together(async () =>
         {
             Dictionary<string, Terminal> here = [];
-            await Sync("terminal", "Terminals", rows, t => t.Id, t => t.Name, db.Terminals, t => t.Id, (o, t) => Like(o.Serial, t.Serial), o => new Terminal { Serial = o.Serial, Name = o.Name, CreatedAt = Moment(o.CreatedOn) }, (t, o) =>
+            await Sync("terminal", "Devices", rows, t => t.Id, t => t.Name, db.Terminals, t => t.Id, (o, t) => Like(o.Serial, t.Serial), o => new Terminal { Serial = o.Serial, Name = o.Name, CreatedAt = Moment(o.CreatedOn) }, (t, o) =>
             {
                 var (family, model) = Mapping.Terminal(o.Type)!.Value;
                 (t.Serial, t.Name, t.Family, t.Model, t.Mode) = (o.Serial, o.Name, family, CutOrNull(model, 60), Mapping.TerminalMode(o.Mode));
                 t.UnitId = _links.Of("unit", o.UnitId) ?? fallback;
                 t.ContactId = _links.Of("contact", o.OwnerId);
-                if (_links.Of("unit", o.UnitId) is null) _report.Note("terminalunit", "Terminals without a unit", "They were put into the top unit. Open the terminal and choose the right one.", true, o.Name);
+                if (_links.Of("unit", o.UnitId) is null) _report.Note("terminalunit", "Devices without a unit", "They were put into the top unit. Open the device and choose the right one.", true, o.Name);
                 // only at the first import: somebody may have put it back into use since
                 if (t.Id == 0 && contact[o.Id] is { } last && clock.Utc - Moment(last) > TimeSpan.FromDays(SilentDays)) t.RetiredAt = clock.Utc;
             }, here);
             foreach (var t in here.Values.Where(t => t.RetiredAt is not null).OrderBy(t => t.Name))
-                _report.Note("silent", $"Terminals without contact for more than {SilentDays} days", "They were brought over as retired, so they do not cause alerts. Restore the ones that are still in use.", true, t.Name, null, $"/terminals/{t.Id}");
+                _report.Note("silent", $"Devices without contact for more than {SilentDays} days", "They were brought over as retired, so they do not cause alerts. Restore the ones that are still in use.", true, t.Name, null, $"/devices/{t.Id}");
         });
     }
 

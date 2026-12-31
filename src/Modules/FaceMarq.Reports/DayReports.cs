@@ -83,7 +83,7 @@ internal sealed class VisitsReport : Report<VisitsReport.Row>
     protected override IReadOnlyList<Col<Row>> Cols { get; } =
     [
         new("date", "Day", ReportCell.Date, x => x.D.F.Date, 104) { Pin = true }, Shared.Name<Row>(x => x.D.P), Shared.EmpNo<Row>(x => x.D.P), Shared.Unit<Row>(x => x.D.U?.Name ?? "", false), .. Shared.Sorts<Row>(x => x.D.P),
-        new("shift", "Shift", ReportCell.Text, x => x.D.S?.Code, 64), new("terminalIn", "First at", ReportCell.Text, x => x.FirstAt, 150) { On = false, Help = "Terminal of the first punch" }, new("terminalOut", "Last at", ReportCell.Text, x => x.LastAt, 150) { On = false, Help = "Terminal of the last punch" },
+        new("shift", "Shift", ReportCell.Text, x => x.D.S?.Code, 64), new("terminalIn", "First at", ReportCell.Text, x => x.FirstAt, 150) { On = false, Help = "Device of the first punch" }, new("terminalOut", "Last at", ReportCell.Text, x => x.LastAt, 150) { On = false, Help = "Device of the last punch" },
         new("visits", "Visits", ReportCell.Number, x => x.V.Pairs.Count, 66) { On = false, Help = "How often the person came in" },
         new("break", "Breaks", ReportCell.Hours, x => x.V.Break > 0 ? x.V.Break : null, 74) { Sum = true, Help = "Time between going out and coming back in" },
         new("work", "Hours", ReportCell.Hours, x => x.D.F.Work, 74) { Sum = true, Help = "Time at work, as the person's working rules count it" },

@@ -41,7 +41,7 @@ export default function Kiosks() {
     </Button>
   )
   return (
-    <Page title="Kiosks" lead="Any tablet, phone or PC with a camera can become a terminal that recognises faces." actions={button}>
+    <Page title="Kiosks" lead="Any tablet, phone or PC with a camera can become a kiosk that recognises faces." actions={button}>
       {list.error && !rows && <Retry error={list.error} again={() => void list.refetch()} />}
       {!rows && !list.error && <Skeleton h={250} r={18} />}
       {rows?.length === 0 && (

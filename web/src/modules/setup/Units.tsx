@@ -22,7 +22,7 @@ export default function Units() {
   return (
     <Page
       title="Units"
-      lead="Companies, mills and departments. People and terminals belong to a unit, and users see the units you give them."
+      lead="Companies, mills and departments. People and devices belong to a unit, and users see the units you give them."
       actions={
         <>
           {tab === 'units' && (
@@ -163,7 +163,7 @@ function Tree({ rows, onOpen, onBelow }: { rows: UnitRow[] | undefined; onOpen: 
                 </span>
               ),
             },
-            { key: 'terminals', head: 'Terminals', align: 'right', width: 110, cell: (r) => <span className="num">{count(r.terminals)}</span> },
+            { key: 'terminals', head: 'Devices', align: 'right', width: 110, cell: (r) => <span className="num">{count(r.terminals)}</span> },
             { key: 'contact', head: 'Contact', width: 190, phone: 'hide', cell: ({ row }) => (row.contact ? <span className="st-two"><span className="ink">{row.contact}</span>{row.contactPhone && <span className="num">{row.contactPhone}</span>}</span> : <span className="faint">–</span>) },
             { key: 'holidays', head: 'Holidays', width: 180, phone: 'hide', cell: ({ row }) => row.holidayGroup ?? <span className="faint">None</span> },
             { key: 'place', head: 'Phone punches', width: 150, phone: 'hide', cell: ({ row }) => (row.latitude != null ? <span className="nowrap">Within {count(row.radiusMetres)} m</span> : <span className="faint">No place set</span>) },
@@ -243,7 +243,7 @@ function Move({ row, rows, all, onClose }: { row: UnitRow; rows: UnitRow[]; all:
       }
     >
       <div className="stack">
-        <p className="muted">Everything below it moves along. People, terminals and past days stay as they are.</p>
+        <p className="muted">Everything below it moves along. People, devices and past days stay as they are.</p>
         <Combobox label="New place, below" options={options} value={parentId} clearable={all} placeholder={all ? 'At the top' : 'Choose a unit'} onChange={choose} error={now?.error ?? fieldError(save.error, 'parentId')} />
         <div className="st-effect" aria-live="polite">
           {changed && now?.data && (now.data.gains.length + now.data.loses.length === 0 ? <Hint>The same users see it as before.</Hint> : null)}
@@ -332,7 +332,7 @@ function Edit({ row, parentId, units, types, contacts, onClose }: { row: UnitRow
       open
       width={600}
       title={row ? row.name : 'Add unit'}
-      sub={row ? `${people(row.people)} and ${many(row.terminals, 'terminal')} directly here${row.shared ? `, punches also at ${many(row.shared, 'other terminal')}` : ''}` : undefined}
+      sub={row ? `${people(row.people)} and ${many(row.terminals, 'device')} directly here${row.shared ? `, punches also at ${many(row.shared, 'other device')}` : ''}` : undefined}
       onClose={onClose}
       dirty={JSON.stringify(form) !== JSON.stringify(start) && !save.isSuccess}
       onSubmit={() => {
@@ -363,7 +363,7 @@ function Edit({ row, parentId, units, types, contacts, onClose }: { row: UnitRow
         </div>
         {odd && <Hint>A {type!.name.toLowerCase()} usually stands below a {types.find((t) => t.id === type!.parentId)?.name.toLowerCase()}. You can save it this way as well.</Hint>}
         <h3>Contact and address</h3>
-        <Combobox label="Contact" hint="Gets a call when a terminal here is silent" clearable options={contacts.map((c) => ({ value: c.id, label: c.name, hint: c.phone ?? c.email ?? '' }))} value={form.contactId} onChange={(contactId) => set({ contactId })} placeholder="Nobody" emptyText="Add people under Contacts first" error={wrong('contactId')} />
+        <Combobox label="Contact" hint="Gets a call when a device here is silent" clearable options={contacts.map((c) => ({ value: c.id, label: c.name, hint: c.phone ?? c.email ?? '' }))} value={form.contactId} onChange={(contactId) => set({ contactId })} placeholder="Nobody" emptyText="Add people under Contacts first" error={wrong('contactId')} />
         <TextArea label="Address" optional rows={2} value={form.address ?? ''} onChange={(address) => set({ address })} error={wrong('address')} />
         <h3>Holidays</h3>
         <Combobox label="Holiday calendar" hint="Counts for everybody here without a calendar of their own" clearable options={(lists?.holidayGroups ?? []).map((g) => ({ value: g.id, label: g.name }))} value={form.holidayGroupId} onChange={(holidayGroupId) => set({ holidayGroupId })} placeholder="No holidays" error={wrong('holidayGroupId')} />
@@ -481,7 +481,7 @@ function TypeForm({ row, types, onClose }: { row: UnitTypeRow | null; types: Uni
 
 function Contacts({ rows, onOpen }: { rows: ContactRow[] | undefined; onOpen: (r: ContactRow) => void }) {
   return (
-    <Panel flush title="Contacts" sub="Whom to call when something is wrong at a unit or terminal">
+    <Panel flush title="Contacts" sub="Whom to call when something is wrong at a unit or device">
       <Table
         rows={rows}
         loading={!rows}
@@ -491,9 +491,9 @@ function Contacts({ rows, onOpen }: { rows: ContactRow[] | undefined; onOpen: (r
           { key: 'name', head: 'Name', phone: 'title', cell: (r) => <b>{r.name}</b>, sortBy: (r) => r.name },
           { key: 'phone', head: 'Phone', width: 180, cell: (r) => <span className="num nowrap">{r.phone ?? '–'}</span> },
           { key: 'email', head: 'E-mail', width: 280, cell: (r) => <span className="truncate">{[r.email, r.secondEmail].filter(Boolean).join(', ') || '–'}</span> },
-          { key: 'used', head: 'Used for', width: 210, cell: (r) => (r.units + r.terminals ? `${many(r.units, 'unit')}, ${many(r.terminals, 'terminal')}` : <span className="faint">Nothing yet</span>) },
+          { key: 'used', head: 'Used for', width: 210, cell: (r) => (r.units + r.terminals ? `${many(r.units, 'unit')}, ${many(r.terminals, 'device')}` : <span className="faint">Nothing yet</span>) },
         ]}
-        empty={<Empty icon="address-book" title="No contacts yet">Add the people who look after your units and terminals.</Empty>}
+        empty={<Empty icon="address-book" title="No contacts yet">Add the people who look after your units and devices.</Empty>}
       />
     </Panel>
   )

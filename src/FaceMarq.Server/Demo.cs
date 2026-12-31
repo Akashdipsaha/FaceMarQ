@@ -108,14 +108,14 @@ public static class Demo
         var roles = await db.Roles.ToDictionaryAsync(x => x.Name);
         User U(string name, string shown, string role, int? employee, params Unit[] sees) => new() { Name = name, DisplayName = shown, PasswordHash = hash, RoleId = roles[role].Id, EmployeeId = employee, CreatedAt = now, Units = [.. sees.Select(u => new UserUnit { UnitId = u.Id })] };
         var boss = people[136].E; var worker1 = people[5].E;
-        db.Users.AddRange(U("admin", "Demo Admin", "Administrator", null), U("hr", boss.Name, "HR manager", boss.Id, company), U("northhr", "North Mill HR", "Unit HR", null, units[0]), U("tech", "Terminal Technician", "Terminal technician", null, company), U("worker", worker1.Name, "Employee", worker1.Id));
+        db.Users.AddRange(U("admin", "Demo Admin", "Administrator", null), U("hr", boss.Name, "HR manager", boss.Id, company), U("northhr", "North Mill HR", "Unit HR", null, units[0]), U("tech", "Device Technician", "Device technician", null, company), U("worker", worker1.Name, "Employee", worker1.Id));
         await db.SaveChangesAsync();
         var hr = await db.Users.SingleAsync(u => u.Name == "hr");
         db.Approvers.Add(new Approver { UserId = hr.Id, UnitId = company.Id });
         var leave = await db.LeaveTypes.OrderBy(l => l.Id).FirstAsync();
         db.Requests.AddRange(
             new Request { Kind = RequestKind.Leave, EmployeeId = worker1.Id, FirstDay = today.AddDays(3), LastDay = today.AddDays(4), LeaveTypeId = leave.Id, Reason = "Family wedding", CreatedAt = now.AddHours(-5) },
-            new Request { Kind = RequestKind.MissedPunch, EmployeeId = people[20].E.Id, FirstDay = today.AddDays(-2), LastDay = today.AddDays(-2), OutAt = today.AddDays(-2).ToDateTime(new TimeOnly(18, 5)), Reason = "Terminal queue was long, I forgot to punch out", CreatedAt = now.AddHours(-20) },
+            new Request { Kind = RequestKind.MissedPunch, EmployeeId = people[20].E.Id, FirstDay = today.AddDays(-2), LastDay = today.AddDays(-2), OutAt = today.AddDays(-2).ToDateTime(new TimeOnly(18, 5)), Reason = "Device queue was long, I forgot to punch out", CreatedAt = now.AddHours(-20) },
             new Request { Kind = RequestKind.Duty, EmployeeId = people[140].E.Id, FirstDay = today.AddDays(1), LastDay = today.AddDays(1), Reason = "Visit to a supplier", CreatedAt = now.AddHours(-2) });
         await db.SaveChangesAsync();
         await scope.ServiceProvider.GetRequiredService<Settings>().Set(db, "company.name", "Bluewater Textiles");

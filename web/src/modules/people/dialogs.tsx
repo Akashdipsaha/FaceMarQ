@@ -45,9 +45,9 @@ export function MoveDialog(p: Props) {
         <TextField label="Note" optional value={note} onChange={setNote} error={fieldError(send.error, 'note')} />
         {effect && effect.moving > 0 && (
           <ul className="effects">
-            <Effect icon="device-tablet">{effect.joins.length ? `Sent to ${effect.joins.join(', ')}` : 'The new unit has no terminal, so there is nowhere to punch yet'}</Effect>
+            <Effect icon="device-tablet">{effect.joins.length ? `Sent to ${effect.joins.join(', ')}` : 'The new unit has no device, so there is nowhere to punch yet'}</Effect>
             {effect.leaves.length > 0 && <Effect icon="minus-circle">Removed from {effect.leaves.join(', ')}</Effect>}
-            {effect.withoutStoredFace > 0 && <Effect icon="user-focus">{effect.withoutStoredFace === 1 ? 'One face is' : `${effect.withoutStoredFace} faces are`} only on the old terminal. It is fetched first, and stays there until then</Effect>}
+            {effect.withoutStoredFace > 0 && <Effect icon="user-focus">{effect.withoutStoredFace === 1 ? 'One face is' : `${effect.withoutStoredFace} faces are`} only on the old device. It is fetched first, and stays there until then</Effect>}
             <Effect icon="calendar-star">{effect.calendarChanges ? 'The holiday calendar of the new unit applies' : 'The holiday calendar stays the same'}</Effect>
             <Effect icon="clock">Shift and weekly offs stay as they are</Effect>
           </ul>
@@ -162,7 +162,7 @@ export function LeaveDialog(p: Props) {
         {effect && (
           <ul className="effects">
             <Effect icon="clock-counter-clockwise">All attendance stays, and they can be taken back</Effect>
-            {effect.terminals > 0 && <Effect icon="device-tablet">{later ? 'After the last day, removed' : 'Removed'} from {effect.terminals === 1 ? 'the terminal' : `terminals in ${effect.terminals} places`}</Effect>}
+            {effect.terminals > 0 && <Effect icon="device-tablet">{later ? 'After the last day, removed' : 'Removed'} from {effect.terminals === 1 ? 'the device' : `devices in ${effect.terminals} places`}</Effect>}
             {effect.accounts > 0 && <Effect icon="user-circle-minus">{effect.accounts === 1 ? 'The user account is' : `${effect.accounts} user accounts are`} disabled{later ? ' after the last day' : ''}</Effect>}
             {effect.requests > 0 && <Effect icon="clipboard-text">{effect.requests === 1 ? 'One waiting request is' : `${effect.requests} waiting requests are`} withdrawn</Effect>}
             {effect.roster > 0 && <Effect icon="calendar-x">The roster after this day is cleared</Effect>}
@@ -183,7 +183,7 @@ export function ReturnDialog({ leftOn, ...p }: Props & { leftOn?: string | null 
         <DateField label="First day back" value={on} onChange={setOn} min={leftOn ?? undefined} max={today()} error={fieldError(send.error, 'on')} hint={leftOn ? `The last day was ${showDay(leftOn)}. If they never really left, choose the day after it.` : undefined} />
         <ul className="effects">
           <Effect icon="clock">The working rule and unit from before apply again</Effect>
-          <Effect icon="device-tablet">They are sent to the terminals of their unit again</Effect>
+          <Effect icon="device-tablet">They are sent to the devices of their unit again</Effect>
           <Effect icon="user-circle">A disabled user account stays disabled until it is switched on under Users</Effect>
         </ul>
       </div>

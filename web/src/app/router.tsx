@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { createBrowserRouter, ScrollRestoration } from 'react-router'
+import { createBrowserRouter, redirect, ScrollRestoration } from 'react-router'
 import { queries } from './api'
 import { App, prepare } from './App'
 
@@ -22,8 +22,10 @@ if ('startViewTransition' in document) {
   const start = document.startViewTransition.bind(document) as (update: () => unknown) => ViewTransition
   document.startViewTransition = ((update: () => unknown) =>
     start(async () => {
+      const before = scrollY
       await update()
       await complete()
+      document.documentElement.style.setProperty('--from', `${scrollY - before}px`)
     })) as typeof document.startViewTransition
 }
 
@@ -34,7 +36,11 @@ const screen = (
     <ScrollRestoration />
   </>
 )
-export const router = createBrowserRouter([{ path: '*', element: screen }])
+export const router = createBrowserRouter([
+  // links that were stored before devices had their present name, for example in the result of an import
+  { path: '/terminals/*', loader: ({ request }) => redirect(request.url.slice(new URL(request.url).origin.length).replace('/terminals', '/devices')) },
+  { path: '*', element: screen },
+])
 
 // every move to another page fades; filters that are kept in the address do not
 const go = router.navigate.bind(router) as (to: unknown, o?: object) => Promise<void>

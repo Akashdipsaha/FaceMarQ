@@ -42,7 +42,7 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty, 
           stale={stale}
           selected={can('terminals.send') ? picked : undefined}
           onSelect={can('terminals.send') ? setPicked : undefined}
-          empty={<Empty icon="list-checks" title={empty}>Jobs appear here when people are sent, faces are fetched or a terminal is asked for something.</Empty>}
+          empty={<Empty icon="list-checks" title={empty}>Jobs appear here when people are sent, faces are fetched or a device is asked for something.</Empty>}
           columns={[
             {
               key: 'job', head: 'Job', phone: 'title',
@@ -60,8 +60,8 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty, 
                 </span>
               ),
             },
-            { key: 'person', head: 'Person', cell: (j) => (j.person ? <Person name={j.person} sub={j.empNo} src={file(j.photoId)} size={30} /> : <span className="faint">{j.deviceNo ? 'Someone of another unit' : 'Whole terminal'}</span>) },
-            !one && { key: 'terminal', head: 'Terminal', cell: (j) => <Link className="link" to={`/terminals/${j.terminalId}`}>{j.terminal}</Link> },
+            { key: 'person', head: 'Person', cell: (j) => (j.person ? <Person name={j.person} sub={j.empNo} src={file(j.photoId)} size={30} /> : <span className="faint">{j.deviceNo ? 'Someone of another unit' : 'Whole device'}</span>) },
+            !one && { key: 'terminal', head: 'Device', cell: (j) => <Link className="link" to={`/devices/${j.terminalId}`}>{j.terminal}</Link> },
             {
               key: 'state', head: 'State',
               cell: (j) => (
@@ -74,7 +74,7 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty, 
               key: 'result', head: 'Result', width: '26%',
               cell: (j) => (
                 <span className="tm-two tm-wrap">
-                  <span>{j.result ?? (j.state === 'Waiting' ? 'Goes out when the terminal calls in' : j.state === 'Sent' ? 'The terminal is working on it' : (finished[j.kind] ?? 'Done'))}</span>
+                  <span>{j.result ?? (j.state === 'Waiting' ? 'Goes out when the device calls in' : j.state === 'Sent' ? 'The device is working on it' : (finished[j.kind] ?? 'Done'))}</span>
                   {j.nextTry && <small>Tried {plural(j.attempts, 'time')}, next after {moment(j.nextTry)}</small>}
                 </span>
               ),
@@ -102,7 +102,7 @@ export function JobTable({ data, stale, error, again, page, onPage, one, empty, 
           disabled={!toCancel.length}
           busy={cancel.isPending}
           onClick={async () => {
-            if (await confirm({ title: `Cancel ${plural(toCancel.length, 'job')}?`, body: 'What was already done on the terminal stays. People whose sending is cancelled are not sent there again by themselves.', action: `Cancel ${plural(toCancel.length, 'job')}`, danger: true })) cancel.mutate(ids(toCancel))
+            if (await confirm({ title: `Cancel ${plural(toCancel.length, 'job')}?`, body: 'What was already done on the device stays. People whose sending is cancelled are not sent there again by themselves.', action: `Cancel ${plural(toCancel.length, 'job')}`, danger: true })) cancel.mutate(ids(toCancel))
           }}
         >
           Cancel

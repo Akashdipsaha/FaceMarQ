@@ -92,7 +92,7 @@ export default function Live() {
                 </div>
               ) : !rows.length ? (
                 <Empty icon="broadcast" title={onlyRefused ? 'Nothing was refused' : 'No punch in the last 24 hours'}>
-                  {onlyRefused ? 'Every punch of the last 24 hours could be counted.' : 'Punches appear here as soon as a terminal sends them.'}
+                  {onlyRefused ? 'Every punch of the last 24 hours could be counted.' : 'Punches appear here as soon as a device sends them.'}
                 </Empty>
               ) : (
                 <Rows rows={rows} />

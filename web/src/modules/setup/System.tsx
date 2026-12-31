@@ -12,7 +12,7 @@ const size = (b: number) => {
   while (n >= 1000 && i < units.length - 1) (n /= 1024), i++
   return `${n.toLocaleString('en-IN', { maximumFractionDigits: n < 10 && i > 1 ? 1 : 0 })} ${units[i]}`
 }
-const TABLES: Record<string, string> = { punches: 'Punches', days: 'Worked-out days', audit_entries: 'Audit trail', employees: 'People', faces: 'Faces', stored_files: 'List of files', terminal_jobs: 'Transfers to terminals', terminal_people: 'People on terminals', device_templates: 'Templates of terminals', work_rules: 'Working rules', roster_days: 'Roster', sign_ins: 'Sign-ins', units: 'Units', punch_issues: 'Unclear punches', employee_units: 'Units of people', old_links: 'Links to imported data' }
+const TABLES: Record<string, string> = { punches: 'Punches', days: 'Worked-out days', audit_entries: 'Audit trail', employees: 'People', faces: 'Faces', stored_files: 'List of files', terminal_jobs: 'Transfers to devices', terminal_people: 'People on devices', device_templates: 'Templates of devices', work_rules: 'Working rules', roster_days: 'Roster', sign_ins: 'Sign-ins', units: 'Units', punch_issues: 'Unclear punches', employee_units: 'Units of people', old_links: 'Links to imported data' }
 const STATES: Record<string, { label: string; tone?: Tone }> = { Running: { label: 'Running', tone: 'holiday' }, Done: { label: 'Done', tone: 'ok' }, Failed: { label: 'Failed', tone: 'absent' } }
 
 export default function System() {

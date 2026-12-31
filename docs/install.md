@@ -3,14 +3,14 @@
 > **New to this?** The [step-by-step guide](guide.md) leads you through everything with pictures, from copying the folder to the first closed month.
 > This page is the short technical reference.
 
-FaceMarQ has two parts: the **server**, installed once for the whole company, and the **terminals** at the gates.
+FaceMarQ has two parts: the **server**, installed once for the whole company, and the **devices** at the gates.
 People need nothing but a browser.
 
 | Where | What to install |
 | --- | --- |
 | One PC or server that is always on | The FaceMarQ server (this page) |
-| Face terminals at the gates | Nothing. They keep their software and get a new server address: [switch-over guide](switch-over.md) |
-| Tablets, phones or PCs used as terminals | Nothing. Open the address `/kiosk` in the browser: [below](#a-tablet-as-a-terminal) |
+| Face devices at the gates | Nothing. They keep their software and get a new server address: [switch-over guide](switch-over.md) |
+| Tablets, phones or PCs used as kiosks | Nothing. Open the address `/kiosk` in the browser: [below](#a-tablet-as-a-kiosk) |
 | Office PCs and phones | Nothing. Open the address in the browser |
 
 ## What the server needs
@@ -22,7 +22,7 @@ address in the network.
 
 1. Copy the `FaceMarQ` folder to the computer, for example to `D:\FaceMarQ`.
 2. Double-click **1 Check this computer**. It only looks, and says what to do if something is missing.
-3. Double-click **2 Try FaceMarQ**. The browser opens `http://localhost:5080`.
+3. Double-click **2 Try FaceMarQ**. The browser opens `http://localhost:8014`.
 4. Create the administrator account. You choose the user name and the password.
 
 This works on this computer only and needs no administrator rights. **Stop trying FaceMarQ** ends it. The data stays in the `data` folder.
@@ -30,7 +30,7 @@ This works on this computer only and needs no administrator rights. **Stop tryin
 ## Install on a Windows server
 
 Copy the `FaceMarQ` folder to the server and double-click **3 Install FaceMarQ**. It uses the name and addresses of the computer, takes other ports if
-443, 8000 or 8001 are in use, and shows the addresses at the end. What was entered while trying comes along.
+443 or 8016 are in use, and shows the addresses at the end. What was entered while trying comes along.
 Give the server its fixed address first: the certificate holds it.
 
 With a name or ports of your own:
@@ -47,28 +47,28 @@ With a name or ports of your own:
    .\facemarq.ps1 install -Name attendance.example.com, 192.0.2.10
    ```
 
-4. On the server, open `http://localhost:5080` and create the administrator account.
+4. On the server, open `http://localhost:8014` and create the administrator account.
 5. On other computers, open `https://` and the name you gave. Install the file `FaceMarQ certificate.cer` from the installation folder on them
    (double-click, **Install Certificate**, **Local Machine**, **Trusted Root Certification Authorities**), or the browser warns about the address.
 
 FaceMarQ now starts with the computer. It is installed in `C:\FaceMarQ`; add `-Folder D:\FaceMarQ` for another place. Only administrators can
 change the program there, and only administrators and the services can read the data.
 
-**Another program uses a port?** The installer then takes 5443, 8100 and 8101 by itself. To choose them yourself:
+**Another program uses a port?** The installer then takes 5443 and 8116 by itself. To choose them yourself:
 
 ```powershell
-.\facemarq.ps1 install -Name attendance.example.com -Port 5443 -TerminalPort 8100 -HeartbeatPort 8101
+.\facemarq.ps1 install -Name attendance.example.com -Port 5443 -DevicePort 8116 -HeartbeatPort 8116
 ```
 
 | Port | For | Open it in |
 | --- | --- | --- |
 | 443 TCP | Browsers and tablets | The company network |
-| 8000 TCP | Face terminals: punches and jobs | The networks the terminals are in |
-| 8001 UDP | Face terminals: sign of life | The networks the terminals are in |
+| 8016 TCP | Face devices: punches and jobs | The networks the devices are in |
+| 8016 UDP | Face devices: sign of life | The networks the devices are in |
 
-The database is only reachable from the server itself. Terminals speak without strong encryption, so connect branches through a VPN
-instead of opening ports 8000 and 8001 to the internet. They prove who they are by their serial number only, so let the firewall accept
-these two ports from the addresses of the terminals and from nowhere else.
+The database is only reachable from the server itself. Devices speak without strong encryption, so connect branches through a VPN
+instead of opening port 8016 to the internet. They prove who they are by their serial number only, so let the firewall accept
+this port from the addresses of the devices and from nowhere else.
 
 **Update:** double-click **3 Install FaceMarQ** in the new folder. Data, place, names and ports stay as they are.
 **New certificate** (after 24 months, or when the address changed): `.\facemarq.ps1 install -NewCertificate`, with `-Name` if the names changed.
@@ -80,24 +80,14 @@ these two ports from the addresses of the terminals and from nowhere else.
 
 ## Install with Docker
 
-```bash
-git clone https://github.com/Akashdipsaha/FaceMarQ.git
-cd FaceMarQ/deploy/docker
-cp .env.example .env     # choose a database password and the address
-docker compose up -d --build
-docker compose logs server | grep Code
-```
+[FaceMarQ in Docker](docker.md) shows it step by step: move a ready folder to the server, start it, open the firewall, back it up. The web page is on
+port 8014 there, the devices report to port 8016.
 
-With a public certificate, set `FACEMARQ_HSTS=true` in `.env`: browsers then never open this name without https. Leave it out with a self-made certificate.
+## A tablet as a kiosk
 
-Open the address, enter the code from the log and create the administrator account. A daily database backup is written to `backups/`; the
-volume `facemarq_data` holds the photos and the key and needs its own backup.
+Any tablet, phone or PC with a front camera and a current Chrome or Edge can be a kiosk for punching.
 
-## A tablet as a terminal
-
-Any tablet, phone or PC with a front camera and a current Chrome or Edge can be a punch terminal.
-
-1. In FaceMarQ open **Terminals, Kiosks** and add one. You get a code that is valid for 15 minutes.
+1. In FaceMarQ open **Device Manager, Kiosks** and add one. You get a code that is valid for 15 minutes.
 2. On the tablet, open `https://your-address/kiosk`, allow the camera and enter the code.
 3. In the browser menu choose **Add to Home screen** and start it from there. It then fills the whole screen.
 4. On Android turn on **Screen pinning**, so nobody can leave the page.

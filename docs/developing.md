@@ -23,7 +23,7 @@ web/src/modules/*        the pages of each area
 - Request and answer types are public records in a namespace that ends in `.Api`. `npm run types` turns them into TypeScript
   (`web/src/api/<module>.ts`). Record names are unique across the product.
 - `Db` limits every query to the units the user may see. In background work it sees everything. Use `IgnoreQueryFilters()` only with
-  a reason in a comment. When a request names an id (unit, terminal, employee), load it through the filtered set, so foreign ids fail with `Problem.NotFound`.
+  a reason in a comment. When a request names an id (unit, device, employee), load it through the filtered set, so foreign ids fail with `Problem.NotFound`.
 - Mistakes a user can fix: `throw new Problem("What to do.", "fieldName")`.
 - Clock times (`DateTime`) are local. Moments (`DateTimeOffset`) are UTC. Today is `Clock.Today`, never `DateTime.Now`.
 - Punches come in through `PunchIntake` only. Days are written by `DayKeeper` only: after changing anything that matters for a day

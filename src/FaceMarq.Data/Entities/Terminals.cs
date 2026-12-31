@@ -33,7 +33,7 @@ public sealed class Terminal : IAudited
     /// <summary>Kiosk only: hash of the key the paired browser holds.</summary>
     [MaxLength(64)] public string? KeyHash { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
-    string IAudited.Title => $"terminal {Name}";
+    string IAudited.Title => $"device {Name}";
 }
 
 public enum OnTerminal { Wanted, Present, Removing, Failed }

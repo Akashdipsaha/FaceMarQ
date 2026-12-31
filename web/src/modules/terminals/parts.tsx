@@ -112,7 +112,7 @@ export function State({ t }: { t: TerminalRow }) {
 export const LinkOff = ({ link }: { link: LinkInfo | undefined }) =>
   link && !link.enabled ? (
     <Note tone="late">
-      <b>This server does not listen for wall terminals.</b> That is so while FaceMarQ is only being tried out; installing it turns the connection on (setting <code>Link:Enabled</code>). Until then nothing is received or sent; jobs wait.
+      <b>This server does not listen for wall devices.</b> That is so while FaceMarQ is only being tried out; installing it turns the connection on (setting <code>Link:Enabled</code>). Until then nothing is received or sent; jobs wait.
     </Note>
   ) : null
 
@@ -129,7 +129,7 @@ export function PlaceFields({ value, onChange, error }: { value: Draft; onChange
     <div className="fields">
       <TextField label="Name" value={value.name} onChange={(name) => set({ name })} placeholder="Main gate" hint="People see this name in lists and alerts." error={fieldError(error, 'name')} maxLength={120} />
       <Combobox label="Unit" options={units} value={value.unitId} onChange={(unitId) => set({ unitId, alsoUnits: value.alsoUnits.filter((u) => u !== unitId) })} placeholder="Choose the unit where it hangs" hint="Everyone in this unit is sent to it by itself." error={fieldError(error, 'unitId')} />
-      <Combobox label="People of other units who punch here" optional className="full" multiple noun="units" options={units.filter((u) => u.value !== value.unitId)} value={value.alsoUnits} onChange={(alsoUnits) => set({ alsoUnits })} placeholder="None" hint="Their people are sent to this terminal as well." />
+      <Combobox label="People of other units who punch here" optional className="full" multiple noun="units" options={units.filter((u) => u.value !== value.unitId)} value={value.alsoUnits} onChange={(alsoUnits) => set({ alsoUnits })} placeholder="None" hint="Their people are sent to this device as well." />
       <SelectField label="Used for" options={modes} value={value.mode} onChange={(mode) => set({ mode })} hint="In or out follows from the order of the punches. Entrance or exit only is noted with each punch." error={fieldError(error, 'mode')} />
       <Combobox label="Contact" optional clearable options={(contacts ?? []).map((c) => ({ value: c.id, label: c.name, hint: c.phone ?? undefined }))} value={value.contactId} onChange={(contactId) => set({ contactId })} placeholder="Nobody" emptyText="No contacts yet" hint="Who to call when it is offline." error={fieldError(error, 'contactId')} />
       <TextField label="Model" optional value={value.model} onChange={(model) => set({ model })} placeholder="As printed on the back" maxLength={60} />

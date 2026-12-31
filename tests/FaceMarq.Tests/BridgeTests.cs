@@ -186,4 +186,16 @@ public class BridgeTests
     [InlineData("someone@example.com", "A100", "someone@example.com")]
     [InlineData("nothing", "A100", null)]
     public void Made_up_addresses_are_dropped(string email, string number, string? expected) => Assert.Equal(expected, Mapping.Email(email, number));
+
+    [Fact]
+    public void The_first_look_reads_the_columns_that_the_query_gives()
+    {
+        using var table = new System.Data.DataTable();
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(OldQuery.Summary.Sql, @"\) as (\w+)")) table.Columns.Add(m.Groups[1].Value, m.Groups[1].Value.EndsWith("Punch", StringComparison.Ordinal) ? typeof(DateTime) : typeof(int));
+        table.Rows.Add([.. table.Columns.Cast<System.Data.DataColumn>().Select((c, i) => c.DataType == typeof(int) ? i + 1 : (object)new DateTime(2026, 1, 1))]);
+        using var reader = table.CreateDataReader();
+        Assert.True(reader.Read());
+        var found = Bridge.Bridge.Found(new OldRow(reader), DateTimeOffset.UnixEpoch);
+        Assert.Equal((1, 2, 3, 4, 5L), (found.Units, found.People, found.Active, found.Terminals, found.Punches));
+    }
 }

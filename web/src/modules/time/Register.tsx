@@ -71,7 +71,7 @@ export default function Register() {
     <Page
       wide
       title="Daily register"
-      lead={now ? 'Everybody expected today. The list follows the terminals by itself.' : 'Who came, when, and what it counts as. Open a line to see why, or to correct it.'}
+      lead={now ? 'Everybody expected today. The list follows the devices by itself.' : 'Who came, when, and what it counts as. Open a line to see why, or to correct it.'}
       actions={
         <>
           <DayStepper value={date} onChange={(d) => a.set({ date: d === today() ? null : d })} />

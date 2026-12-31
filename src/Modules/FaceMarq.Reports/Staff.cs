@@ -26,7 +26,7 @@ internal sealed class PeopleReport : Report<PeopleReport.Row>
     protected override IReadOnlyList<Grouping<Row>> Groupings { get; } = [Shared.ByUnit<Row>(x => x.Unit), .. Shared.BySorts<Row>(x => x.P), Shared.Text<Row>("shift", "Shift", x => x.Shift)];
     protected override IReadOnlyList<Col<Row>> Cols { get; } =
     [
-        Shared.Name<Row>(x => x.P), Shared.EmpNo<Row>(x => x.P), new("number", "Terminal No", ReportCell.Text, x => x.P.DeviceNo?.ToString(), 100) { Help = "The number terminals know the person by" }, new("card", "Card", ReportCell.Text, x => x.P.CardNo, 100) { On = false },
+        Shared.Name<Row>(x => x.P), Shared.EmpNo<Row>(x => x.P), new("number", "Device No", ReportCell.Text, x => x.P.DeviceNo?.ToString(), 100) { Help = "The number devices know the person by" }, new("card", "Card", ReportCell.Text, x => x.P.CardNo, 100) { On = false },
         Shared.Unit<Row>(x => x.Unit), .. Shared.Sorts<Row>(x => x.P).Select(c => c.Key is "designation" or "category" ? c with { On = true } : c), new("shift", "Shift", ReportCell.Text, x => x.Shift, 120) { Help = "What the working rules of today say" },
         new("rest", "Weekly off", ReportCell.Text, x => x.Rest, 120) { On = false }, new("joined", "Joined", ReportCell.Date, x => x.P.JoinDate, 108), new("service", "Years", ReportCell.Days, x => x.Service is { } m ? Math.Round(m / 12m, 1) : null, 66) { Help = "Years since joining" },
         new("gender", "Gender", ReportCell.Text, x => x.Gender?.ToString(), 80) { On = false }, new("birth", "Born", ReportCell.Date, x => x.Birth, 108) { On = false }, new("phone", "Phone", ReportCell.Text, x => x.Phone, 130) { On = false }, new("email", "E-mail", ReportCell.Text, x => x.Email, 190) { On = false },
@@ -117,15 +117,15 @@ internal sealed class CoverageReport : Report<CoverageReport.Row>
 {
     internal sealed record Row(Person P, string Unit, bool HasFace, IReadOnlyList<string> Terminals, int NotThere, DateTime? LastPunch, int? Quiet, bool Phone, int Limit)
     {
-        public string Missing => string.Join(", ", new[] { HasFace ? null : "No face", Terminals.Count > 0 || Phone ? null : "On no terminal", LastPunch is null ? "Never punched" : Quiet >= Limit ? $"No punch for {Quiet} days" : null }.OfType<string>());
+        public string Missing => string.Join(", ", new[] { HasFace ? null : "No face", Terminals.Count > 0 || Phone ? null : "On no device", LastPunch is null ? "Never punched" : Quiet >= Limit ? $"No punch for {Quiet} days" : null }.OfType<string>());
     }
 
     protected override int? PersonOf(Row x) => x.P.Id;
     protected override IReadOnlyList<Grouping<Row>> Groupings { get; } = [Shared.ByUnit<Row>(x => x.Unit), .. Shared.BySorts<Row>(x => x.P), Shared.Text<Row>("missing", "What is missing", x => x.Missing == "" ? null : x.Missing)];
     protected override IReadOnlyList<Col<Row>> Cols { get; } =
     [
-        Shared.Name<Row>(x => x.P), Shared.EmpNo<Row>(x => x.P), Shared.Unit<Row>(x => x.Unit), .. Shared.Sorts<Row>(x => x.P), new("missing", "What is missing", ReportCell.Text, x => x.Missing == "" ? "Nothing" : x.Missing, 250), new("face", "Face", ReportCell.YesNo, x => x.HasFace, 66) { Help = "A face is stored here or on a terminal." },
-        new("terminals", "Terminals", ReportCell.Number, x => x.Terminals.Count, 88) { Help = "On how many terminals the person is" }, new("where", "Which ones", ReportCell.Text, x => string.Join(", ", x.Terminals), 220) { On = false }, new("wanted", "Not arrived yet", ReportCell.Number, x => x.NotThere > 0 ? x.NotThere : null, 112) { On = false, Help = "Terminals the person should be on and is not" },
+        Shared.Name<Row>(x => x.P), Shared.EmpNo<Row>(x => x.P), Shared.Unit<Row>(x => x.Unit), .. Shared.Sorts<Row>(x => x.P), new("missing", "What is missing", ReportCell.Text, x => x.Missing == "" ? "Nothing" : x.Missing, 250), new("face", "Face", ReportCell.YesNo, x => x.HasFace, 66) { Help = "A face is stored here or on a device." },
+        new("terminals", "Devices", ReportCell.Number, x => x.Terminals.Count, 88) { Help = "On how many devices the person is" }, new("where", "Which ones", ReportCell.Text, x => string.Join(", ", x.Terminals), 220) { On = false }, new("wanted", "Not arrived yet", ReportCell.Number, x => x.NotThere > 0 ? x.NotThere : null, 112) { On = false, Help = "Devices the person should be on and is not" },
         new("last", "Last punch", ReportCell.Moment, x => x.LastPunch, 158), new("quiet", "Days ago", ReportCell.Number, x => x.Quiet, 82), new("joined", "Joined", ReportCell.Date, x => x.P.JoinDate, 108) { On = false },
     ];
 
@@ -148,7 +148,7 @@ internal sealed class CoverageReport : Report<CoverageReport.Row>
         var rows = c.Show switch { "noface" => all.Where(r => !r.HasFace), "noterminal" => all.Where(r => r.Terminals.Count == 0 && !r.Phone), "nopunch" => all.Where(Silent), "everybody" => all, _ => all.Where(r => r.Missing != "") };
         return new Found<Row>([.. rows])
         {
-            Figures = [new("People", all.Count, ReportCell.Number, null, null), new("No face", all.Count(r => !r.HasFace), ReportCell.Number, "miss", null), new("On no terminal", all.Count(r => r.Terminals.Count == 0 && !r.Phone), ReportCell.Number, "miss", null),
+            Figures = [new("People", all.Count, ReportCell.Number, null, null), new("No face", all.Count(r => !r.HasFace), ReportCell.Number, "miss", null), new("On no device", all.Count(r => r.Terminals.Count == 0 && !r.Phone), ReportCell.Number, "miss", null),
                 new("Never punched", all.Count(r => r.LastPunch is null), ReportCell.Number, "absent", null), new($"No punch for {quiet} days", all.Count(Silent), ReportCell.Number, "late", null)],
         };
     }
@@ -163,8 +163,8 @@ internal sealed class TerminalReport : Report<TerminalReport.Row>
     protected override IReadOnlyList<Grouping<Row>> Groupings { get; } = [Shared.ByUnit<Row>(x => x.Unit), Shared.Text<Row>("state", "State", x => x.State)];
     protected override IReadOnlyList<Col<Row>> Cols { get; } =
     [
-        new("name", "Terminal", ReportCell.Text, x => x.T.Name, 190) { Pin = true }, new("unit", "Unit", ReportCell.Text, x => x.Unit, 150), new("model", "Model", ReportCell.Text, x => x.T.Family == TerminalFamily.Kiosk ? x.T.Model ?? "FaceMarQ terminal" : x.T.Model, 110), new("serial", "Serial No", ReportCell.Text, x => x.T.Serial, 170) { On = false },
-        new("state", "State", ReportCell.Text, x => x.State, 100), new("seen", "Last contact", ReportCell.Moment, x => x.Seen, 158), new("people", "People on it", ReportCell.Number, x => x.People, 102) { Help = "People of your units who are on this terminal" }, new("faces", "With a face", ReportCell.Number, x => x.Faces, 96),
+        new("name", "Device", ReportCell.Text, x => x.T.Name, 190) { Pin = true }, new("unit", "Unit", ReportCell.Text, x => x.Unit, 150), new("model", "Model", ReportCell.Text, x => x.T.Family == TerminalFamily.Kiosk ? x.T.Model ?? "FaceMarQ kiosk" : x.T.Model, 110), new("serial", "Serial No", ReportCell.Text, x => x.T.Serial, 170) { On = false },
+        new("state", "State", ReportCell.Text, x => x.State, 100), new("seen", "Last contact", ReportCell.Moment, x => x.Seen, 158), new("people", "People on it", ReportCell.Number, x => x.People, 102) { Help = "People of your units who are on this device" }, new("faces", "With a face", ReportCell.Number, x => x.Faces, 96),
         new("punches", "Punches", ReportCell.Number, x => x.Punches, 84) { Sum = true, Help = "Punches in the period that count" }, new("refused", "Not counted", ReportCell.Number, x => x.Refused, 100) { Sum = true, Help = "Unknown, blocked or not recognised, in the period" },
         new("waiting", "Jobs waiting", ReportCell.Number, x => x.Waiting, 104) { Sum = true }, new("failed", "Jobs failed", ReportCell.Number, x => x.Failed, 94) { Sum = true, Help = "Jobs that failed in the period" }, new("last", "Last punch", ReportCell.Moment, x => x.T.LastPunchAt, 158) { On = false },
     ];
@@ -188,7 +188,7 @@ internal sealed class TerminalReport : Report<TerminalReport.Row>
             .Where(r => c.Show != "trouble" || r.State != "Online" || r.Failed > 0).OrderBy(r => r.Unit, Order.Text).ThenBy(r => r.T.Name, Order.Text).ToList();
         return new Found<Row>(rows)
         {
-            Figures = [new("Terminals", rows.Count, ReportCell.Number, null, null), new("Online", rows.Count(r => r.State == "Online"), ReportCell.Number, "ok", null), new("Offline", rows.Count(r => r.State is "Offline" or "Never called"), ReportCell.Number, "absent", null),
+            Figures = [new("Devices", rows.Count, ReportCell.Number, null, null), new("Online", rows.Count(r => r.State == "Online"), ReportCell.Number, "ok", null), new("Offline", rows.Count(r => r.State is "Offline" or "Never called"), ReportCell.Number, "absent", null),
                 new("Punches", rows.Sum(r => r.Punches), ReportCell.Number, null, null), new("Not counted", rows.Sum(r => r.Refused), ReportCell.Number, "miss", null)],
         };
     }

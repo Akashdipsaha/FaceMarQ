@@ -8,7 +8,7 @@ import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, c
 import { Copy, type Draft, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
 import { families, moment, people, plural } from './words'
 
-const back = { to: '/terminals', label: 'Terminals' }
+const back = { to: '/devices', label: 'Devices' }
 
 export default function Install() {
   const at = useAddress()
@@ -29,27 +29,27 @@ export default function Install() {
     if (install.error?.field === 'serial' || install.error?.field === 'family') setStep(0)
   }, [install.error])
   // the page where the Faces area pairs tablets, if this server has it
-  const pairing: Screen | undefined = screens.find((s) => !s.path.includes(':') && !s.bare && s.path !== 'terminals/install' && /pair|kiosk/.test(`${s.path} ${s.words ?? ''}`) && s.path !== 'terminals')
+  const pairing: Screen | undefined = screens.find((s) => !s.path.includes(':') && !s.bare && s.path !== 'devices/install' && /pair|kiosk/.test(`${s.path} ${s.words ?? ''}`) && s.path !== 'devices')
 
   const next = async () => {
     const known = list.data?.terminals.find((t) => t.serial === serial.trim())
-    if (!/^[A-Za-z0-9_-]{4,60}$/.test(serial.trim())) return setMissing('Enter the serial number as shown on the terminal, without spaces.')
-    if (known) return setMissing(known.state === 'Retired' ? `This terminal was retired as "${known.name}". Open it under Retired and bring it back.` : `This terminal is already installed as "${known.name}".`)
+    if (!/^[A-Za-z0-9_-]{4,60}$/.test(serial.trim())) return setMissing('Enter the serial number as shown on the device, without spaces.')
+    if (known) return setMissing(known.state === 'Retired' ? `This device was retired as "${known.name}". Open it under Retired and bring it back.` : `This device is already installed as "${known.name}".`)
     const digits = serial.trim().length
-    if (digits !== 16 && !(await confirm({ title: `This number has ${digits} digits, most have 16`, body: 'With a wrong number the terminal never connects. Compare it once more with the sticker.', action: 'It is right' }))) return
+    if (digits !== 16 && !(await confirm({ title: `This number has ${digits} digits, most have 16`, body: 'With a wrong number the device never connects. Compare it once more with the sticker.', action: 'It is right' }))) return
     setMissing(undefined)
     setStep(1)
   }
 
   if (id) return <Connect id={id} />
   return (
-    <Page title="Install a terminal" lead="Takes about two minutes. Stand at the terminal or have its serial number at hand." back={back}>
-      <Steps steps={['Which terminal', 'Where it hangs', 'Connect it']} at={step} />
+    <Page title="Install a device" lead="Takes about two minutes. Stand at the device or have its serial number at hand." back={back}>
+      <Steps steps={['Which device', 'Where it hangs', 'Connect it']} at={step} />
       <LinkOff link={list.data?.link} />
       {step === 0 && (
-        <Panel title="Which terminal is it?">
+        <Panel title="Which device is it?">
           <div className="stack">
-            <div className="tm-kinds" role="radiogroup" aria-label="Kind of terminal">
+            <div className="tm-kinds" role="radiogroup" aria-label="Kind of device">
               {(['Fa', 'Vf', 'Kiosk'] as const).map((f) => (
                 <button key={f} type="button" role="radio" aria-checked={family === f} className="tm-kind" onClick={() => setFamily(f)}>
                   <Icon name={families[f].icon} size={26} />
@@ -60,7 +60,7 @@ export default function Install() {
             </div>
             {family === 'Kiosk' ? (
               <Note action={pairing && can(...(pairing.needs ?? [])) && <Button kind="primary" size="sm" to={`/${pairing.path}`}>{pairing.title}</Button>}>
-                A tablet, phone or PC needs no serial number and no ports. {pairing ? 'Open FaceMarQ on it and pair it with a code.' : 'The pages for pairing are not part of this installation.'} Once paired it appears in the list of terminals.
+                A tablet, phone or PC needs no serial number and no ports. {pairing ? 'Open FaceMarQ on it and pair it with a code.' : 'The pages for pairing are not part of this installation.'} Once paired it appears in the list of devices.
               </Note>
             ) : (
               <form onSubmit={(e) => (e.preventDefault(), void next())} className="stack" noValidate>
@@ -118,8 +118,8 @@ function Connect({ id }: { id: number }) {
   const slow = !here && Date.now() - began.current > 60_000
   const [first, ...others] = link?.addresses ?? []
   return (
-    <Page title={d ? `Connect ${d.terminal.name}` : 'Connect the terminal'} lead="Enter these settings on the device. It calls this server by itself; nothing has to be opened towards the device." back={back}>
-      <Steps steps={['Which terminal', 'Where it hangs', 'Connect it']} at={here ? 3 : 2} />
+    <Page title={d ? `Connect ${d.terminal.name}` : 'Connect the device'} lead="Enter these settings on the device. It calls this server by itself; nothing has to be opened towards the device." back={back}>
+      <Steps steps={['Which device', 'Where it hangs', 'Connect it']} at={here ? 3 : 2} />
       <LinkOff link={link} />
       {one.error && !d && <Note tone="absent">{one.error.message}</Note>}
       <div className="split">
@@ -133,7 +133,7 @@ function Connect({ id }: { id: number }) {
                 {first ? <Copy text={first.address} label="the server address" /> : <span className="muted">Not found. Ask whoever runs the server for its address in your network.</span>}
                 {others.length > 0 && (
                   <small className="muted">
-                    This server has more than one network. If the first does not work, use the one in the same network as the terminal:{' '}
+                    This server has more than one network. If the first does not work, use the one in the same network as the device:{' '}
                     {others.map((a, i) => (
                       <span key={a.address} className="num">
                         {i > 0 && ', '}
@@ -181,11 +181,11 @@ function Connect({ id }: { id: number }) {
                   )}
                 </p>
                 <div className="row wrap" style={{ justifyContent: 'center' }}>
-                  <Button to="/terminals/install">
+                  <Button to="/devices/install">
                     Install another
                   </Button>
-                  <Button kind="primary" to={`/terminals/${id}`}>
-                    Open terminal
+                  <Button kind="primary" to={`/devices/${id}`}>
+                    Open device
                   </Button>
                 </div>
               </>
@@ -193,17 +193,17 @@ function Connect({ id }: { id: number }) {
             {!here && (
               <>
                 <p>
-                  This page notices it by itself, usually within a minute after saving the settings. You can also leave; the terminal is already in the list.
+                  This page notices it by itself, usually within a minute after saving the settings. You can also leave; the device is already in the list.
                 </p>
                 {slow && (
                   <ul className="tm-help">
-                    <li>Is the serial number right? You entered <span className="num">{d?.terminal.serial}</span>. If the terminal calls in with another one, it shows up on the page Terminals as new.</li>
-                    <li>Are the terminal and this server in the same network?</li>
+                    <li>Is the serial number right? You entered <span className="num">{d?.terminal.serial}</span>. If the device calls in with another one, it shows up on the page Devices as new.</li>
+                    <li>Are the device and this server in the same network?</li>
                     <li>Does the server's firewall let port {link?.port} (TCP) and {link?.udpPort} (UDP) in?</li>
-                    <li>Restart the terminal. Some models read new settings only then.</li>
+                    <li>Restart the device. Some models read new settings only then.</li>
                   </ul>
                 )}
-                <Button to={`/terminals/${id}`}>Continue without waiting</Button>
+                <Button to={`/devices/${id}`}>Continue without waiting</Button>
               </>
             )}
           </div>

@@ -311,7 +311,7 @@ export function PunchTime({ label, value, onChange, error, autoFocus, night }: {
   )
 }
 
-export const REASONS = ['Forgot to punch', 'Terminal was out of order', 'Worked at another place', 'Face was not recognised', 'Wrong time on the terminal']
+export const REASONS = ['Forgot to punch', 'Device was out of order', 'Worked at another place', 'Face was not recognised', 'Wrong time on the device']
 export function ReasonField({ value, onChange, error, options = REASONS, label = 'Reason' }: { value: string; onChange: (v: string) => void; error?: string; options?: string[]; label?: string }) {
   return (
     <div className="field">

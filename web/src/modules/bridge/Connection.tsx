@@ -119,7 +119,7 @@ function Connected({ s, onChange }: { s: CopyState; onChange: () => void }) {
         <div className="bridge-stats">
           <Stat label="Units" value={found.units} />
           <Stat label="People" value={found.people} detail={`${count(found.active)} work there now`} />
-          <Stat label="Terminals" value={found.terminals} />
+          <Stat label="Devices" value={found.terminals} />
           <Stat label="Punches" value={found.punches} />
           <Stat label="First punch" value={showDay(found.firstPunch)} />
           <Stat label="Last punch" value={showDay(found.lastPunch)} detail={found.lastPunch ? `at ${clockTime(found.lastPunch)}` : undefined} />

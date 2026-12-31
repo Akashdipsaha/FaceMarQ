@@ -27,6 +27,7 @@ namespace FaceMarq.Platform
         public void AddServices(IServiceCollection services, IConfiguration config)
         {
             services.AddSingleton(TimeProvider.System).AddSingleton<Clock>().AddSingleton<Settings>().AddSingleton<Live>().AddSingleton<Files>().AddSingleton<Tasks>().AddSingleton<Mail>();
+            services.AddSingleton<AlertPost>().AddHostedService(s => s.GetRequiredService<AlertPost>());
             services.AddScoped<Me>().AddScoped<DayKeeper>().AddScoped<PunchIntake>().AddScoped<Board>().AddScoped<Alerts>();
             services.AddHostedService<Housekeeping>();
         }

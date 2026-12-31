@@ -11,7 +11,7 @@ fills an empty database with "Bluewater Textiles": four units, 180 people and te
 | `admin` | Everything |
 | `hr` | People, time and reports of all units |
 | `northhr` | One unit only |
-| `tech` | The terminals |
+| `tech` | The devices |
 | `worker` | Their own attendance on a phone |
 
 The password of all of them is `bluewater-demo`. Never use a demo database for real work.

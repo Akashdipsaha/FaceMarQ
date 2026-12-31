@@ -18,7 +18,7 @@ internal static partial class TerminalPages
 
         api.MapGet("/{id:int}", async (int id, Db db, Views views, Facts facts, Clock clock) =>
         {
-            var row = (await views.Rows(id)).FirstOrDefault() ?? throw Problem.NotFound("terminal");
+            var row = (await views.Rows(id)).FirstOrDefault() ?? throw Problem.NotFound("device");
             var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == id);
             var f = facts.Of(id);
             var also = await db.UnitTerminals.AsNoTracking().Where(u => u.TerminalId == id).Select(u => new UnitRef(u.UnitId, u.Unit!.Name)).ToListAsync();
@@ -37,7 +37,7 @@ internal static partial class TerminalPages
 
         api.MapGet("/{id:int}/punches", async (int id, DateOnly? date, int? page, Db db, Clock clock) =>
         {
-            if (!await db.Terminals.AnyAsync(t => t.Id == id)) throw Problem.NotFound("terminal");
+            if (!await db.Terminals.AnyAsync(t => t.Id == id)) throw Problem.NotFound("device");
             var from = (date ?? clock.Today).ToDateTime(TimeOnly.MinValue);
             var to = from.AddDays(1);
             var q = db.Punches.AsNoTracking().Where(p => p.TerminalId == id && p.At >= from && p.At < to && p.State != PunchState.Removed);
@@ -74,7 +74,7 @@ internal static partial class TerminalPages
         api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, Settings settings, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
         {
             var t = await views.OwnDevice(id);
-            if (input.Family == TerminalFamily.Kiosk) throw new Problem("Choose the kind of the new terminal.", "family");
+            if (input.Family == TerminalFamily.Kiosk) throw new Problem("Choose the kind of the new device.", "family");
             var serial = await FreeSerial(db, input.Serial);
             await using var transaction = await db.Database.BeginTransactionAsync();
             var (old, wasFamily, wasModel) = (t.Serial, t.Family, t.Model);
@@ -84,9 +84,9 @@ internal static partial class TerminalPages
             // the old device stays on record under its own number, so it is refused if it ever calls in again
             var name = $"{t.Name}, replaced on {clock.Today:d MMM yyyy}";
             db.Terminals.Add(new Terminal { Serial = old, Name = name.Length > 120 ? name[^120..] : name, Family = wasFamily, Model = wasModel, UnitId = t.UnitId, CreatedAt = clock.Utc, RetiredAt = clock.Utc });
-            db.Audit("Replaced", "Terminal", $"terminal {t.Name}", t.Id, new { Serial = new[] { old, serial } });
+            db.Audit("Replaced", "Terminal", $"device {t.Name}", t.Id, new { Serial = new[] { old, serial } });
             await db.SaveChangesAsync();
-            await Empty(db, id, clock, "The terminal was replaced.");
+            await Empty(db, id, clock, "The device was replaced.");
             await facts.Change(db, id, _ => new TerminalFacts());
             await transaction.CommitAsync();
             // somebody may have read the old ones again before this was final
@@ -105,7 +105,7 @@ internal static partial class TerminalPages
             // a lost tablet must not go on working; it is paired again if it comes back
             t.KeyHash = null;
             await db.SaveChangesAsync();
-            await Empty(db, id, clock, "The terminal was retired.");
+            await Empty(db, id, clock, "The device was retired.");
             await Quiet(alerts, id);
             desk.Forget();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
@@ -141,7 +141,7 @@ internal static partial class TerminalPages
     {
         var name = (input.Name ?? "").Trim();
         if (name.Length is 0 or > 120) throw new Problem("Enter a name, such as the gate where it hangs.", "name");
-        if (await db.Terminals.IgnoreQueryFilters().AnyAsync(x => x.Id != t.Id && x.RetiredAt == null && x.Name.ToLower() == name.ToLower())) throw new Problem("Another terminal already has this name.", "name");
+        if (await db.Terminals.IgnoreQueryFilters().AnyAsync(x => x.Id != t.Id && x.RetiredAt == null && x.Name.ToLower() == name.ToLower())) throw new Problem("Another device already has this name.", "name");
         if (input.UnitId is not { } unit || !await db.Units.AnyAsync(u => u.Id == unit && (u.ArchivedAt == null || u.Id == t.UnitId))) throw new Problem("Choose the unit where it hangs.", "unitId");
         if (input.ContactId is { } contact && !await db.Contacts.AnyAsync(c => c.Id == contact)) throw new Problem("Choose a contact from the list.", "contactId");
         if (!Enum.IsDefined(input.Mode)) throw new Problem("Choose what a punch means here.", "mode");
@@ -161,7 +161,7 @@ internal static partial class TerminalPages
         if (gone.Count + added.Count == 0) return;
         db.UnitTerminals.RemoveRange(gone);
         db.UnitTerminals.AddRange(added.Select(u => new UnitTerminal { UnitId = u, TerminalId = terminal }));
-        db.Audit("Changed", "Terminal", "units that punch at this terminal", terminal, new { Added = added, Removed = gone.Select(g => g.UnitId) });
+        db.Audit("Changed", "Terminal", "units that punch at this device", terminal, new { Added = added, Removed = gone.Select(g => g.UnitId) });
         await db.SaveChangesAsync();
     }
 
@@ -170,9 +170,9 @@ internal static partial class TerminalPages
     private static async Task<string> FreeSerial(Db db, string? given)
     {
         var serial = (given ?? "").Trim();
-        if (!SerialShape().IsMatch(serial)) throw new Problem("Enter the serial number as shown on the terminal, without spaces.", "serial");
+        if (!SerialShape().IsMatch(serial)) throw new Problem("Enter the serial number as shown on the device, without spaces.", "serial");
         if (await db.Terminals.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Serial == serial) is not { } known) return serial;
-        throw new Problem(known.RetiredAt is null ? "A terminal with this serial number is already installed." : $"This terminal was retired as '{known.Name}'. Open it under Retired and bring it back.", "serial", 409);
+        throw new Problem(known.RetiredAt is null ? "A device with this serial number is already installed." : $"This device was retired as '{known.Name}'. Open it under Retired and bring it back.", "serial", 409);
     }
 
     private static async Task Empty(Db db, int id, Clock clock, string why)

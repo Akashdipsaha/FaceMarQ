@@ -21,7 +21,7 @@ internal static class PayFields
     {
         List<PayField> list =
         [
-            new("empNo", "Emp No", Who, ReportCell.Text, l => l.Who.P.EmpNo), new("name", "Name", Who, ReportCell.Text, l => l.Who.P.Name), new("number", "Terminal No", Who, ReportCell.Text, l => l.Who.P.DeviceNo?.ToString(CultureInfo.InvariantCulture)), new("card", "Card", Who, ReportCell.Text, l => l.Who.P.CardNo),
+            new("empNo", "Emp No", Who, ReportCell.Text, l => l.Who.P.EmpNo), new("name", "Name", Who, ReportCell.Text, l => l.Who.P.Name), new("number", "Device No", Who, ReportCell.Text, l => l.Who.P.DeviceNo?.ToString(CultureInfo.InvariantCulture)), new("card", "Card", Who, ReportCell.Text, l => l.Who.P.CardNo),
             new("unit", "Unit", Who, ReportCell.Text, l => l.Who.Unit), new("department", "Department", Who, ReportCell.Text, l => l.Who.P.Department), new("designation", "Designation", Who, ReportCell.Text, l => l.Who.P.Designation), new("category", "Category", Who, ReportCell.Text, l => l.Who.P.Category),
             new("grade", "Grade", Who, ReportCell.Text, l => l.Who.P.Grade), new("batch", "Batch", Who, ReportCell.Text, l => l.Who.P.Batch), new("joined", "Joined", Who, ReportCell.Date, l => l.Who.P.JoinDate), new("left", "Left on", Who, ReportCell.Date, l => l.Who.P.LeftOn),
             new("pf", "PF No", Who, ReportCell.Text, l => l.Who.Private?.PfNo, Private: true), new("esi", "ESI No", Who, ReportCell.Text, l => l.Who.Private?.EsiNo, Private: true), new("uan", "UAN", Who, ReportCell.Text, l => l.Who.Private?.Uan, Private: true),
@@ -54,7 +54,7 @@ internal static class PayFields
             list.AddRange(
             [
                 new("punchDate", "Date", OfPunch, ReportCell.Date, l => DateOnly.FromDateTime(l.At!.Value)), new("punchTime", "Time", OfPunch, ReportCell.Time, l => l.At), new("punchAt", "Date and time", OfPunch, ReportCell.Moment, l => l.At),
-                new("direction", "In or out", OfPunch, ReportCell.Text, l => l.Direction switch { Direction.In => "In", Direction.Out => "Out", _ => null }), new("terminal", "Terminal", OfPunch, ReportCell.Text, l => l.Terminal), new("dayOf", "Counts for", OfPunch, ReportCell.Date, l => l.Day?.Date),
+                new("direction", "In or out", OfPunch, ReportCell.Text, l => l.Direction switch { Direction.In => "In", Direction.Out => "Out", _ => null }), new("terminal", "Device", OfPunch, ReportCell.Text, l => l.Terminal), new("dayOf", "Counts for", OfPunch, ReportCell.Date, l => l.Day?.Date),
             ]);
         return list;
     }
@@ -96,6 +96,6 @@ internal static class PayFields
             ("paid", "Paid days"), ("unpaid", "Unpaid days"), ("work", "Hours"), ("overtime", "Overtime")),
         Layout("letters", "Letter of every day", PayrollRow.Person, ("empNo", "Emp No"), ("name", "Name"), (DayLetters, "Days"), ("paid", "Paid days"), ("overtime", "Overtime")),
         Layout("days", "One line per day", PayrollRow.Day, ("empNo", "Emp No"), ("date", "Date"), ("shift", "Shift"), ("in", "In"), ("out", "Out"), ("symbol", "Result"), ("dayPaid", "Paid"), ("dayWork", "Hours"), ("dayOvertime", "Overtime")),
-        Layout("punches", "Every punch", PayrollRow.Punch, ("empNo", "Emp No"), ("punchDate", "Date"), ("punchTime", "Time"), ("direction", "In or out"), ("terminal", "Terminal")),
+        Layout("punches", "Every punch", PayrollRow.Punch, ("empNo", "Emp No"), ("punchDate", "Date"), ("punchTime", "Time"), ("direction", "In or out"), ("terminal", "Device")),
     ];
 }

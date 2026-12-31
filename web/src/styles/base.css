@@ -94,8 +94,8 @@
     text-wrap: balance;
   }
   h1 {
-    font-size: 25px;
-    font-weight: 620;
+    font-size: 27px;
+    font-weight: 660;
     letter-spacing: -0.008em;
   }
   h2 {
@@ -162,11 +162,71 @@
     }
   }
 
-  /* Moving between pages: one short cross-fade of the whole window. Nothing shifts, and what stays the same stands still. */
+  /*
+    Moving between pages: the old page fades out where it is, the new one glides up a few pixels while it appears. Menu and top bar
+    stand still. The parts have their names only while this runs, because a named part cannot frost what lies behind it. What lies over
+    the page needs a name too, or the page would cover it. --from is how far the old page was scrolled (router.tsx).
+  */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 170ms;
     animation-timing-function: ease;
+  }
+  :root:active-view-transition:not([data-still]) {
+    & .page {
+      view-transition-name: page;
+    }
+    & .topbar {
+      view-transition-name: topbar;
+    }
+    & .tabbar {
+      view-transition-name: tabbar;
+    }
+    & .toasts {
+      view-transition-name: toasts;
+    }
+  }
+  ::view-transition-group(page),
+  ::view-transition-group(topbar),
+  ::view-transition-group(tabbar) {
+    animation: none;
+  }
+  ::view-transition-image-pair(page) {
+    isolation: auto;
+  }
+  ::view-transition-old(page) {
+    animation: leave 110ms ease both;
+  }
+  ::view-transition-new(page) {
+    animation: arrive 300ms var(--glide) both;
+  }
+  ::view-transition-old(topbar),
+  ::view-transition-old(tabbar) {
+    display: none;
+  }
+  ::view-transition-new(topbar),
+  ::view-transition-new(tabbar) {
+    animation: none;
+  }
+  @keyframes leave {
+    from {
+      transform: translateY(var(--from, 0px));
+    }
+    to {
+      transform: translateY(var(--from, 0px));
+      opacity: 0;
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-new(page) {
+      animation: none;
+    }
   }
 }
 

@@ -24,7 +24,7 @@ export function FacePanel({ employeeId: id }: { employeeId: number }) {
   const old = p.faces.length > 0 && !p.faces.some((f) => f.current)
 
   const takeBack = async () => {
-    const body = `The stored face${p.wallTerminals ? ` is deleted, and ${plural(p.wallTerminals, 'terminal')} will remove it too` : ' is deleted'}. ${p.name} then needs another way to punch, such as number and PIN.`
+    const body = `The stored face${p.wallTerminals ? ` is deleted, and ${plural(p.wallTerminals, 'device')} will remove it too` : ' is deleted'}. ${p.name} then needs another way to punch, such as number and PIN.`
     if (await confirm({ title: `Withdraw the permission of ${p.name}?`, body, action: 'Withdraw and delete', danger: true })) withdraw.mutate()
   }
   return (
@@ -87,8 +87,8 @@ export function FacePanel({ employeeId: id }: { employeeId: number }) {
             )}
           </div>
         </Panel>
-        <Panel title="Wall terminals">
-          <p className="muted">{p.wallTerminals && consent.withdrawnAt && !consent.given ? `${plural(p.wallTerminals, 'wall terminal')} still ${p.wallTerminals === 1 ? 'holds' : 'hold'} the face and will remove it at the next contact.` : p.wallTerminals ? `${plural(p.wallTerminals, 'wall terminal')} ${p.wallTerminals === 1 ? 'holds' : 'hold'} a face of this person. Those faces work only there; a kiosk needs its own pictures.` : 'No wall terminal holds a face of this person.'}</p>
+        <Panel title="Wall devices">
+          <p className="muted">{p.wallTerminals && consent.withdrawnAt && !consent.given ? `${plural(p.wallTerminals, 'wall device')} still ${p.wallTerminals === 1 ? 'holds' : 'hold'} the face and will remove it at the next contact.` : p.wallTerminals ? `${plural(p.wallTerminals, 'wall device')} ${p.wallTerminals === 1 ? 'holds' : 'hold'} a face of this person. Those faces work only there; a kiosk needs its own pictures.` : 'No wall device holds a face of this person.'}</p>
         </Panel>
       </div>
       {enrol && <EnrolDialog id={id} onClose={() => setEnrol(false)} />}

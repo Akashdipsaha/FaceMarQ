@@ -71,6 +71,7 @@ export default function Overview() {
           />
         }
       />
+      {!date && <Shortcuts />}
       <section className="panel td-groups" aria-label="Everybody, counted once">
         <SplitBar height={10} parts={GROUPS.map((g) => ({ tone: g.tone, value: t?.[g.key] ?? 0, label: g.label }))} />
         <div className="td-group-list">
@@ -103,6 +104,35 @@ export default function Overview() {
       </div>
       {show && <Who key={show.group} info={show} date={date} units={a.units} total={t?.[show.key]} register={me.can('time.view') ? register(show.group === 'Absent' || show.group === 'Present' ? show.group : show.group === 'Away' ? 'OnLeave' : show.group === 'Rest' || show.group === 'Holiday' ? 'DayOff' : undefined) : null} onClose={() => a.set({ show: null })} />}
     </Page>
+  )
+}
+
+const SHORTCUTS: { to: string; title: string; text: string; icon: IconName; area: string; needs: string[] }[] = [
+  { to: '/people/add', title: 'Add a person', text: 'With shift and device', icon: 'user-plus', area: 'people', needs: ['people.edit'] },
+  { to: '/people/faces', title: 'Enrol a face', text: 'By camera or photo', icon: 'scan-smiley', area: 'today', needs: ['faces.manage'] },
+  { to: '/time/exceptions', title: 'Clear up punches', text: 'Missing or unknown', icon: 'clock-countdown', area: 'time', needs: ['time.view', 'time.correct'] },
+  { to: '/devices', title: 'Device Manager', text: 'State of every device', icon: 'device-tablet', area: 'terminals', needs: ['terminals.view'] },
+  { to: '/reports', title: 'Get a report', text: 'Excel, PDF or print', icon: 'chart-bar', area: 'reports', needs: ['reports.view'] },
+]
+/** One click to what people come here for most often. */
+function Shortcuts() {
+  const me = useSession()
+  const mine = SHORTCUTS.filter((s) => s.needs.every((n) => me.can(n)))
+  if (mine.length < 2) return null
+  return (
+    <nav className="td-quick no-print" aria-label="Shortcuts">
+      {mine.map((s) => (
+        <Link key={s.to} to={s.to} data-area={s.area}>
+          <span className="sign" aria-hidden>
+            <Icon name={s.icon} size={22} fill />
+          </span>
+          <span>
+            <b>{s.title}</b>
+            <small>{s.text}</small>
+          </span>
+        </Link>
+      ))}
+    </nav>
   )
 }
 
@@ -215,8 +245,8 @@ const TODO: Record<TodoKind, { icon: IconName; text: (n: number) => string; to: 
   Unknown: { icon: 'question', text: (n) => (n === 1 ? 'punch could not be counted' : 'punches could not be counted'), to: 'time/exceptions', unit: true },
   PhonePunches: { icon: 'device-mobile', text: (n) => (n === 1 ? 'punch to approve' : 'punches to approve'), to: 'time/exceptions?tab=waiting', unit: true },
   MissingPunch: { icon: 'clock-countdown', text: (n) => (n === 1 ? 'day with one punch only' : 'days with one punch only'), to: 'time/exceptions?tab=single', unit: true },
-  NewTerminal: { icon: 'device-tablet', text: (n) => (n === 1 ? 'new terminal to install' : 'new terminals to install'), to: 'terminals/install' },
-  FailedJobs: { icon: 'arrows-clockwise', text: (n) => (n === 1 ? 'transfer to a terminal failed' : 'transfers to terminals failed'), to: 'terminals/jobs' },
+  NewTerminal: { icon: 'device-tablet', text: (n) => (n === 1 ? 'new device to install' : 'new devices to install'), to: 'devices/install' },
+  FailedJobs: { icon: 'arrows-clockwise', text: (n) => (n === 1 ? 'transfer to a device failed' : 'transfers to devices failed'), to: 'devices/jobs' },
 }
 
 function Todos({ unit }: { unit: number[] }) {
@@ -315,10 +345,10 @@ function Terminals({ unit }: { unit: number[] }) {
   const some = data?.silent.slice(0, 5)
   return (
     <Panel
-      title="Terminals"
+      title="Devices"
       sub={data ? `${count(data.online)} of ${count(data.total)} online` : 'Checking'}
       actions={
-        <Button size="sm" kind="quiet" iconEnd="caret-right" to="/terminals">
+        <Button size="sm" kind="quiet" iconEnd="caret-right" to="/devices">
           All
         </Button>
       }
@@ -326,12 +356,12 @@ function Terminals({ unit }: { unit: number[] }) {
       {!data ? (
         <Lines3 n={1} />
       ) : !some!.length ? (
-        <Calm icon="check-circle">{data.total ? 'All of them are in contact.' : 'No terminal here yet.'}</Calm>
+        <Calm icon="check-circle">{data.total ? 'All of them are in contact.' : 'No device here yet.'}</Calm>
       ) : (
         <ul className="td-list">
           {some!.map((s) => (
             <li key={s.id}>
-              <Link to={`/terminals/${s.id}`} className="td-line">
+              <Link to={`/devices/${s.id}`} className="td-line">
                 <Icon name="wifi-slash" size={20} data-tone="miss" style={{ color: 'var(--tone)' }} />
                 <span className="grow td-two">
                   <b>{s.name}</b>

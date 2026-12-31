@@ -47,16 +47,16 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
     /// <summary>A terminal of an own unit, to change it. One that is only shared with an own unit can be looked at, not changed.</summary>
     public async Task<Terminal> Own(int id, bool retired = false)
     {
-        var t = await db.Terminals.FirstOrDefaultAsync(x => x.Id == id) ?? throw Problem.NotFound("terminal");
-        if (!me.Sees(t.UnitId)) throw new Problem("This terminal belongs to another unit. Ask someone who looks after that unit.", status: 403);
-        if (t.RetiredAt is not null && !retired) throw new Problem("This terminal is retired. Bring it back first.");
+        var t = await db.Terminals.FirstOrDefaultAsync(x => x.Id == id) ?? throw Problem.NotFound("device");
+        if (!me.Sees(t.UnitId)) throw new Problem("This device belongs to another unit. Ask someone who looks after that unit.", status: 403);
+        if (t.RetiredAt is not null && !retired) throw new Problem("This device is retired. Bring it back first.");
         return t;
     }
 
     public async Task<Terminal> OwnDevice(int id)
     {
         var t = await Own(id);
-        return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarQ terminals keep themselves up to date. There is nothing to send.") : t;
+        return t.Family == TerminalFamily.Kiosk ? throw new Problem("FaceMarQ kiosks keep themselves up to date. There is nothing to send.") : t;
     }
 
     public LinkInfo Link() => new(options.Enabled, options.Port, options.UdpPort, options.Key is not null, options.Address is { Length: > 0 } a ? [new ServerAddress(a, "")] : [.. Network.Own().Select(n => new ServerAddress(n.Address, n.Card))]);

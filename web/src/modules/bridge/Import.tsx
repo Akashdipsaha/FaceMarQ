@@ -24,7 +24,7 @@ export default function ImportPage() {
   const at = !s?.login ? 0 : running ? 2 : s.result?.state === 'Done' ? 3 : 1
 
   return (
-    <Page title="Import old records" lead="Copies units, people, terminals, punches and history from the old system. The old system is only read: nothing in it is changed.">
+    <Page title="Import old records" lead="Copies units, people, devices, punches and history from the old system. The old system is only read: nothing in it is changed.">
       {isError && !s ? (
         <Empty icon="warning-circle" title="This page cannot be loaded" action={<Button onClick={() => refetch()}>Try again</Button>}>
           {error.message}
@@ -66,8 +66,8 @@ function Choose({ s }: { s: CopyState }) {
   const month = monthOf(x.keepUntil)
   const plan: [IconName, string][] = [
     ['eye', 'The old system is only read, without locking anything, so people can go on working with it.'],
-    ['users', `Units, lists, shifts, holidays, terminals and people are copied. ${again ? 'Records that are here already are only updated if they changed in the old system since the last import.' : 'Records with the same number or code that are here already are joined, not doubled.'}`],
-    ...(x.punches ? ([['clock', `Punches ${all ? 'from the very first one' : `from ${showDay(x.from)}`} are copied.${x.fixClock ? ' Those from times when the server or a terminal had a wrong clock get their real time and a note.' : ''}`]] as [IconName, string][]) : []),
+    ['users', `Units, lists, shifts, holidays, devices and people are copied. ${again ? 'Records that are here already are only updated if they changed in the old system since the last import.' : 'Records with the same number or code that are here already are joined, not doubled.'}`],
+    ...(x.punches ? ([['clock', `Punches ${all ? 'from the very first one' : `from ${showDay(x.from)}`} are copied.${x.fixClock ? ' Those from times when the server or a device had a wrong clock get their real time and a note.' : ''}`]] as [IconName, string][]) : []),
     ...(x.days ? ([['lock', `The days until ${showDay(lastOf(month))} are copied exactly as the old system worked them out, because wages were paid on them. These months are closed.`]] as [IconName, string][]) : []),
     ['arrows-clockwise', x.days ? `From ${showDay(firstOf(addMonths(month, 1)))} on, FaceMarQ works the days out from the punches.` : 'FaceMarQ works all days out from the punches, which can differ from what was paid.'],
     ...(x.users ? ([['lock-key', 'Accounts come without passwords and stay switched off until you set one.']] as [IconName, string][]) : []),
@@ -75,7 +75,7 @@ function Choose({ s }: { s: CopyState }) {
   return (
     <Panel
       title={again ? 'Import again' : 'What to bring'}
-      sub={again ? 'Safe to repeat: nothing is there twice afterwards, and changes made in FaceMarQ stay.' : 'Units, lists, shifts, holidays, terminals and people always come along, because everything else refers to them.'}
+      sub={again ? 'Safe to repeat: nothing is there twice afterwards, and changes made in FaceMarQ stay.' : 'Units, lists, shifts, holidays, devices and people always come along, because everything else refers to them.'}
       foot={
         <div className="row between wrap grow">
           <span className="sm faint">{s.found && x.punches ? `About ${count(Math.max(2, Math.round(s.found.punches / 120_000)))} minutes for ${count(s.found.punches)} punches. You can leave this page.` : 'You can leave this page while it works.'}</span>
@@ -95,7 +95,7 @@ function Choose({ s }: { s: CopyState }) {
     >
       <div className="stack" style={{ '--gap': 'var(--s-5)' } as React.CSSProperties}>
         <div className="bridge-options">
-          {flag('faces', 'Faces', 'Only of people who still work here. New terminals then know them without a new photo.')}
+          {flag('faces', 'Faces', 'Only of people who still work here. New devices then know them without a new photo.')}
           {flag('punches', 'Punches', 'With the corrections made in the old system and their reasons.')}
           {flag('fixClock', 'Correct wrong clocks', 'Finds periods that were stored hours too early after the server was moved.', !x.punches)}
           {flag('days', 'Days of closed months', 'Late, early, hours and overtime as they were paid.')}
@@ -192,7 +192,7 @@ function Follow({ s }: { s: CopyState }) {
   return (
     <Panel
       title="Follow the old system"
-      sub="Until the switch-over, terminals keep talking to the old system. FaceMarQ fetches new punches, people and changes every few minutes, so both show the same."
+      sub="Until the switch-over, devices keep talking to the old system. FaceMarQ fetches new punches, people and changes every few minutes, so both show the same."
       actions={f.on && <Pill tone={f.problem ? 'late' : 'ok'} live={!f.problem} icon="warning">{f.problem ? 'The old system is away' : 'Following'}</Pill>}
     >
       <div className="stack">
@@ -201,11 +201,11 @@ function Follow({ s }: { s: CopyState }) {
             checked={f.on}
             disabled={save.isPending}
             onChange={async (on) => {
-              if (!on && !(await confirm({ title: 'Stop following the old system?', body: 'Do this on the day of the switch-over, when the terminals talk to FaceMarQ. Everything fetched so far stays.', action: 'Stop following' }))) return
+              if (!on && !(await confirm({ title: 'Stop following the old system?', body: 'Do this on the day of the switch-over, when the devices talk to FaceMarQ. Everything fetched so far stays.', action: 'Stop following' }))) return
               save.mutate({ on, minutes: f.minutes })
             }}
             label="Follow the old system"
-            hint={f.on ? 'Switch this off when the terminals talk to FaceMarQ.' : 'Nothing new arrives from the old system while this is off.'}
+            hint={f.on ? 'Switch this off when the devices talk to FaceMarQ.' : 'Nothing new arrives from the old system while this is off.'}
           />
           <div className="row wrap">
             <SelectField size="sm" aria-label="How often" value={f.minutes} options={every} onChange={(minutes) => save.mutate({ on: f.on, minutes })} />
@@ -223,7 +223,7 @@ function Follow({ s }: { s: CopyState }) {
           <div className="bridge-stats">
             <Stat label="Last fetched" value={f.lastGood ? moment(f.lastGood) : 'Not yet'} />
             <Stat label="New punches" value={f.newPunches} detail="since it was switched on" />
-            <Stat label="Changed records" value={f.changedRecords} detail="people, units, terminals and so on" />
+            <Stat label="Changed records" value={f.changedRecords} detail="people, units, devices and so on" />
           </div>
         )}
       </div>

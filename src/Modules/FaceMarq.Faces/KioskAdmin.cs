@@ -70,14 +70,14 @@ internal static class KioskAdmin
     }
 
     private static IQueryable<Terminal> Own(Db db, Me me) => db.Terminals.Where(t => t.Family == TerminalFamily.Kiosk && t.RetiredAt == null && (me.Units == null || me.Units.Contains(t.UnitId)));
-    private static async Task<Terminal> One(Db db, Me me, int id) => await Own(db, me).FirstOrDefaultAsync(t => t.Id == id) ?? throw Problem.NotFound("terminal");
+    private static async Task<Terminal> One(Db db, Me me, int id) => await Own(db, me).FirstOrDefaultAsync(t => t.Id == id) ?? throw Problem.NotFound("device");
 
     private static async Task Fill(Db db, Me me, Terminal t, KioskInput x)
     {
         var name = (x.Name ?? "").Trim();
         if (name.Length is 0 or > 120) throw new Problem("Enter a name, such as the gate where it stands.", "name");
         // names have to differ in the whole company
-        if (await db.Terminals.IgnoreQueryFilters().AnyAsync(o => o.Id != t.Id && o.RetiredAt == null && o.Name.ToLower() == name.ToLower())) throw new Problem("Another terminal already has this name.", "name");
+        if (await db.Terminals.IgnoreQueryFilters().AnyAsync(o => o.Id != t.Id && o.RetiredAt == null && o.Name.ToLower() == name.ToLower())) throw new Problem("Another device already has this name.", "name");
         if (x.UnitId is not { } unit || !me.Sees(unit) || !await db.Units.AnyAsync(u => u.Id == unit && (u.ArchivedAt == null || u.Id == t.UnitId))) throw new Problem("Choose the unit whose people punch here.", "unitId");
         if (!Enum.IsDefined(x.Mode)) throw new Problem("Choose what a punch means here.", "mode");
         (t.Name, t.UnitId, t.Mode) = (name, unit, x.Mode);

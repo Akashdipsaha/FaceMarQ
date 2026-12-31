@@ -20,13 +20,13 @@ Ten steps. Each one is explained in the part behind the link.
 - [ ] **5.** Bring the old records over ([Part E](#part-e-bring-the-old-records-over)), or enter units, shifts and holidays yourself ([Part D](#part-d-the-first-settings)).
 - [ ] **6.** Turn on the nightly backup. [Part M](#part-m-backups-updates-and-moving)
 - [ ] **7.** Open FaceMarQ on the other computers and phones, and give people their accounts. [Part G](#part-g-open-it-on-other-computers-and-phones), [Part H](#part-h-accounts-and-roles)
-- [ ] **8.** Connect **one** wall terminal and watch it for a week. [Part J](#part-j-connect-the-wall-terminals)
+- [ ] **8.** Connect **one** wall device and watch it for a week. [Part J](#part-j-connect-the-wall-devices)
 - [ ] **9.** Connect the others, one unit per day. Close one month with FaceMarQ. [Part L](#part-l-every-day-every-week-every-month)
 - [ ] **10.** Switch the old software off. [Part N](#part-n-switch-the-old-software-off)
 
-> **Please read this once.** The connection to wall terminals was built from the messages these terminals exchange and tested with a
-> simulator (a program that behaves like a terminal), not yet with a real one. So begin with **one** terminal, keep the old software running,
-> and go on only when that terminal has worked well for a week. The way back is one setting on the terminal.
+> **Please read this once.** The connection to wall devices was built from the messages these devices exchange and tested with a
+> simulator (a program that behaves like a device), not yet with a real one. So begin with **one** device, keep the old software running,
+> and go on only when that device has worked well for a week. The way back is one setting on the device.
 
 ## Part A: The whole way on one page
 
@@ -37,10 +37,10 @@ Ten steps. Each one is explained in the part behind the link.
 | Where | What you install there |
 | --- | --- |
 | One computer that is always on (the "server") | FaceMarQ. This is the only installation |
-| Face terminals on the wall | Nothing. They get a new address to report to, that is all |
+| Face devices on the wall | Nothing. They get a new address to report to, that is all |
 | Office computers | No program. They open FaceMarQ in the browser (Chrome or Edge). One small certificate file is added, see [Part G](#part-g-open-it-on-other-computers-and-phones) |
 | Phones | The same |
-| A tablet used as a terminal | The same. It opens a page in the browser |
+| A tablet used as a kiosk | The same. It opens a page in the browser |
 
 You do not need internet for FaceMarQ to run, and nothing is downloaded during the installation.
 
@@ -51,11 +51,11 @@ The computer has to fulfil all of this:
 - [ ] It is **always on**, day and night, also on Sundays.
 - [ ] It runs 64-bit Windows 10, Windows 11, or Windows Server 2019 or newer.
 - [ ] It has at least 4 GB of memory and 20 GB of free disk space.
-- [ ] It has a **fixed address** in the network. An address is a number like `192.0.2.10`. Terminals call this number, so it may never change.
-- [ ] The terminals of **all** units can reach it, through the company network or a VPN (a protected connection between sites).
+- [ ] It has a **fixed address** in the network. An address is a number like `192.0.2.10`. Devices call this number, so it may never change.
+- [ ] The devices of **all** units can reach it, through the company network or a VPN (a protected connection between sites).
 
-**May it be the server of the old system?** Yes. Both can run side by side. The old software usually holds the "ports" 8000 and 8001
-(a port is a numbered door of a computer). FaceMarQ notices this and takes 8100 and 8101 by itself. You only have to enter these numbers on the terminals.
+**May it be the server of the old system?** Yes. Both can run side by side. FaceMarQ uses the "port" 8016 for the devices
+(a port is a numbered door of a computer). The old software has other ports, so the two do not get in each other's way.
 
 ### Collect this first
 
@@ -64,8 +64,8 @@ The computer has to fulfil all of this:
 - [ ] Chrome or Edge on the server itself. Windows Server 2019 comes without one that works here: install it first and make it the default browser.
 - [ ] A person who can answer questions about the network: the fixed address, the router, the VPN.
 - [ ] From the old system: the address of its SQL Server (the database program that holds the old records), the database name, and a login for it.
-- [ ] The administrator number and passcode of the wall terminals. The company that installed them has it. **Ask early.**
-- [ ] A USB stick, formatted FAT32, for the wall terminals.
+- [ ] The administrator number and passcode of the wall devices. The company that installed them has it. **Ask early.**
+- [ ] A USB stick, formatted FAT32, for the wall devices.
 - [ ] A second disk or a USB disk for backups.
 - [ ] A list of who is who: which units, who looks after attendance in each, who decides about leave.
 - [ ] If there is no old system: your people in a list with employee number, name and unit.
@@ -90,11 +90,11 @@ The computer has to fulfil all of this:
      OK    210 GB free on drive D
      OK    85 GB free on drive C
      OK    FaceMarQ folder complete
-     OK    Port 5080 for this computer
+     OK    Port 8014 for this computer
      LOOK  Port 443 for browsers
            Often IIS or another website. The installer takes 5443 by itself, and the address then ends in :5443
-     OK    Port 8000 for wall terminals
-     OK    Port 8001 for the heartbeat of wall terminals
+     OK    Port 8016 for wall devices
+     OK    Port 8016 for the heartbeat of wall devices
      OK    Address in the network: 192.0.2.10
      OK    Fixed address in the network
      OK    Time zone: India Standard Time
@@ -108,8 +108,8 @@ The computer has to fulfil all of this:
    | --- | --- |
    | Windows version, memory, free disk | Yes. Choose another computer or make room. FaceMarQ is installed on drive C, whatever drive you tried it on |
    | FaceMarQ folder complete | Yes. Copy the folder again |
-   | Port 5080 | Yes. Another program uses it. FaceMarQ cannot do without this port. Are you trying FaceMarQ right now? Then stop it first (end of Part C) and check again |
-   | Port 443, 8000, 8001 | No. FaceMarQ takes other numbers by itself |
+   | Port 8014 | Yes. Another program uses it. FaceMarQ cannot do without this port. Are you trying FaceMarQ right now? Then stop it first (end of Part C) and check again |
+   | Port 443, 8016 | No. FaceMarQ takes other numbers by itself |
    | Address in the network | Compare it with the number your network person gave you. "Others" are further addresses of this computer, often of helper programs |
    | Fixed address in the network | Yes, before you install: [Part F](#part-f-install-it-for-everybody), F1. If your network person has made a "DHCP reservation", the line stays there, and all is well |
    | Time zone | Yes, if you are in India. In Windows: **Settings**, **Time & language**, **Date & time**, **Time zone** |
@@ -126,7 +126,7 @@ If you do not know where the folder comes from, stop here and ask.
 
 **Takes:** 2 minutes. **You need:** Part B. No administrator rights.
 
-In this step FaceMarQ runs on this one computer only. Nobody else can open it, no wall terminal can reach it, and nothing is changed in Windows.
+In this step FaceMarQ runs on this one computer only. Nobody else can open it, no wall device can reach it, and nothing is changed in Windows.
 
 1. Double-click **2 Try FaceMarQ**.\
    You see: a black or blue window with "Starting FaceMarQ. The first time takes about a minute." and some dots. Then the browser opens by itself.\
@@ -146,7 +146,7 @@ In this step FaceMarQ runs on this one computer only. Nobody else can open it, n
    ![The first look at an empty FaceMarQ](images/guide/first-page.png)
 
 **Look around.** The menu is on the left. Click **People**. A list of pages opens below it, and the page on the right stays as it is. Click a page
-in the list, for example **Directory**, to open it. **Time**, **Terminals**, **Reports** and **Setup** work the same way.
+in the list, for example **Directory**, to open it. **Time**, **Device Manager**, **Reports** and **Setup** work the same way.
 Press **Ctrl** and **K** together to find any page or person by typing. On a phone the menu is at the bottom, under **All**.
 
 **All companies, or just one.** The box at the top left shows whose people and figures you see. At first it says **All units**, or **All companies** when
@@ -186,7 +186,7 @@ Keep the order. Each step uses what the step before it made.
 ### D1. Company name
 
 1. Open **Setup**, **Settings**.\
-   You see: the tabs **Company**, **Working time**, **Face recognition**, **Terminals**, **Security**, **E-mail** and **SQL Server**.
+   You see: the tabs **Company**, **Working time**, **Face recognition**, **Device Manager**, **Security**, **E-mail** and **SQL Server**.
 
    ![The settings page](images/guide/settings.png)
 
@@ -198,7 +198,7 @@ You may leave all other settings as they are. FaceMarQ starts with sensible ones
 
 ### D2. Units
 
-A unit is a place with people of its own: the company, a mill, an office. People and terminals belong to a unit. Each unit can lie below another one,
+A unit is a place with people of its own: the company, a mill, an office. People and devices belong to a unit. Each unit can lie below another one,
 like in a family tree. Make units only for the company and for every mill or office. Spinning, Weaving and so on are departments: they come in D3.
 
 1. Open **Setup**, **Units**.
@@ -220,7 +220,7 @@ like in a family tree. Make units only for the company and for every mill or off
 Many units? Click **From Excel**, then **Template** at the bottom left. Fill in one line per unit. Under **Parent code** write the code of the unit
 above it, and leave it empty for the company. Save the file, click **Choose a file**, look at the list, and click **Save**.
 
-**Whom to call.** FaceMarQ can show whom to call when a terminal is silent. For this, open the tab **Contacts** on the same page, click **Add contact**,
+**Whom to call.** FaceMarQ can show whom to call when a device is silent. For this, open the tab **Contacts** on the same page, click **Add contact**,
 type the name and the phone number, and save. Then click each unit in the list, choose the person under **Contact**, and click **Save**.
 
 ### D3. Departments and other lists
@@ -250,7 +250,7 @@ These lists sort people in filters and reports.
    You see: the shift in the list, with its times.
 8. Add the other shifts in the same way.
 
-**Do people change shifts often?** Then let FaceMarQ find the shift by the first punch of the day (a punch is one "face shown at the terminal"):
+**Do people change shifts often?** Then let FaceMarQ find the shift by the first punch of the day (a punch is one "face shown at the device"):
 
 1. Open the tab **Automatic shifts** and click **Add a group**.
 2. Type a **Name**, for example `Three shifts`.\
@@ -305,7 +305,7 @@ One person at a time: see [Part I](#part-i-people-and-their-faces). Many people 
 2. Click **Empty template**. An Excel file is saved on your computer.
 3. Fill in one line per person. The employee number, the name and the unit are needed. Three other columns are worth a look now:
    - **Joining date**: if it is empty, today is used. Fill it in for everybody who already works for you.
-   - **Device number**: the number by which wall terminals know the person. If your terminals already know your people, enter **these** numbers, or punches go to the wrong person. If they do not, leave the column empty.
+   - **Device number**: the number by which wall devices know the person. If your devices already know your people, enter **these** numbers, or punches go to the wrong person. If they do not, leave the column empty.
    - **Weekly offs**: if it is empty, Sunday is free.
 4. Save the file, go back to the page and click **Choose a file**.\
    You see: how many people are new and how many lines need correcting. **Nothing is saved yet.**
@@ -325,7 +325,7 @@ FaceMarQ can send reports and warnings by e-mail. Your mail provider gives you t
    ![E-mail settings](images/guide/mail.png)
 
 2. Fill in **Mail server**, **Port** (usually 587), **User name**, **Password** and **Sender address**.
-3. **Send alerts to**: who gets a message when, for example, a terminal is offline. One address per line.
+3. **Send alerts to**: who gets a message when, for example, a device is offline. One address per line.
 4. Click **Save**, then **Send a test**. Type your own address under **To** and click **Send**.\
    You see: a message that it was sent. Look into the mailbox, also in the spam folder.
 
@@ -371,7 +371,7 @@ If you do it yourself, on the old server with the program SQL Server Management 
    ![The four fields for the old database](images/guide/import-connect.png)
 
 4. Click **Test connection**.\
-   You see: "Connected" with the number of people, units, terminals and punches that were found. Compare the number of people with the old system.\
+   You see: "Connected" with the number of people, units, devices and punches that were found. Compare the number of people with the old system.\
    This can take 20 seconds. If something is wrong, a red message stands below the field it belongs to. [Part O](#part-o-when-something-does-not-work) explains each one.
 
 ### E3. Choose what to bring
@@ -380,7 +380,7 @@ Below **Connected** you now see the panel **What to bring**. The switches are se
 
 | Choice | Recommendation | Why |
 | --- | --- | --- |
-| **Faces** | On | Faces stored in the old system can be copied to wall terminals of the same kind |
+| **Faces** | On | Faces stored in the old system can be copied to wall devices of the same kind |
 | **Punches** | On | The history |
 | **Correct wrong clocks** | On | Punches with a time that is clearly wrong are put right, and the result page lists them |
 | **Days of closed months** | On | Past months keep the figures that were paid |
@@ -406,12 +406,12 @@ Below **Connected** you now see the panel **What to bring**. The switches are se
    | --- | --- |
    | People without a unit | They were **not** brought over. One of them is usually the administrator of the old system itself: ignore it. Give the others a unit in the old system and import again, or add them by hand ([Part I](#part-i-people-and-their-faces)) |
    | Employee numbers used twice | Find out who really has the number and correct the other one |
-   | Terminal numbers used twice | The second person came without a number for terminals. Open the person, tab **Details**, enter a free **Device number**, and send the person to the terminals again |
-   | Terminals without contact | Terminals that were silent for a long time come as retired. Leave them, unless one is really in use |
+   | Device numbers used twice | The second person came without a number for devices. Open the person, tab **Details**, enter a free **Device number**, and send the person to the devices again |
+   | Devices without contact | Devices that were silent for a long time come as retired. Leave them, unless one is really in use |
    | People without attendance rules | Give them a shift: open the person, tab **Working rules** |
    | Accounts that wait for a password | See [Part H](#part-h-accounts-and-roles) |
 
-3. Open the tab **Counts**. Compare the numbers of people, terminals and punches with the old system.
+3. Open the tab **Counts**. Compare the numbers of people, devices and punches with the old system.
 4. Open the tab **Comparison**. It shows days for which FaceMarQ gets another result than the old system, with the reason. Check some of them by hand.
 5. Open the tab **Closed months**. It compares every paid month with the old system. A number in brackets is the difference; no brackets means the same.\
    You do not see one of these two tabs? Then **Punches** or **Days of closed months** was switched off in E3.
@@ -421,7 +421,7 @@ You may import again at any time with **Import again**. Nothing will be there tw
 
 ### E6. Follow until the switch-over
 
-As long as terminals still talk to the old system, FaceMarQ can fetch the new punches from there.
+As long as devices still talk to the old system, FaceMarQ can fetch the new punches from there.
 
 1. On the same page switch on **Follow the old system**. **How often**: leave it as it is.\
    You see: **Following** and the time of the last fetch.
@@ -444,7 +444,7 @@ Use this for the same old system only. FaceMarQ reads this server and never chan
 
 ### E8. Disconnect
 
-When all terminals talk to FaceMarQ and the old software is switched off ([Part N](#part-n-switch-the-old-software-off)):
+When all devices talk to FaceMarQ and the old software is switched off ([Part N](#part-n-switch-the-old-software-off)):
 
 1. Switch **Follow the old system** off. A window asks "Stop following the old system?". Click **Stop following**.
 2. Click **Disconnect**, then **Delete the login**.\
@@ -457,7 +457,7 @@ When all terminals talk to FaceMarQ and the old software is switched off ([Part 
 ### F1. The fixed address first
 
 The certificate and the addresses you will hand out are made during the installation, from the address the server has at that moment. If the address
-changes later, all terminals and bookmarks point to nowhere. So settle it now.
+changes later, all devices and bookmarks point to nowhere. So settle it now.
 
 1. Did the check in Part B say **LOOK** at "Fixed address in the network"? Ask your network person for "a fixed address, or a DHCP reservation, for this computer". Without LOOK, go on with F2.
 2. When it is done, restart the computer.
@@ -480,13 +480,13 @@ is really your server) is made during the installation and holds these names. Us
    If Windows asks for a password, an administrator has to type it.\
    If you see "FaceMarQ was not installed, because Windows did not get your permission.", start again and click **Yes**.
 4. A new window opens. Wait. It takes a few minutes. Do not close the window.\
-   If you see a yellow line such as "Port 8000 is used by another program, so FaceMarQ takes 8100.", that is fine.
+   If you see a yellow line such as "Port 8016 is used by another program, so FaceMarQ takes 8116.", that is fine.
 5. You see: "FaceMarQ is installed and starts with the computer." and your addresses:
 
    ```
-   On this computer        http://localhost:5080
+   On this computer        http://localhost:8014
    On all other computers  https://192.0.2.10
-   On the wall terminals   Server IP 192.0.2.10   Command port 8100   Heartbeat port 8101
+   On the devices          Server IP 192.0.2.10   Command port 8016   Heartbeat port 8016
    On a tablet             https://192.0.2.10/kiosk
 
    Certificate for other computers and tablets
@@ -497,7 +497,7 @@ is really your server) is made during the installation and holds these names. Us
 
    Compare the number behind **Server IP** with the one from F1. They have to be the same.
 6. Print these lines. They are also in the file `C:\FaceMarQ\My FaceMarQ addresses.txt`. The guide calls them the **address card**. Your numbers count, not the ones shown here. Then press **Enter** to close the window.
-7. The browser opens `http://localhost:5080`. Sign in with the account from Part C. If you did not try FaceMarQ before, create the account now as in Part C.
+7. The browser opens `http://localhost:8014`. Sign in with the account from Part C. If you did not try FaceMarQ before, create the account now as in Part C.
 
 FaceMarQ now starts with the computer. Nobody has to be signed in to Windows.
 
@@ -544,14 +544,14 @@ or router between the server and the units, give your network person this table,
 | Port | Who has to reach it | For |
 | --- | --- | --- |
 | 443 TCP (or 5443) | Office computers, phones and tablets in the company network | The web pages |
-| 8000 TCP (or 8100) | The wall terminals only | Punches and orders to terminals |
-| 8001 UDP (or 8101) | The wall terminals only | The sign that a terminal is alive |
+| 8016 TCP (or 8116) | The wall devices only | Punches and orders to devices |
+| 8016 UDP (or 8116) | The wall devices only | The sign that a device is alive |
 
-**Do not open these ports to the internet.** Terminals have no strong protection of their own. Units at other places are connected through a VPN.
+**Do not open these ports to the internet.** Devices have no strong protection of their own. Units at other places are connected through a VPN.
 
 ### F7. Check it
 
-- [ ] Restart the server. Wait three minutes. Open `http://localhost:5080`. You see the sign-in page.
+- [ ] Restart the server. Wait three minutes. Open `http://localhost:8014`. You see the sign-in page.
 - [ ] Turn on the nightly backup **today**: [Part M](#part-m-backups-updates-and-moving), M1.
 - [ ] Switch off sleep for this computer. In Windows: **Settings**, **System**, **Power**, and choose **Never** for sleep.
 
@@ -560,10 +560,10 @@ Only delete the folder `data` **inside it** as soon as the first backup exists. 
 
 ## Part G: Open it on other computers and phones
 
-**Takes:** 5 minutes per device. **You need:** Part F, the address card, and the file `FaceMarQ certificate.cer` on a USB stick or in an e-mail to yourself.
+**Takes:** 5 minutes per computer or phone. **You need:** Part F, the address card, and the file `FaceMarQ certificate.cer` on a USB stick or in an e-mail to yourself.
 
-Your server made its own certificate, and other devices do not know it yet. Until they do, the browser shows a warning such as "Your connection is
-not private". Install the certificate once on each device, and the warning is gone. Cameras on tablets need this too.
+Your server made its own certificate, and other computers, phones and tablets do not know it yet. Until they do, the browser shows a warning such as "Your connection is
+not private". Install the certificate once on each of them, and the warning is gone. Cameras on tablets need this too.
 
 > Install only the certificate file you took from **your own** server (`C:\FaceMarQ\FaceMarQ certificate.cer`), never one that somebody sends you.
 > Never copy other files from there.
@@ -619,10 +619,10 @@ A **role** says what somebody may do. The **units** of an account say where. Giv
 | Role | For | Sees and does |
 | --- | --- | --- |
 | **Administrator** | Two or three people you trust | Everything, in every company and unit. Only administrators can add other administrators |
-| **HR manager** | The head office | People, time, requests, closing months, reports and payroll, import from Excel. No users, no settings, no import of old records, and no installing of terminals or tablets |
-| **Unit HR** | HR in one mill | The people, faces, corrections, requests, reports and payroll export of their own unit. Cannot close months, set up regular reports, or install terminals and tablets |
+| **HR manager** | The head office | People, time, requests, closing months, reports and payroll, import from Excel. No users, no settings, no import of old records, and no installing of devices or tablets |
+| **Unit HR** | HR in one mill | The people, faces, corrections, requests, reports and payroll export of their own unit. Cannot close months, set up regular reports, or install devices and tablets |
 | **Supervisor** | Shift in charge | The attendance and the roster of their unit. Decides on requests only if you name them under **Setup**, **Leave setup**, **Who decides** |
-| **Terminal technician** | Whoever looks after the devices | Installs terminals and tablets, sends people to them, stores faces. Sees the names of people, but not the pages under **Today** and **Time** |
+| **Device technician** | Whoever looks after the devices | Installs devices and tablets, sends people to them, stores faces. Sees the names of people, but not the pages under **Today** and **Time** |
 | **Auditor** | Auditors | Reads, changes nothing |
 | **Employee** | Everybody | Only their own attendance, leave and requests |
 
@@ -690,7 +690,7 @@ With an account, people see their own days on their phone and ask for leave ther
 1. Open **People**, **Directory**. Click **Add a person**.
 2. Type the **Name**. Fill in the other fields if you know them. Click **Continue**.
 3. Choose the **Unit**.\
-   You see: **Device number** is filled in by itself. By this number the terminals know the person. Leave it.
+   You see: **Device number** is filled in by itself. By this number the devices know the person. Leave it.
 
    ![Where the person works](images/guide/person-where.png)
 
@@ -700,8 +700,8 @@ With an account, people see their own days on their phone and ask for leave ther
 
    ![When the person works](images/guide/person-when.png)
 
-7. Leave the tick at **Send to the terminal of the unit**, if you see it.\
-   If you see "This unit has no terminal yet", that is fine. The person is sent when the terminal is there.
+7. Leave the tick at **Send to the device of the unit**, if you see it.\
+   If you see "This unit has no device yet", that is fine. The person is sent when the device is there.
 8. Click **Add** with the name of the person.\
    You see: "… is added", and what you can do next.
 
@@ -709,15 +709,15 @@ With an account, people see their own days on their phone and ask for leave ther
 
 ### I2. Which face goes where
 
-There are three kinds of terminals, and each learns a face in its own way:
+There are three kinds of devices, and each learns a face in its own way:
 
-| Terminal | How it learns a face |
+| Device | How it learns a face |
 | --- | --- |
 | Tablet, phone or PC (kiosk) | You store the face in FaceMarQ: I3 |
-| Wall terminal, newer kind (VF) | From a clear photo of the person: open the profile, **More**, **Add a photo**. FaceMarQ sends it |
-| Wall terminal, classic kind (FA) | The person stands in front of **one** terminal once: I4. FaceMarQ copies the face to the others of this kind |
+| Wall device, newer kind (VF) | From a clear photo of the person: open the profile, **More**, **Add a photo**. FaceMarQ sends it |
+| Wall device, classic kind (FA) | The person stands in front of **one** device once: I4. FaceMarQ copies the face to the others of this kind |
 
-You see the kind on the page of each terminal, in the line **Kind**.
+You see the kind on the page of each device, in the line **Kind**.
 
 ### I3. Store a face for tablets
 
@@ -736,176 +736,176 @@ You see the kind on the page of each terminal, in the line **Kind**.
 5. You see: "Good pictures, and nobody else has this face." Click **Save face**.\
    You see: "… can now punch by face". It works at all tablets of the unit after a moment.
 
-### I4. Take a face at a classic wall terminal
+### I4. Take a face at a classic wall device
 
-1. Open **Terminals**, **Terminals** and click that terminal. Open the tab **People**.
-2. Find the person. If the list says **Missing**, the person is not on the terminal yet. Wait a minute, or choose **Send again** in the menu of step 3.
-3. Click the three dots at the end of the line, then **Take face at the terminal**.\
-   You see: "Ask the person to stand in front of the terminal. It takes the face as soon as it calls in."
+1. Open **Device Manager**, **Devices** and click that device. Open the tab **People**.
+2. Find the person. If the list says **Missing**, the person is not on the device yet. Wait a minute, or choose **Send again** in the menu of step 3.
+3. Click the three dots at the end of the line, then **Take face at the device**.\
+   You see: "Ask the person to stand in front of the device. It takes the face as soon as it calls in."
 
-   ![The menu of a person on a terminal](images/guide/terminal-person.png)
+   ![The menu of a person on a device](images/guide/device-person.png)
 
-4. The person stands in front of the terminal and follows its screen.\
-   You see: in the list the mark **Without face** disappears. If the terminal does nothing, look at the tab **Jobs**: it shows what the terminal answered.
+4. The person stands in front of the device and follows its screen.\
+   You see: in the list the mark **Without face** disappears. If the device does nothing, look at the tab **Jobs**: it shows what the device answered.
 
-### I5. Send people to more terminals
+### I5. Send people to more devices
 
-Everybody is sent to the terminals of their own unit by themselves. You need this page only for exceptions.
+Everybody is sent to the devices of their own unit by themselves. You need this page only for exceptions.
 
-1. Open **Terminals**, **Send people**.
+1. Open **Device Manager**, **Send people**.
 
-   ![Sending people to terminals](images/guide/send-people.png)
+   ![Sending people to devices](images/guide/send-people.png)
 
-2. Under **1. Choose terminals** choose where they should be able to punch.
-3. Under **2. Choose people** tick the people. **Not on every terminal** shows who is missing somewhere.
-4. Click the send button at the bottom. You can follow it under **Terminals**, **Jobs**.
+2. Under **1. Choose devices** choose where they should be able to punch.
+3. Under **2. Choose people** tick the people. **Not on every device** shows who is missing somewhere.
+4. Click the send button at the bottom. You can follow it under **Device Manager**, **Jobs**.
 
 ### I6. When somebody moves or leaves
 
 - **To another unit:** open the person, **Transfer**, choose the **New unit** and the **First day there**, and click **Transfer** at the bottom.
-- **Leaves:** open the person, **More**, **Mark as left**. Choose the **Last day** and the **Reason**, and click **Mark as left**. After the last day the person is removed from the terminals. All attendance stays.
+- **Leaves:** open the person, **More**, **Mark as left**. Choose the **Last day** and the **Reason**, and click **Mark as left**. After the last day the person is removed from the devices. All attendance stays.
 - **May not enter for some time:** open the person, **More**, **Block**. Choose from when until when, type a **Reason**, and click **Block**.
 
-## Part J: Connect the wall terminals
+## Part J: Connect the wall devices
 
-**Takes:** 20 minutes for the first terminal, 10 for each other. **You need:** [Part F](#part-f-install-it-for-everybody), the address card, a FaceMarQ account with the role **Administrator** or **Terminal technician**, the administrator number and passcode of the terminal, a USB stick (FAT32), a phone for photos.
+**Takes:** 20 minutes for the first device, 10 for each other. **You need:** [Part F](#part-f-install-it-for-everybody), the address card, a FaceMarQ account with the role **Administrator** or **Device technician**, the administrator number and passcode of the device, a USB stick (FAT32), a phone for photos.
 
-> A terminal reports to **one** server only. From the moment you change its address, its punches arrive in FaceMarQ and no longer in the old software.
-> If your payroll still comes from the old software, begin with a terminal that few people use, and not in the last days of a pay month.
+> A device reports to **one** server only. From the moment you change its address, its punches arrive in FaceMarQ and no longer in the old software.
+> If your payroll still comes from the old software, begin with a device that few people use, and not in the last days of a pay month.
 
-Choose **one** terminal. The steps for all others are the same, a week later.
+Choose **one** device. The steps for all others are the same, a week later.
 
 ### J1. Tell FaceMarQ about it
 
-Did you import the old records? Then the terminal is in the list already. Open **Terminals**, **Terminals**, click it, click **Show the settings**, and go on with J2.
+Did you import the old records? Then the device is in the list already. Open **Device Manager**, **Devices**, click it, click **Show the settings**, and go on with J2.
 It says **Not connected yet**, although it still works with the old system. That is right: it has not called FaceMarQ so far.
-Not in the list? Click **Retired** above it: a terminal that was silent for more than 90 days stands there. Open it, tab **Settings**, and click **Bring it back**.
+Not in the list? Click **Retired** above it: a device that was silent for more than 90 days stands there. Open it, tab **Settings**, and click **Bring it back**.
 Do people of another unit punch there too? Choose their units on the tab **Settings** under **People of other units who punch here** before you go on.
 
-1. Open **Terminals**, **Terminals** and click **Install a terminal**.
+1. Open **Device Manager**, **Devices** and click **Install a device**.
 
-   ![Which kind of terminal](images/guide/terminal-kind.png)
+   ![Which kind of device](images/guide/device-kind.png)
 
-2. Choose **Classic face terminal (FA)** or **Newer face terminal (VF)**. Not sure? Choose one. FaceMarQ corrects it when the terminal calls.
-3. **Serial number**: 16 digits, on a sticker on the back or bottom of the terminal. Count them, then click **Continue**. If the number is shorter or longer, FaceMarQ asks once more.
+2. Choose **Classic face device (FA)** or **Newer face device (VF)**. Not sure? Choose one. FaceMarQ corrects it when the device calls.
+3. **Serial number**: 16 digits, on a sticker on the back or bottom of the device. Count them, then click **Continue**. If the number is shorter or longer, FaceMarQ asks once more.
 4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it. If people of another unit punch here too, choose their units under **People of other units who punch here**. **Contact**: whom to call when it is offline. The names come from **Setup**, **Units**, tab **Contacts** (D2).
 
-   ![Where the terminal hangs](images/guide/terminal-place.png)
+   ![Where the device hangs](images/guide/device-place.png)
 
 5. Click **Install**.\
-   You see: the page **Connect East Mill gate** with the numbers you need at the terminal, and "Waiting for the first contact". Leave this page open, or take a photo of it.
+   You see: the page **Connect East Mill gate** with the numbers you need at the device, and "Waiting for the first contact". Leave this page open, or take a photo of it.
 
-   ![The numbers to enter on the terminal](images/guide/terminal-connect.png)
+   ![The numbers to enter on the device](images/guide/device-connect.png)
 
-### J2. Save what is on the terminal
+### J2. Save what is on the device
 
-A terminal can hold punches the old server never got. Save them before you change anything. Now go to the terminal.
+A device can hold punches the old server never got. Save them before you change anything. Now go to the device.
 
 1. Press **Menu** and sign in as administrator.
 2. Take a photo of **every** settings page, above all of the page with the server address. These photos are your way back.
 3. Open **USB Management** and put the USB stick in.
 4. Open **Export Management** and export, one after the other: **Exp. Admin**, **Exp. All Users**, **Exp. Config. File** and the attendance records.
 
-> **Never** choose *default settings*, *clear* or *initialise* on the terminal. That deletes the people and their faces.
+> **Never** choose *default settings*, *clear* or *initialise* on the device. That deletes the people and their faces.
 
 ### J3. Enter the new address
 
 1. Press **Menu**, then **System Settings**, **Communication**, **Network**.
-2. Leave the terminal's **own** IP address as it is.
+2. Leave the device's **own** IP address as it is.
 3. Open **Push to Server**. In some versions it is called *Server* or *Real-time*.
 4. Enter the values from your address card:
 
-   | On the terminal | What you enter |
+   | On the device | What you enter |
    | --- | --- |
    | Switch | **On** |
    | Server IP | The address of the FaceMarQ server, for example `192.0.2.10` |
-   | Command port | `8000`, or `8100` if your address card says so |
-   | Heartbeat port | `8001`, or `8101` if your address card says so |
+   | Command port | `8016`, or `8116` if your address card says so |
+   | Heartbeat port | `8016` too, or `8116` if your address card says so |
 
-5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the terminal for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
-6. Save. Restart the terminal if it asks for it.
+5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the device for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
+6. Save. Restart the device if it asks for it.
 
-The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Heartbeat port**. On terminals they differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
+The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Heartbeat port**. On devices they differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
 
 ### J4. See it come online
 
 1. Go back to the page in FaceMarQ. Usually within a minute "Waiting for the first contact" changes to **Connected**. After five minutes go through the list below.
 
-   ![The terminal has called in](images/guide/terminal-connected.png)
+   ![The device has called in](images/guide/device-connected.png)
 
-2. Click **Open terminal**.\
+2. Click **Open device**.\
    You see: **Online**, how many faces it holds, and whether its clock is right.
 3. The box **Clock** has to say **Right**. If it says **Not read yet**, wait a minute or two. If it is wrong, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
-4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. Nobody is removed until you answer. Do it in this order:
+4. If you see a yellow box "… people should not be on this device", the device knows people who left or belong to another unit. Nobody is removed until you answer. Do it in this order:
    - First click **More**, **Fetch faces of all**, and wait until the tab **Jobs** shows that it is done. Then FaceMarQ has a copy of the faces.
    - Click **See who** and read **all** names. Whoever still punches at this gate: click the three dots beside the name, then **Keep here**.
    - When nobody who punches here is left in the list, click **Remove**. It removes everybody still in the list.
 
-   Not sure? Leave the box. FaceMarQ waits as long as you need, and these people can go on punching there. Once nobody is left on the terminal who should not be there,
-   FaceMarQ takes people off by itself when they leave or move. It asks again when more than 20 would go at once, or when it finds somebody on the terminal it did not know about.
+   Not sure? Leave the box. FaceMarQ waits as long as you need, and these people can go on punching there. Once nobody is left on the device who should not be there,
+   FaceMarQ takes people off by itself when they leave or move. It asks again when more than 20 would go at once, or when it finds somebody on the device it did not know about.
 
 **It stays at "Waiting"?** Check in this order:
 
-1. Are the numbers on the terminal exactly those on the page? Look at every digit.
-2. Open **Terminals**. If you see "A new terminal is calling in", the serial number was mistyped. Open the terminal you entered, tab **Settings**, click **Replace**, type the right number, choose the kind, and click **Replace device**.
-3. On a PC beside the terminal, open **PowerShell** from the Start menu and type this, with your address and port:
+1. Are the numbers on the device exactly those on the page? Look at every digit.
+2. Open **Device Manager**, **Devices**. If you see "A new device is calling in", the serial number was mistyped. Open the device you entered, tab **Settings**, click **Replace**, type the right number, choose the kind, and click **Replace device**.
+3. On a PC beside the device, open **PowerShell** from the Start menu and type this, with your address and port:
 
    ```
-   Test-NetConnection 192.0.2.10 -Port 8000
+   Test-NetConnection 192.0.2.10 -Port 8016
    ```
 
    `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it: give the table in F6 to your network person.
-4. Does the terminal have a *communication password*? Write it down, then remove it on the terminal.
+4. Does the device have a *communication password*? Write it down, then remove it on the device.
 
 ### J5. Test it for a week
 
-- [ ] Somebody punches. Within seconds you see the punch on the page of the terminal, tab **Punches**, with the right name and time. HR sees it under **Today**, **Live punches** too.
-- [ ] On the page of the terminal click **More**, **Read punches again** and choose the last weeks (at most 62 days at a time). Missing punches come in, and none is counted twice.
+- [ ] Somebody punches. Within seconds you see the punch on the page of the device, tab **Punches**, with the right name and time. HR sees it under **Today**, **Live punches** too.
+- [ ] On the page of the device click **More**, **Read punches again** and choose the last weeks (at most 62 days at a time). Missing punches come in, and none is counted twice.
 
-  ![More things a terminal can do](images/guide/terminal-more.png)
+  ![More things a device can do](images/guide/device-more.png)
 
-- [ ] Click **More**, **Fetch faces of all**. FaceMarQ then keeps a copy of the faces on the terminal. If the terminal breaks one day, the new one gets them from FaceMarQ, and nobody has to queue up again.
+- [ ] Click **More**, **Fetch faces of all**. FaceMarQ then keeps a copy of the faces on the device. If the device breaks one day, the new one gets them from FaceMarQ, and nobody has to queue up again.
 - [ ] Add a new person ([Part I](#part-i-people-and-their-faces)). After a few minutes and with their face stored, they can punch.
-- [ ] Pull the network cable of the terminal, let somebody punch, plug it in again. The punch arrives.
+- [ ] Pull the network cable of the device, let somebody punch, plug it in again. The punch arrives.
 - [ ] On the last day compare the register with the gate's own list or your own notes.
 
 ### J6. The way back
 
-Enter the **old** server address, the old ports and, if there was one, the old communication password on the terminal again. They are on your photos. The terminal then reports to the old software as before.
+Enter the **old** server address, the old ports and, if there was one, the old communication password on the device again. They are on your photos. The device then reports to the old software as before.
 The punches it sent to FaceMarQ in between stay in FaceMarQ. Compare them with the old software and add there by hand what is missing.
 
-### J7. The other terminals
+### J7. The other devices
 
-One unit per day, at a quiet hour, not in the last days of a pay month. For each terminal do J1 to J4. Tick them off:
+One unit per day, at a quiet hour, not in the last days of a pay month. For each device do J1 to J4. Tick them off:
 
 - [ ] Photos of the settings, and the export on the USB stick
 - [ ] New address entered, **Online** in FaceMarQ
 - [ ] The box **Clock** says **Right**
-- [ ] One punch seen on the tab **Punches** of the terminal
+- [ ] One punch seen on the tab **Punches** of the device
 - [ ] **Read punches again** for the last weeks
 - [ ] **More**, **Fetch faces of all**
 
-![All terminals at a glance](images/guide/terminals.png)
+![All devices at a glance](images/guide/devices.png)
 
 | State | Meaning |
 | --- | --- |
 | **Online** | All is well |
 | **Quiet** | No sign for a short time. Wait a little |
-| **Offline** | No contact for more than 15 minutes. Check power and network. The terminal keeps its punches and sends them later |
-| **Not connected yet** | It never called FaceMarQ itself. An imported terminal that still works with the old system says this too |
+| **Offline** | No contact for more than 15 minutes. Check power and network. The device keeps its punches and sends them later |
+| **Not connected yet** | It never called FaceMarQ itself. An imported device that still works with the old system says this too |
 | **Retired** | Taken out of use |
 
-**A terminal breaks?** The new device takes over the name, the unit and the people. Faces come along if they were fetched before (see the list above).
+**A device breaks?** The new device takes over the name, the unit and the people. Faces come along if they were fetched before (see the list above).
 
-1. Open the broken terminal in the list, tab **Settings**, and click **Replace**.
+1. Open the broken device in the list, tab **Settings**, and click **Replace**.
 2. Type the **Serial number** of the new device, choose the kind, and click **Replace device**.
 3. At the new device do J3, then J4.
 
-## Part K: A tablet as a terminal
+## Part K: A tablet as a kiosk
 
-**Takes:** 10 minutes. **You need:** a FaceMarQ account with the role **Administrator** or **Terminal technician**, a tablet, phone or PC with a front camera, connected to the company network, with the certificate from [Part G](#part-g-open-it-on-other-computers-and-phones), and people with stored faces ([Part I](#part-i-people-and-their-faces), I3).
+**Takes:** 10 minutes. **You need:** a FaceMarQ account with the role **Administrator** or **Device technician**, a tablet, phone or PC with a front camera, connected to the company network, with the certificate from [Part G](#part-g-open-it-on-other-computers-and-phones), and people with stored faces ([Part I](#part-i-people-and-their-faces), I3).
 
-1. On your computer open **Terminals**, **Kiosks**. Click **Add a kiosk**.
+1. On your computer open **Device Manager**, **Kiosks**. Click **Add a kiosk**.
 
    ![A new kiosk](images/guide/kiosk-add.png)
 
@@ -916,7 +916,7 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
    ![The address and the code](images/guide/kiosk-code.png)
 
 4. On the tablet open Chrome and type the address, for example `https://192.0.2.10/kiosk`.\
-   You see: **Make this device a terminal**.
+   You see: **Make this device a kiosk**.
 
    ![On the tablet](images/guide/kiosk-pair.png)
 
@@ -927,12 +927,12 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
 8. On Android switch on **Screen pinning** (search for it in the settings), so nobody can leave the page.
 9. Mount the tablet at 1.4 to 1.5 m. The light should fall on the face and not come from behind it. Keep it out of direct sun, and always on the charger.
 10. Punch yourself.\
-    You see: your name and the time on the tablet, and the punch on its page under **Terminals**, **Terminals**, tab **Punches**.
+    You see: your name and the time on the tablet, and the punch on its page under **Device Manager**, **Devices**, tab **Punches**.
 
 **Good to know**
 
 - Without network the tablet goes on working and sends the punches later.
-- **Service page:** press the company name at the top left of the tablet for two seconds. Type the service code and tap **Open**. An administrator or technician finds the code under **Terminals**, **Kiosks**, as soon as the tablet is paired. On the service page you can choose the camera, language and sound, or unpair the device.
+- **Service page:** press the company name at the top left of the tablet for two seconds. Type the service code and tap **Open**. An administrator or technician finds the code under **Device Manager**, **Kiosks**, as soon as the tablet is paired. On the service page you can choose the camera, language and sound, or unpair the device.
 - **Type your number** helps when a face is not known. A PIN is not needed, but safer: an administrator or HR opens the profile, **More**, **Set a kiosk PIN**. A punch by number counts only after HR has approved it: L4.
 - Recognition with helmets, dust or poor light has not been measured yet. Try it at a quiet door first.
 
@@ -948,7 +948,7 @@ One unit per day, at a quiet hour, not in the last days of a pay month. For each
    ![The morning at a glance](images/guide/today.png)
 
 2. Look at **To do** on the right. Everything that waits for you is there. Click each line.
-3. Look at **Terminals**. If one is offline, call the person whose name is there. No name? Enter one: [Part D](#part-d-the-first-settings), D2, "Whom to call".
+3. Look at the box **Devices**. If a device is offline, call the person whose name is there. No name? Enter one: [Part D](#part-d-the-first-settings), D2, "Whom to call".
 4. Click the bell at the top right and read the alerts.
 
 ### L2. HR, decide requests
@@ -1005,9 +1005,9 @@ The same as L1 to L4, but only for your own unit. New people: [Part I](#part-i-p
 
 ### L6. Technician, every morning
 
-1. Open **Terminals**, **Terminals**. Click **Offline** and **Need attention**.
-2. Go to each terminal that is offline. Check the power, then the network cable.
-3. Open **Terminals**, **Jobs**. If a job failed, read the reason beside it. [Part O](#part-o-when-something-does-not-work) explains them.
+1. Open **Device Manager**, **Devices**. Click **Offline** and **Need attention**.
+2. Go to each device that is offline. Check the power, then the network cable.
+3. Open **Device Manager**, **Jobs**. If a job failed, read the reason beside it. [Part O](#part-o-when-something-does-not-work) explains them.
 
 ### L7. Every week
 
@@ -1106,7 +1106,7 @@ The commands in this part are typed into an administrator window. It is always o
 powershell -ExecutionPolicy Bypass -File C:\FaceMarQ\facemarq.ps1 backup -To E:\Backups
 ```
 
-During a backup FaceMarQ stops for about a minute. Terminals keep their punches and send them afterwards. The last 14 copies are kept, older ones are deleted.
+During a backup FaceMarQ stops for about a minute. Devices keep their punches and send them afterwards. The last 14 copies are kept, older ones are deleted.
 
 - [ ] Every week: look whether there is a folder from last night. A name that ends in `-unfinished` is a copy that broke off, usually because the disk is full. Make room and run the command from step 1 again.
 - [ ] Every month: look into the newest folder. The folder `db` and the file `facemarq.key` have to be there.
@@ -1126,7 +1126,7 @@ Everything entered after the backup is gone afterwards, so think twice. The pres
 
 3. You see: "Restored from …" and where the data from before is.\
    If you see "The backup was not brought back. FaceMarQ runs with the data from before.", nothing is lost. The line above it says why.
-4. On the page of each terminal click **More**, **Read punches again** from the day of the backup on. The punches since then come back from the terminals.
+4. On the page of each device click **More**, **Read punches again** from the day of the backup on. The punches since then come back from the devices.
 
 ### M3. Update to a new version
 
@@ -1155,8 +1155,8 @@ Take an hour in which few people punch. Do steps 2 to 4 without a break.
    ```
 
 4. New computer: plug in the disk and go back to the backup as in M2. Now all people, punches and accounts are there.
-5. Best: let the network person give the new computer the **old address**, restart it, and do the step in M6. If also the ports on the new address card are the same as before, the terminals find it by themselves. Otherwise enter the new values on every terminal ([Part J](#part-j-connect-the-wall-terminals), J3).
-6. On the page of every terminal click **More**, **Read punches again**, from the day of the backup on. The punches made during the move come in.
+5. Best: let the network person give the new computer the **old address**, restart it, and do the step in M6. If also the ports on the new address card are the same as before, the devices find it by themselves. Otherwise enter the new values on every device ([Part J](#part-j-connect-the-wall-devices), J3).
+6. On the page of every device click **More**, **Read punches again**, from the day of the backup on. The punches made during the move come in.
 7. Install the **new** certificate on computers, phones and tablets ([Part G](#part-g-open-it-on-other-computers-and-phones)). The old one no longer fits.
 8. Turn on the nightly backup on the new computer (M1).
 
@@ -1176,7 +1176,7 @@ If there is a second administrator: **Setup**, **Users**, click the user, **New 
 
 ### M6. A new certificate: after two years, or when the address changed
 
-The certificate from the installation is valid for 24 months. Put the date into your calendar. After it, browsers warn again. Terminals on the wall are not affected.
+The certificate from the installation is valid for 24 months. Put the date into your calendar. After it, browsers warn again. Devices on the wall are not affected.
 
 1. Make a backup (M1, "One copy now").
 2. In the administrator window type:
@@ -1186,7 +1186,7 @@ The certificate from the installation is valid for 24 months. Put the date into 
    ```
 
 3. You see: "A new certificate was made." and the address card. Compare it with the old one. After two years all numbers have to be the same.
-4. Install the new `FaceMarQ certificate.cer` on all devices ([Part G](#part-g-open-it-on-other-computers-and-phones)).
+4. Install the new `FaceMarQ certificate.cer` on all computers, phones and tablets ([Part G](#part-g-open-it-on-other-computers-and-phones)).
 
 **You installed with a name of your own (F4) and the name or number has changed?** Then give all of them again in step 2, the most used one first,
 with commas and **without** spaces:
@@ -1195,7 +1195,7 @@ with commas and **without** spaces:
 powershell -ExecutionPolicy Bypass -File C:\FaceMarQ\facemarq.ps1 install -NewCertificate -Name attendance.example.com,192.0.2.10
 ```
 
-Has the address changed, the terminals need the new one too: [Part J](#part-j-connect-the-wall-terminals), J3.
+Has the address changed, the devices on the wall need the new address too: [Part J](#part-j-connect-the-wall-devices), J3.
 
 ### M7. Remove FaceMarQ
 
@@ -1207,10 +1207,10 @@ Use the command `uninstall` from M4. You see: "Removed. All data is still in …
 
 Only when all of this is true:
 
-- [ ] Every wall terminal is **Online** in FaceMarQ.
+- [ ] Every wall device is **Online** in FaceMarQ.
 - [ ] At least one month was closed with FaceMarQ and paid from it.
 - [ ] The nightly backup of FaceMarQ works.
-- [ ] You have the administrator number and passcode of **every** terminal. Ask the old supplier for them **before** you end the contract.
+- [ ] You have the administrator number and passcode of **every** device. Ask the old supplier for them **before** you end the contract.
 
 Keep this order. Until step 8 you can go back at any time.
 
@@ -1221,10 +1221,10 @@ Keep this order. Until step 8 you can go back at any time.
 4. Open **Services** from the Start menu. Find the services of SmartFace. Right-click each one, choose **Properties**, click **Stop**, set **Startup type** to **Disabled**, and click **OK**.
    Take care: do **not** stop services whose names begin with FaceMarQ.
 5. Open **IIS Manager** (the Windows program that runs websites). Click the SmartFace site and choose **Stop** on the right. Then open **Application Pools** and stop the pool of this site too.
-6. Check FaceMarQ: all terminals **Online**, new punches under **Live punches**.
+6. Check FaceMarQ: all devices **Online**, new punches under **Live punches**.
 7. Wait a month.
 
-   **The way back until here:** in **Services** set **Startup type** back to **Automatic** and click **Start**. In **IIS Manager** start the pool and the site. Then enter the old address on the terminals ([Part J](#part-j-connect-the-wall-terminals), J6).
+   **The way back until here:** in **Services** set **Startup type** back to **Automatic** and click **Start**. In **IIS Manager** start the pool and the site. Then enter the old address on the devices ([Part J](#part-j-connect-the-wall-devices), J6).
 8. Nobody missed anything? Remove the site in IIS and uninstall the services.
 9. Have the ports of the old software closed in the firewall and router, and end the remote access of the old supplier. Does FaceMarQ run on the same server? Then do **not** close the ports on your address card.
 10. Change the passwords the old software used, above all that of the database administrator (`sa`). Such passwords stand in its settings files in plain text.
@@ -1233,7 +1233,7 @@ Keep this order. Until step 8 you can go back at any time.
 
 **Do not delete the old database.** Take it offline when you are sure, and keep the backup for as long as the law asks you to keep attendance records.
 
-FaceMarQ took ports 8100 and 8101 because the old software held 8000 and 8001? Leave it like that. There is no need to change it back.
+FaceMarQ took port 8116 because something else held 8016? Leave it like that. There is no need to change it back.
 
 ## Part O: When something does not work
 
@@ -1247,7 +1247,7 @@ Errors in the black or blue window are red. Only the first sentence matters. A g
 | --- | --- |
 | "Windows protected your PC" | Only if the folder comes from somebody you trust: **More info**, **Run anyway** |
 | "… is missing. Copy the whole FaceMarQ folder again." | The folder is not complete, or you started it inside a zip file. Right-click the zip file, **Extract All**, and start from the new folder |
-| "Another program uses port 5080." or "Port 5080 is used by another program." | Double-click **Stop trying FaceMarQ** in the folder where you tried it. If that does not help, restart the computer |
+| "Another program uses port 8014." or "Port 8014 is used by another program." | Double-click **Stop trying FaceMarQ** in the folder where you tried it. If that does not help, restart the computer |
 | "Port … is used by another program. Choose another one, for example: …" | Install as in F4 and add to the line what the message suggests |
 | "FaceMarQ was not installed, because Windows did not get your permission." | Start again and click **Yes**. You need a Windows login with administrator rights |
 | "This needs administrator rights." | Open the window as described at the start of [Part M](#part-m-backups-updates-and-moving) |
@@ -1255,7 +1255,7 @@ Errors in the black or blue window are red. Only the first sentence matters. A g
 | "Failed to start service …", also "Service 'FaceMarQ' cannot be started" | Restart the computer and wait three minutes. If it does not help, go to the end of this part |
 | "FaceMarQ is installed in … already. Leave out -Folder to update it there." | Type the command again without `-Folder` |
 | "The database did not start. The reason is in …" | Open the file it names and read the last lines. Often the disk is full or the antivirus blocks the folder |
-| "FaceMarQ did not answer at …" | Wait two minutes and open `http://localhost:5080`. If nothing comes, restart the computer. The reason is in the place the message names. For "Event Viewer": click **Start**, type `Event Viewer`, open **Windows Logs**, **Application**, and look for lines with a red sign and the source **FaceMarq.Server** or **.NET Runtime** |
+| "FaceMarQ did not answer at …" | Wait two minutes and open `http://localhost:8014`. If nothing comes, restart the computer. The reason is in the place the message names. For "Event Viewer": click **Start**, type `Event Viewer`, open **Windows Logs**, **Application**, and look for lines with a red sign and the source **FaceMarq.Server** or **.NET Runtime** |
 | "Running scripts is disabled on this system" | First type `Set-ExecutionPolicy -Scope Process Bypass`, then the command again |
 | "Daily backups need FaceMarQ to be installed first." | Do [Part F](#part-f-install-it-for-everybody) first |
 | "Say which backup, for example: …" | The folder after `-From` is wrong. It has to be the one that contains the folder `db` and the file `facemarq.key` |
@@ -1268,7 +1268,7 @@ Errors in the black or blue window are red. Only the first sentence matters. A g
 | The same warning although the certificate is installed | Close all browser windows and open it again. Type exactly the address from the address card. Is the certificate older than 24 months? See M6 |
 | "This site can't be reached" | Did you type `https://`? Does your address end in `:5443`? Is the server on? Is your phone in the company Wi-Fi? |
 | "FaceMarQ cannot be reached" | The page is open, but the server does not answer. Wait a minute: perhaps a backup is running. Otherwise look at the server |
-| "Enter the setup code from the server's log." | You create the first account from another computer. Do it on the server itself, at `http://localhost:5080`. No code is needed there |
+| "Enter the setup code from the server's log." | You create the first account from another computer. Do it on the server itself, at `http://localhost:8014`. No code is needed there |
 | "The user name or password is not right." | Look at capital letters. After five wrong passwords the account is locked for 15 minutes |
 | "Too many wrong attempts from this device." | Wait 15 minutes, or use another device. **Unlock** does not help here, because the device is blocked and not the account |
 | "This password is too easy to guess." | Take a longer one, for example a short sentence |
@@ -1292,26 +1292,26 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | "Only months that are over can be copied and closed." | Choose an earlier month under **Last month to close** |
 | "The old system is away" or "The old system cannot be reached" | The old server is off or the network is down. FaceMarQ fetches the missing punches when it is back |
 
-### Wall terminals
+### Wall devices
 
 | You see | What to do |
 | --- | --- |
 | "Waiting for the first contact" for more than five minutes | The four checks in J4 |
-| "This server does not listen for wall terminals." | FaceMarQ is only being tried on this computer. Install it: [Part F](#part-f-install-it-for-everybody) |
+| "This server does not listen for wall devices." | FaceMarQ is only being tried on this computer. Install it: [Part F](#part-f-install-it-for-everybody) |
 | "The clock is … ahead" or "… behind" | Click **Set clock**. Punches of a clock that is less than 10 minutes wrong count with the wrong time: correct those days (L3) if somebody became late by it |
-| "… is offline" | Check power, then the network cable, then the router. The punches are safe in the terminal |
-| **All** terminals are offline | The server: is it on, has its address changed, was the firewall changed? |
-| "The clock of … is wrong" | It is more than 10 minutes wrong. Click **Set clock** on the page of the terminal. Its punches were kept aside: look at them under **Time**, **Exceptions**, **Not counted** |
-| "A new terminal is calling in" | Is it yours? Click **Install**. If you do not know the serial number, do not install it and ask |
-| "This terminal is already installed as …" or "This terminal was retired as …" | It came with the old records. Open it in the list under **Terminals**. A retired one can be brought back there, tab **Settings** |
-| "A second device says it is …" | Two devices use one serial number. If you moved the terminal or its address changed, wait a little. Otherwise find the second device |
-| "Someone unknown was enrolled at …" | Somebody entered a person directly on the terminal. Add the person in FaceMarQ, or remove the entry |
+| "… is offline" | Check power, then the network cable, then the router. The punches are safe in the device |
+| **All** devices are offline | The server: is it on, has its address changed, was the firewall changed? |
+| "The clock of … is wrong" | It is more than 10 minutes wrong. Click **Set clock** on the page of the device. Its punches were kept aside: look at them under **Time**, **Exceptions**, **Not counted** |
+| "A new device is calling in" | Is it yours? Click **Install**. If you do not know the serial number, do not install it and ask |
+| "This device is already installed as …" or "This device was retired as …" | It came with the old records. Open it in the list under **Device Manager**. A retired one can be brought back there, tab **Settings** |
+| "A second device says it is …" | Two devices use one serial number. If you moved the device or its address changed, wait a little. Otherwise find the second device |
+| "Someone unknown was enrolled at …" | Somebody entered a person directly on the device. Add the person in FaceMarQ, or remove the entry |
 | "Should people be removed from …?" | They left, are blocked or belong to another unit. Click **See who**, and **Keep here** for those who still punch there. Then **Remove**. Nobody is removed until you answer |
-| Job failed: "The terminal is full." | Remove people who do not punch there |
-| Job failed: "The terminal has this person without a face." | Take the face: [Part I](#part-i-people-and-their-faces), I4 |
-| Job failed: "This model cannot do that." | Do this step on the terminal itself |
-| Job failed: "This person has no number for terminals." | Open the person and enter a **Device number** |
-| Punches from last week are missing | On the page of the terminal: **More**, **Read punches again** |
+| Job failed: "The device is full." | Remove people who do not punch there |
+| Job failed: "The device has this person without a face." | Take the face: [Part I](#part-i-people-and-their-faces), I4 |
+| Job failed: "This model cannot do that." | Do this step on the device itself |
+| Job failed: "This person has no number for devices." | Open the person and enter a **Device number** |
+| Punches from last week are missing | On the page of the device: **More**, **Read punches again** |
 
 ### Tablets
 
@@ -1319,7 +1319,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | --- | --- |
 | "This address is not secure, so the browser will not allow the camera." | Type the address with `https://`, and install the certificate: [Part G](#part-g-open-it-on-other-computers-and-phones) |
 | "The camera does not work" | Tap the lock or the sign left of the address in Chrome, **Permissions**, **Camera**, **Allow**. Close other apps that use the camera |
-| "This code is not right, or it has run out." | Make a new one: **Terminals**, **Kiosks**, **Show a pairing code** |
+| "This code is not right, or it has run out." | Make a new one: **Device Manager**, **Kiosks**, **Show a pairing code** |
 | "Your face is not known here" | Is a face stored (I3)? Does the person belong to the unit of the tablet? |
 | "Your office will confirm this punch." | All is well. HR approves it under **Time**, **Exceptions**, tab **To approve** (L4) |
 | "It is too dark here" | More light on the face, less light behind it |
@@ -1329,10 +1329,10 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 
 | You see | What to do |
 | --- | --- |
-| Everybody is absent today | Look at **Terminals**. Probably the terminal is offline. The days are worked out again when the punches arrive |
+| Everybody is absent today | Look at **Device Manager**. Probably the device is offline. The days are worked out again when the punches arrive |
 | Somebody came but is shown as absent | Look under **Time**, **Exceptions**, **Not counted** and **To approve**. Otherwise add the punch (L3) |
 | Somebody is late every day although they are not | The shift is wrong. Open the day in the register and read **Why this result**. Then correct the shift in the profile, tab **Working rules** |
-| "No data" | FaceMarQ has nothing from the terminal for this day, so it does not say "absent" |
+| "No data" | FaceMarQ has nothing from the device for this day, so it does not say "absent" |
 | I changed a shift, but old days stay the same | Open **Time**, **Closing months**, **Work out days again**, and choose the period |
 | A day cannot be corrected | The month is closed. **Reopen** it under **Closing months** |
 | Employee sees "Punching by phone is not switched on for you." | HR opens the person and switches on **May punch with their phone**. The unit also needs its place on the map: **Setup**, **Units** |
@@ -1343,7 +1343,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 
 ### If nothing helps
 
-1. Restart the server and wait three minutes. This is safe: terminals keep their punches.
+1. Restart the server and wait three minutes. This is safe: devices keep their punches.
 2. Open **Setup**, **System** and take a picture of the page. It shows the version, the disk and the last nightly run.
 3. Write down what you clicked, what you saw, and at what time.
 4. Give this to the person who looks after FaceMarQ. **Never** send passwords, the file `facemarq.key` or a backup along.
@@ -1361,12 +1361,13 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | Closing a month | Fixing its figures, so that nobody can change them after payroll |
 | CSV | A plain table that Excel and payroll programs can read |
 | Database | The place where FaceMarQ keeps its records. It comes with FaceMarQ |
-| Device number | The number by which terminals know a person |
-| FA, VF | Two generations of wall terminals. Their faces do not fit each other |
+| Device | The face reader on the wall at the gate. Older papers call it a terminal |
+| Device number | The number by which devices know a person |
+| FA, VF | Two generations of wall devices. Their faces do not fit each other |
 | Firewall | Decides who may reach which port of a computer |
 | Grace | Minutes after the start of a shift that do not count as late |
-| Heartbeat | A short sign of life a terminal sends again and again |
-| Kiosk | A tablet, phone or PC used as a terminal |
+| Heartbeat | A short sign of life a device sends again and again |
+| Kiosk | A tablet, phone or PC used like a wall device |
 | Port | A numbered door of a computer. Each program listens at its own |
 | Punch | One time stamp: somebody showed their face and came or went |
 | Register | The list of all people of a day with their times |
@@ -1375,7 +1376,6 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | Server | The computer FaceMarQ runs on. Also the program itself |
 | Service | A program that Windows starts by itself, without anybody signing in |
 | SQL Server | The database program of the old system |
-| Terminal | The device at the gate that recognises faces |
 | Unit | A company, a mill or an office |
 | VPN | A protected connection between two places over the internet |
 | Weekly off | The regular free day of the week |

@@ -19,11 +19,11 @@ export default function Jobs() {
   const range = from && to ? { from, to } : null
   const filtered = !!(terminal || kind || from || at.text('q'))
   return (
-    <Page title="Jobs" lead="Everything FaceMarQ asked of the terminals, and what came of it. A job waits until its terminal calls in.">
+    <Page title="Jobs" lead="Everything FaceMarQ asked of the devices, and what came of it. A job waits until its device calls in.">
       <LinkOff link={list.data?.link} />
       <div className="filters tm-filters">
         <Search value={q} onChange={setQ} placeholder="Name or employee number" />
-        <Combobox aria-label="Terminal" size="sm" clearable placeholder="All terminals" options={(list.data?.terminals ?? []).filter((t) => t.family !== 'Kiosk').map((t) => ({ value: t.id, label: t.name, hint: t.unit }))} value={terminal} onChange={(v) => at.set({ terminal: v })} />
+        <Combobox aria-label="Device" size="sm" clearable placeholder="All devices" options={(list.data?.terminals ?? []).filter((t) => t.family !== 'Kiosk').map((t) => ({ value: t.id, label: t.name, hint: t.unit }))} value={terminal} onChange={(v) => at.set({ terminal: v })} />
         <Combobox<JobKind> aria-label="Kind of job" size="sm" clearable placeholder="All kinds" options={(Object.keys(kinds) as JobKind[]).map((k) => ({ value: k, label: kinds[k].label }))} value={(kind || null) as JobKind | null} onChange={(v) => at.set({ kind: v })} />
         {range ? (
           <span className="row">

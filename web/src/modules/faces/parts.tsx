@@ -22,7 +22,7 @@ export const moment = (t: string | null | undefined) => {
 
 export const states: Record<FaceState, { label: string; tone: Tone; icon: IconName }> = {
   Missing: { label: 'No face yet', tone: 'miss', icon: 'scan' },
-  OnWall: { label: 'Only on wall terminals', tone: 'late', icon: 'device-tablet' },
+  OnWall: { label: 'Only on wall devices', tone: 'late', icon: 'device-tablet' },
   Enrolled: { label: 'Enrolled', tone: 'ok', icon: 'check-circle' },
   Withdrawn: { label: 'Permission withdrawn', tone: 'away', icon: 'hand-palm' },
 }

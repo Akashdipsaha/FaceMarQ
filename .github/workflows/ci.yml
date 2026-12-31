@@ -44,7 +44,7 @@ jobs:
           sed -i "s/^FACEMARQ_DB_PASSWORD=.*/FACEMARQ_DB_PASSWORD=$(openssl rand -hex 16)/" .env
           docker compose up -d --build
           for i in $(seq 1 60); do
-            curl -fsSk https://localhost/health && exit 0
+            curl -fsSkL http://localhost:8014/health && docker compose exec -T server bash -c '</dev/tcp/127.0.0.1/8016' && exit 0
             sleep 2
           done
           docker compose ps

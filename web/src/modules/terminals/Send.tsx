@@ -24,7 +24,7 @@ export default function Send() {
   const everybody = useSend(() => call<number[]>('GET', url('terminals/send/people', { ...params, ids: true })), { after: (ids) => setPicked(new Set([...picked, ...ids])) })
   const send = useSend((what: SendWhat) => call<SendResult>('POST', 'terminals/send', { employees: [...picked].map(Number), terminals: chosen, what } satisfies SendInput), {
     areas: ['terminals'],
-    done: (r, what) => (what === 'Remove' ? (r.jobs ? `${plural(r.jobs, 'removal')} queued.` : 'None of them is on these terminals.') : sentWords(r)),
+    done: (r, what) => (what === 'Remove' ? (r.jobs ? `${plural(r.jobs, 'removal')} queued.` : 'None of them is on these devices.') : sentWords(r)),
     after: () => setPicked(new Set()),
   })
   const kinds = new Set(terminals.filter((t) => chosen.includes(t.id)).map((t) => t.family))
@@ -33,16 +33,16 @@ export default function Send() {
   const all = found.data?.rows.length ? found.data.rows.every((p) => picked.has(p.id)) : false
 
   return (
-    <Page title="Send people" lead="New people, faces and leavers are handled by themselves. Use this page to send someone at once, to another terminal, or to see who is missing.">
+    <Page title="Send people" lead="New people, faces and leavers are handled by themselves. Use this page to send someone at once, to another device, or to see who is missing.">
       <LinkOff link={list.data?.link} />
-      <Panel title="1. Choose terminals" sub={chosen.length ? names.join(', ') : 'The list below then shows who is on them.'}>
+      <Panel title="1. Choose devices" sub={chosen.length ? names.join(', ') : 'The list below then shows who is on them.'}>
         {list.data && terminals.length === 0 ? (
-          <Empty icon="device-tablet" title="No terminals to send to" action={<Button to="/terminals">Open terminals</Button>}>
+          <Empty icon="device-tablet" title="No devices to send to" action={<Button to="/devices">Open devices</Button>}>
             Tablets, phones and PCs with FaceMarQ keep themselves up to date.
           </Empty>
         ) : (
           <div className="row wrap">
-            <Combobox className="tm-pick" aria-label="Terminals" multiple noun="terminals" options={terminals.map((t) => ({ value: t.id, label: t.name, hint: `${t.unit}, ${familyShort[t.family]}` }))} value={chosen} onChange={(v) => at.set({ terminals: v })} placeholder="Choose terminals" loading={!list.data} />
+            <Combobox className="tm-pick" aria-label="Devices" multiple noun="devices" options={terminals.map((t) => ({ value: t.id, label: t.name, hint: `${t.unit}, ${familyShort[t.family]}` }))} value={chosen} onChange={(v) => at.set({ terminals: v })} placeholder="Choose devices" loading={!list.data} />
             <Button kind="quiet" disabled={chosen.length === terminals.length} onClick={() => at.set({ terminals: terminals.map((t) => t.id) })}>
               Choose all {count(terminals.length)}
             </Button>
@@ -64,13 +64,13 @@ export default function Send() {
           onChange={(v) => at.set({ need: v === 'all' ? null : v })}
           options={[
             { value: 'all', label: 'Everybody' },
-            { value: 'missing', label: 'Not on every terminal' },
+            { value: 'missing', label: 'Not on every device' },
             { value: 'face', label: 'Face missing there' },
             { value: 'none', label: 'No face stored' },
           ]}
         />
       </div>
-      {(need === 'missing' || need === 'face') && !chosen.length && <Note>Choose terminals first. Then this shows who is missing on them.</Note>}
+      {(need === 'missing' || need === 'face') && !chosen.length && <Note>Choose devices first. Then this shows who is missing on them.</Note>}
       {found.error && !found.data ? (
         <Retry error={found.error} again={() => void found.refetch()} />
       ) : (
@@ -90,17 +90,17 @@ export default function Send() {
             stale={found.isPlaceholderData}
             selected={picked}
             onSelect={setPicked}
-            empty={<Empty icon="users-three" title={need === 'all' ? 'Nobody matches' : 'Nobody is missing'}>{need === 'all' ? 'Try another name or filter. People who have left or are blocked cannot be sent.' : 'Everything these terminals need is there.'}</Empty>}
+            empty={<Empty icon="users-three" title={need === 'all' ? 'Nobody matches' : 'Nobody is missing'}>{need === 'all' ? 'Try another name or filter. People who have left or are blocked cannot be sent.' : 'Everything these devices need is there.'}</Empty>}
             columns={[
               { key: 'name', head: 'Name', phone: 'title', cell: (p) => <Person name={p.name} sub={p.empNo} src={file(p.photoId)} /> },
               { key: 'unit', head: 'Unit', cell: (p) => <span className="tm-two"><span>{p.unit}</span>{p.department && <small>{p.department}</small>}</span> },
-              { key: 'no', head: 'Terminal number', align: 'right', cell: (p) => (p.deviceNo == null ? <span className="tm-warn">None</span> : <span className="num">{p.deviceNo}</span>) },
+              { key: 'no', head: 'Device number', align: 'right', cell: (p) => (p.deviceNo == null ? <span className="tm-warn">None</span> : <span className="num">{p.deviceNo}</span>) },
               { key: 'face', head: 'Stored face', cell: (p) => <Stored p={p} fa={kinds.size ? kinds.has('Fa') : true} vf={kinds.size ? kinds.has('Vf') : true} /> },
               {
-                key: 'on', head: chosen.length ? `On ${plural(chosen.length, 'terminal')}` : 'On these terminals',
+                key: 'on', head: chosen.length ? `On ${plural(chosen.length, 'device')}` : 'On these devices',
                 cell: (p) =>
                   !chosen.length ? (
-                    <span className="faint">Choose terminals</span>
+                    <span className="faint">Choose devices</span>
                   ) : (
                     <span className="tm-two">
                       <span>{p.on === chosen.length ? (chosen.length === 1 ? 'Yes' : 'On all') : p.on === 0 ? 'No' : `${p.on} of ${chosen.length}`}</span>
@@ -118,7 +118,7 @@ export default function Send() {
           icon="user-minus"
           disabled={!chosen.length || send.isPending}
           onClick={async () => {
-            if (await confirm({ title: `Remove ${people(picked.size)} from ${plural(chosen.length, 'terminal')}?`, body: 'They can no longer punch there. They stay in FaceMarQ with all their punches, and are not sent there again by themselves.', action: `Remove ${people(picked.size)}`, danger: true })) send.mutate('Remove')
+            if (await confirm({ title: `Remove ${people(picked.size)} from ${plural(chosen.length, 'device')}?`, body: 'They can no longer punch there. They stay in FaceMarQ with all their punches, and are not sent there again by themselves.', action: `Remove ${people(picked.size)}`, danger: true })) send.mutate('Remove')
           }}
         >
           Remove
@@ -127,7 +127,7 @@ export default function Send() {
           Send name only
         </Button>
         <Button kind="primary" icon="paper-plane-tilt" disabled={!chosen.length} busy={send.isPending} onClick={() => send.mutate('Automatic')}>
-          {chosen.length ? `Send to ${plural(chosen.length, 'terminal')}` : 'Choose terminals above'}
+          {chosen.length ? `Send to ${plural(chosen.length, 'device')}` : 'Choose devices above'}
         </Button>
       </BulkBar>
     </Page>
@@ -140,7 +140,7 @@ function Stored({ p, fa, vf }: { p: SendPersonRow; fa: boolean; vf: boolean }) {
   return (
     <span className={`row ${yes.length ? '' : 'muted'}`} style={{ gap: 6 }}>
       <Icon name={yes.length ? 'check-circle' : 'x-circle'} size={18} fill={yes.length > 0} style={yes.length ? { color: 'var(--ok)' } : undefined} />
-      {!yes.length ? 'None' : no.length ? `Only for ${yes[0]} terminals` : 'Yes'}
+      {!yes.length ? 'None' : no.length ? `Only for ${yes[0]} devices` : 'Yes'}
     </span>
   )
 }

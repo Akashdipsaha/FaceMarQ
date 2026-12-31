@@ -1,4 +1,17 @@
-{$FACEMARQ_HOST} {
+# https on port 8014 with a certificate of its own. An address typed with http:// is sent on to https.
+{
+	default_sni {$FACEMARQ_HOST}
+	skip_install_trust
+	auto_https disable_redirects
+	servers :8014 {
+		protocols h1 h2
+		listener_wrappers {
+			http_redirect
+			tls
+		}
+	}
+}
+https://{$FACEMARQ_HOST}:8014, https://localhost:8014 {
 	{$FACEMARQ_TLS}
 	reverse_proxy server:5080 {
 		flush_interval -1

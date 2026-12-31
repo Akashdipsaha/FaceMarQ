@@ -1,8 +1,9 @@
 /*
   FaceMarQ design tokens.
 
-  Glass by design, quiet by nature: panes of frosted light over one still sky, and the blue of the logo as the accent. Colour is kept for
-  meaning, so an attendance state is the most colourful thing on any screen:
+  Glass by design: panes of light over one still sky, framed by the deep blue of the logo in the menu and in the band of the day.
+  Each area of the menu has a colour of its own (--a1, --a2), used only for the sign beside a page title and for shortcuts.
+  States have fixed colours:
     ok = present, late = came late, absent, away = weekly off or not expected,
     leave, holiday, half = half day, miss = a punch is missing.
   A state never appears without a word, letter or icon beside its colour.
@@ -28,16 +29,16 @@
     --blue-800: #002a63;
     --blue-900: #00204b;
 
-    --page: #eaf0f9;
+    --page: #e9f0fd;
     --surface: #fbfdff;
-    --sunken: rgb(239 245 253 / 0.72);
+    --sunken: rgb(233 242 255 / 0.72);
     --raised: #ffffff;
-    --hover: rgb(0 62 145 / 0.055);
-    --line: rgb(32 62 112 / 0.11);
+    --hover: rgb(20 87 204 / 0.07);
+    --line: rgb(26 66 140 / 0.12);
     --line-strong: rgb(32 62 112 / 0.23);
-    --ink: #171b26;
-    --ink-2: #4b5365;
-    --ink-3: #656d80;
+    --ink: #101a33;
+    --ink-2: #435069;
+    --ink-3: #5d6a84;
     --ink-disabled: #a6adbc;
 
     --logo-blue: #003e91;
@@ -47,44 +48,64 @@
     --logo-blue-2: #062f7a;
     --logo-green-1: #3fdcaa;
     --logo-green-2: #009e70;
-    --brand: var(--blue-600);
-    --brand-hover: var(--blue-700);
-    --brand-ink: var(--blue-600);
-    --brand-wash: var(--blue-50);
-    --brand-line: var(--blue-200);
+    --brand: #1457cc;
+    --brand-hover: #0f49b0;
+    --brand-bright: #1f6ae0;
+    --brand-ink: #1250bd;
+    --brand-wash: #e6effe;
+    --brand-line: #b7d0fa;
     --on-brand: #ffffff;
-    --focus: var(--blue-400);
+    --focus: #4a86ec;
 
     --sky:
-      radial-gradient(60vw 55vw at 6% -8%, #cfe2ff 0, transparent 68%), radial-gradient(48vw 46vw at 98% 4%, #cdf3e6 0, transparent 66%),
-      radial-gradient(56vw 52vw at 82% 104%, #d3defc 0, transparent 68%), radial-gradient(46vw 40vw at 18% 108%, #d9f1f7 0, transparent 68%), linear-gradient(#edf2fa, #edf2fa);
-    --glass: rgb(255 255 255 / 0.66);
-    --glass-field: rgb(255 255 255 / 0.74);
+      radial-gradient(60vw 55vw at 6% -8%, #bfd8ff 0, transparent 68%), radial-gradient(48vw 46vw at 98% 4%, #b9f0dc 0, transparent 66%),
+      radial-gradient(56vw 52vw at 82% 104%, #d5d3ff 0, transparent 68%), radial-gradient(46vw 40vw at 18% 108%, #c4ecfb 0, transparent 68%), linear-gradient(#ecf3ff, #ecf3ff);
+    --glass: rgb(255 255 255 / 0.84);
+    --glass-field: rgb(255 255 255 / 0.9);
     --glass-float: rgb(250 252 255 / 0.8);
     --glass-line: rgb(255 255 255 / 0.85);
     --glass-shine: inset 0 1px 0 rgb(255 255 255 / 0.9);
     --frost: blur(22px) saturate(1.7);
 
-    --rail: rgb(255 255 255 / 0.56);
-    --rail-ink: #4b5365;
-    --rail-ink-strong: #171b26;
-    --rail-hover: rgb(0 62 145 / 0.06);
-    --rail-active: rgb(255 255 255 / 0.92);
-    --rail-line: rgb(32 62 112 / 0.11);
+    --rail: radial-gradient(120% 34% at 100% 100%, rgb(0 188 126 / 0.42), transparent), radial-gradient(130% 40% at 0 0, #1c62d6, transparent), linear-gradient(178deg, #1255c4, #0a3a96 52%, #082c74);
+    --rail-plain: #0a3a96;
+    --rail-ink: #e6eeff;
+    --rail-ink-strong: #ffffff;
+    --rail-hover: rgb(255 255 255 / 0.11);
+    --rail-active: #ffffff;
+    --rail-on: #0d49b0;
+    --rail-line: rgb(255 255 255 / 0.2);
+    --rail-edge: rgb(255 255 255 / 0.24);
+    --rail-shadow: 0 18px 44px -16px rgb(8 44 116 / 0.55);
+
+    /* the band with the figures of the day, always with white text on it */
+    --band: radial-gradient(46% 190% at 100% 0, rgb(0 188 126 / 0.34), transparent), radial-gradient(52% 170% at 0 0, #1f68dc, transparent), linear-gradient(100deg, #1458cc, #0b3f9f 58%, #0a5b7c);
+    --band-chip: rgb(4 24 72 / 0.3);
+    --band-chip-over: rgb(4 24 72 / 0.46);
+    --band-line: rgb(255 255 255 / 0.22);
+
+    /* one pair for each area, checked for white signs on them */
+    --today-1: #2f7cf0;     --today-2: #1250bd;
+    --people-1: #8a68f2;    --people-2: #5b3cc9;
+    --time-1: #0f9e90;      --time-2: #08716f;
+    --terminals-1: #1490c4; --terminals-2: #0a5f96;
+    --reports-1: #e0762a;   --reports-2: #b34d10;
+    --setup-1: #64748f;     --setup-2: #3b4964;
+    --me-1: #17a06c;        --me-2: #0b7350;
 
     /* inverted surface: selection bar, toasts, tips */
     --invert: #1c2130;
     --on-invert: #f3f5fa;
 
     /* mark = fill for bars and dots, wash = tinted background, ink = text on the wash */
-    --ok: #177a4c;       --ok-wash: #e8f4ee;       --ok-ink: #17694a;
-    --late: #cc8606;     --late-wash: #fbf1dc;     --late-ink: #7d4e06;
-    --absent: #bf2f4f;   --absent-wash: #faeaee;   --absent-ink: #9c2541;
-    --away: #a9b0c0;     --away-wash: #eff1f5;     --away-ink: #4b5365;
-    --leave: #7257c7;    --leave-wash: #f0ecfa;    --leave-ink: #5a43a6;
-    --holiday: #2f7fae;  --holiday-wash: #e6f1f8;  --holiday-ink: #1f5f86;
-    --half: #17857d;     --half-wash: #e3f3f1;     --half-ink: #156a64;
-    --miss: #c5602a;     --miss-wash: #fbece3;     --miss-ink: #93431a;
+    --ok: #0f8f58;       --ok-wash: #dff6ea;       --ok-ink: #0b6442;
+    --late: #cc8606;     --late-wash: #fff0d0;     --late-ink: #7d4e06;
+    --absent: #d42f55;   --absent-wash: #fde7ec;   --absent-ink: #a11f40;
+    --away: #9ba7c0;     --away-wash: #ebf0f8;     --away-ink: #435069;
+    --leave: #7452dc;    --leave-wash: #eee8fe;    --leave-ink: #5a43a6;
+    --holiday: #1c80bd;  --holiday-wash: #dff1fc;  --holiday-ink: #1f5f86;
+    --half: #17857d;     --half-wash: #d9f5f1;     --half-ink: #156a64;
+    --miss: #c5602a;     --miss-wash: #ffe9db;     --miss-ink: #93431a;
 
     --danger: #b52a49;
     --danger-hover: #9c2541;
@@ -106,7 +127,7 @@
     --heat-5: #00347b;
 
     --shadow-1: 0 1px 2px rgb(16 42 92 / 0.07);
-    --shadow-pane: 0 1px 2px rgb(16 42 92 / 0.04), 0 10px 30px -12px rgb(16 42 92 / 0.14);
+    --shadow-pane: 0 1px 2px rgb(16 52 128 / 0.06), 0 14px 34px -14px rgb(16 62 160 / 0.24);
     --shadow-2: 0 2px 6px rgb(16 42 92 / 0.07), 0 14px 36px -6px rgb(16 42 92 / 0.18);
     --shadow-3: 0 4px 14px rgb(16 42 92 / 0.1), 0 30px 80px -10px rgb(16 42 92 / 0.32);
     --scrim: rgb(18 36 74 / 0.26);
@@ -140,6 +161,7 @@
     --t-1: 110ms;
     --t-2: 180ms;
     --t-3: 280ms;
+    --glide: cubic-bezier(0.2, 0.75, 0.2, 1);
   }
 
   /* fingers need bigger targets than a mouse does */
@@ -175,6 +197,7 @@
     --logo-green-2: #12b886;
     --brand: #2f6bc4;
     --brand-hover: #3a78d2;
+    --brand-bright: #3f7ed8;
     --brand-ink: #93b8f0;
     --brand-wash: #17263e;
     --brand-line: #2b4a78;
@@ -194,7 +217,16 @@
     --rail-ink-strong: #ffffff;
     --rail-hover: rgb(160 195 255 / 0.08);
     --rail-active: rgb(110 160 255 / 0.17);
+    --rail-plain: var(--surface);
+    --rail-on: #a9c8f8;
     --rail-line: rgb(165 195 255 / 0.11);
+    --rail-edge: var(--glass-line);
+    --rail-shadow: var(--shadow-pane);
+
+    --band: radial-gradient(46% 190% at 100% 0, rgb(0 188 126 / 0.28), transparent), radial-gradient(52% 170% at 0 0, #1d4c9e, transparent), linear-gradient(100deg, #17407f, #122c5c 58%, #103d50);
+    --band-chip: rgb(4 12 34 / 0.34);
+    --band-chip-over: rgb(4 12 34 / 0.52);
+    --band-line: rgb(255 255 255 / 0.13);
 
     --invert: #2a3140;
     --on-invert: #f3f5fa;
@@ -241,7 +273,8 @@
       --glass: var(--surface);
       --glass-field: var(--surface);
       --glass-float: var(--raised);
-      --rail: var(--surface);
+      --rail: var(--rail-plain);
+      --band: var(--rail-plain);
       --frost: none;
     }
   }

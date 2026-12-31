@@ -8,7 +8,7 @@
 
 .EXAMPLE
   .\facemarq.ps1 start
-  Tries FaceMarQ on this computer only. No administrator rights needed. Opens http://localhost:5080
+  Tries FaceMarQ on this computer only. No administrator rights needed. Opens http://localhost:8014
 
 .EXAMPLE
   .\facemarq.ps1 install
@@ -20,7 +20,7 @@
 
 .EXAMPLE
   .\facemarq.ps1 backup -To E:\Backups
-  Copies the database, photos and key. Stops FaceMarQ for about a minute; terminals keep their punches meanwhile.
+  Copies the database, photos and key. Stops FaceMarQ for about a minute; devices keep their punches meanwhile.
   With -Daily, Windows does this every night at 02:30 and keeps the last 14 copies.
 
 .EXAMPLE
@@ -38,8 +38,8 @@ param(
   [string[]]$Name,
   [string]$Folder,
   [int]$Port = 443,
-  [int]$TerminalPort = 8000,
-  [int]$HeartbeatPort = 8001,
+  [Alias("TerminalPort")][int]$DevicePort = 8016,
+  [int]$HeartbeatPort = 8016,
   [int]$DatabasePort = 5433,
   [string]$To,
   [string]$From,
@@ -64,7 +64,7 @@ trap {
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $installed = Get-Service FaceMarQ -ErrorAction SilentlyContinue
 $given = $PSBoundParameters
-$web = 'http://127.0.0.1:5080' # "localhost" costs two seconds each time, because Windows asks for the IPv6 address first
+$web = 'http://127.0.0.1:8014' # "localhost" costs two seconds each time, because Windows asks for the IPv6 address first
 
 # Where it was installed. The service knows it too, should the entry in the registry be missing.
 function Get-InstalledFolder {
@@ -169,7 +169,7 @@ function Wait-Server {
     Start-Sleep -Seconds 1
   }
   $log = if ($Action -eq 'install' -or $installed) { 'Event Viewer, Windows Logs, Application' } else { "$data\server.log and $data\server-errors.log" }
-  throw "FaceMarQ did not answer at http://localhost:5080. The reason is in: $log"
+  throw "FaceMarQ did not answer at http://localhost:8014. The reason is in: $log"
 }
 
 # The addresses this computer has in the network, the one that leads to the other computers first.
@@ -244,7 +244,7 @@ function Assert-Complete {
 function Start-Trial {
   Assert-Complete
   Unlock-Files
-  if (-not (Test-PortFree 5080) -and -not (Test-Server)) { throw 'Another program uses port 5080. End it, or restart the computer, and try again.' }
+  if (-not (Test-PortFree 8014) -and -not (Test-Server)) { throw 'Another program uses port 8014. End it, or restart the computer, and try again.' }
   $DatabasePort = Get-DatabasePort
   Write-Host 'Starting FaceMarQ. The first time takes about a minute.'
   $password = Initialize-Database
@@ -257,10 +257,10 @@ function Start-Trial {
     $db.WaitForExit()
     if ($db.ExitCode -ne 0) { throw "The database did not start. The reason is in $data\database.log" }
   }
-  if (Test-PortFree 5080) {
+  if (Test-PortFree 8014) {
     [Environment]::SetEnvironmentVariable('FACEMARQ_ConnectionStrings__Default', (Get-Connection $password), 'Process')
     [Environment]::SetEnvironmentVariable('FACEMARQ_Data', $data, 'Process')
-    # no wall terminal can reach a trial, and the old software on this computer may need these ports
+    # no wall device can reach a trial, and the old software on this computer may need these ports
     [Environment]::SetEnvironmentVariable('FACEMARQ_Link__Enabled', 'false', 'Process')
     $p = Start-Process $exe -WindowStyle Hidden -PassThru -RedirectStandardOutput "$data\server.log" -RedirectStandardError "$data\server-errors.log"
     Set-Content "$data\server.pid" $p.Id
@@ -300,10 +300,10 @@ switch ($Action) {
     Show $whole 'FaceMarQ folder complete' $why
     if ($installed) { Write-Host '  FaceMarQ is installed here. Its ports are in use by itself.' }
     else {
-      Show (Test-PortFree 5080) 'Port 5080 for this computer' 'Another program uses it, or you are trying FaceMarQ right now: then double-click Stop trying FaceMarQ and check again. FaceMarQ cannot do without this port.'
+      Show (Test-PortFree 8014) 'Port 8014 for this computer' 'Another program uses it, or you are trying FaceMarQ right now: then double-click Stop trying FaceMarQ and check again. FaceMarQ cannot do without this port.'
       Show (Test-PortFree $Port) "Port $Port for browsers" 'Often IIS or another website. The installer takes 5443 by itself, and the address then ends in :5443'
-      Show (Test-PortFree $TerminalPort) "Port $TerminalPort for wall terminals" 'Often the old attendance software. The installer takes 8100 by itself; enter that number on the terminals.'
-      Show (Test-PortFree $HeartbeatPort -Udp) "Port $HeartbeatPort for the heartbeat of wall terminals" 'Often the old attendance software. The installer takes 8101 by itself; enter that number on the terminals.'
+      Show (Test-PortFree $DevicePort) "Port $DevicePort for wall devices" 'Often the old attendance software. The installer takes 8116 by itself; enter that number on the devices.'
+      Show (Test-PortFree $HeartbeatPort -Udp) "Port $HeartbeatPort for the heartbeat of wall devices" 'Often the old attendance software. The installer takes 8116 by itself; enter that number on the devices.'
     }
     $ip = @(Get-Addresses)
     Show ($ip.Count -gt 0) "Address in the network: $($ip[0])$(if ($ip.Count -gt 1) { "   (others: $($ip[1..9] -join ', '))" })" 'Connect the computer to the network.'
@@ -316,15 +316,16 @@ switch ($Action) {
 
   'start' {
     if ($installed) {
+      if ((Read-Settings).Kestrel.Endpoints.Local.Url -notmatch ':8014$') { throw 'An older FaceMarQ is installed on this computer. Double-click 3 Install FaceMarQ to update it. Everything you entered stays.' }
       if (-not (Test-Server)) { Assert-Admin; Start-Installed; Wait-Server }
-      Write-Host 'FaceMarQ is installed on this computer and running at http://localhost:5080'
+      Write-Host 'FaceMarQ is installed on this computer and running at http://localhost:8014'
     }
     else {
       Start-Trial
-      Write-Host 'FaceMarQ is running at http://localhost:5080 (this computer only). You can close this window.'
+      Write-Host 'FaceMarQ is running at http://localhost:8014 (this computer only). You can close this window.'
       Write-Host 'To end FaceMarQ, double-click Stop trying FaceMarQ.'
     }
-    if (-not $NoBrowser) { Start-Process 'http://localhost:5080' }
+    if (-not $NoBrowser) { Start-Process 'http://localhost:8014' }
   }
 
   'stop' {
@@ -335,7 +336,7 @@ switch ($Action) {
 
   'status' {
     if ($installed) { Get-Service FaceMarQ, FaceMarQDatabase | Format-Table Name, Status, StartType -AutoSize }
-    elseif (Test-Server) { 'Running at http://localhost:5080' } else { 'Not running' }
+    elseif (Test-Server) { 'Running at http://localhost:8014' } else { 'Not running' }
   }
 
   'install' {
@@ -347,17 +348,19 @@ switch ($Action) {
     # What the settings say about names and ports stays, unless somebody asks for something else.
     $before = Read-Settings
     if ($before) {
+      # the page on this computer had another port in the first versions
+      if ($before.Kestrel.Endpoints.Local.Url -notmatch ':8014$' -and -not (Test-PortFree 8014)) { throw 'Port 8014 is used by another program. FaceMarQ needs it on this computer.' }
       $oldPort = ([uri]($before.Kestrel.Endpoints.Https.Url -replace '\*', 'x')).Port
       $Port = if ($given.ContainsKey('Port') -and $Port -ne $oldPort) { Select-Port Port $Port 5443 } else { $oldPort }
-      $TerminalPort = if ($given.ContainsKey('TerminalPort') -and $TerminalPort -ne $before.Link.Port) { Select-Port TerminalPort $TerminalPort 8100 } else { $before.Link.Port }
-      $HeartbeatPort = if ($given.ContainsKey('HeartbeatPort') -and $HeartbeatPort -ne $before.Link.UdpPort) { Select-Port HeartbeatPort $HeartbeatPort 8101 -Udp } else { $before.Link.UdpPort }
+      $DevicePort = if ($given.ContainsKey('DevicePort') -and $DevicePort -ne $before.Link.Port) { Select-Port DevicePort $DevicePort 8116 } else { $before.Link.Port }
+      $HeartbeatPort = if ($given.ContainsKey('HeartbeatPort') -and $HeartbeatPort -ne $before.Link.UdpPort) { Select-Port HeartbeatPort $HeartbeatPort 8116 -Udp } else { $before.Link.UdpPort }
     }
     else {
       Stop-Installed
-      if (-not (Test-PortFree 5080)) { throw 'Port 5080 is used by another program. FaceMarQ needs it on this computer.' }
+      if (-not (Test-PortFree 8014)) { throw 'Port 8014 is used by another program. FaceMarQ needs it on this computer.' }
       $Port = Select-Port Port $Port 5443
-      $TerminalPort = Select-Port TerminalPort $TerminalPort 8100
-      $HeartbeatPort = Select-Port HeartbeatPort $HeartbeatPort 8101 -Udp
+      $DevicePort = Select-Port DevicePort $DevicePort 8116
+      $HeartbeatPort = Select-Port HeartbeatPort $HeartbeatPort 8116 -Udp
     }
     $oldNames = @($before.Names | Where-Object { $_ })
     $names = @($Name -split '[,;\s]+' | Where-Object { $_ })
@@ -389,7 +392,7 @@ switch ($Action) {
         Invoke-Checked "$pg\pg_ctl.exe" @('register', '-N', 'FaceMarQDatabase', '-U', 'NT AUTHORITY\NetworkService', '-D', "$data\db", '-S', 'auto', '-o', "-p $DatabasePort -c listen_addresses=127.0.0.1")
       }
       if (-not (Get-Service FaceMarQ -ErrorAction SilentlyContinue)) {
-        New-Service -Name FaceMarQ -DisplayName 'FaceMarQ' -Description 'Face attendance: web application and terminal link' -BinaryPathName "`"$exe`"" -StartupType Automatic -DependsOn FaceMarQDatabase | Out-Null
+        New-Service -Name FaceMarQ -DisplayName 'FaceMarQ' -Description 'Face attendance: web application and device link' -BinaryPathName "`"$exe`"" -StartupType Automatic -DependsOn FaceMarQDatabase | Out-Null
       }
       foreach ($order in @('config', 'FaceMarQ', 'obj=', 'NT SERVICE\FaceMarQ', 'DisplayName=', 'FaceMarQ'), @('failure', 'FaceMarQ', 'reset=', '86400', 'actions=', 'restart/5000/restart/30000/restart/60000')) {
         & "$env:SystemRoot\System32\sc.exe" $order | Out-Null
@@ -418,20 +421,20 @@ switch ($Action) {
       # settings somebody added by hand stay
       $settings = if ($before) { $before } else { New-Object psobject }
       $link = if ($before.Link) { $before.Link } else { New-Object psobject }
-      $link | Add-Member -Force -NotePropertyMembers @{ Enabled = $true; Port = $TerminalPort; UdpPort = $HeartbeatPort }
+      $link | Add-Member -Force -NotePropertyMembers @{ Enabled = $true; Port = $DevicePort; UdpPort = $HeartbeatPort }
       $settings | Add-Member -Force -NotePropertyMembers @{
         Data = $data
         Names = @($names)
         ConnectionStrings = @{ Default = (Get-Connection $password) }
         Link = $link
-        Kestrel = @{ Endpoints = @{ Local = @{ Url = 'http://127.0.0.1:5080' }; Https = @{ Url = "https://*:$Port"; Certificate = @{ Path = $pfx; Password = $key } } } }
+        Kestrel = @{ Endpoints = @{ Local = @{ Url = 'http://127.0.0.1:8014' }; Https = @{ Url = "https://*:$Port"; Certificate = @{ Path = $pfx; Password = $key } } } }
       }
       if (-not (Test-Path $settingsFile)) { New-Item -ItemType File $settingsFile | Out-Null }
       icacls $settingsFile /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' 'NT SERVICE\FaceMarQ:R' /Q | Out-Null
       [IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 8))
 
       Remove-NetFirewallRule -Group FaceMarQ -ErrorAction SilentlyContinue
-      foreach ($rule in @('FaceMarQ web', 'TCP', $Port), @('FaceMarQ terminals', 'TCP', $TerminalPort), @('FaceMarQ terminal heartbeat', 'UDP', $HeartbeatPort)) {
+      foreach ($rule in @('FaceMarQ web', 'TCP', $Port), @('FaceMarQ devices', 'TCP', $DevicePort), @('FaceMarQ device heartbeat', 'UDP', $HeartbeatPort)) {
         New-NetFirewallRule -Group FaceMarQ -DisplayName $rule[0] -Direction Inbound -Protocol $rule[1] -LocalPort $rule[2] -Action Allow | Out-Null
       }
 
@@ -441,9 +444,9 @@ switch ($Action) {
       $card = @"
 FaceMarQ on $env:COMPUTERNAME
 
-On this computer        http://localhost:5080
+On this computer        http://localhost:8014
 On all other computers  $address
-On the wall terminals   Server IP $ip   Command port $TerminalPort   Heartbeat port $HeartbeatPort
+On the devices          Server IP $ip   Command port $DevicePort   Heartbeat port $HeartbeatPort
 On a tablet             $address/kiosk
 
 Certificate for other computers and tablets
@@ -470,7 +473,7 @@ Keep a copy of this file in a safe place. Faces and identity numbers cannot be r
     Write-Host $card
     Write-Host ''
     Write-Host "These lines are also in $root\My FaceMarQ addresses.txt"
-    if (-not $NoBrowser) { Start-Process 'http://localhost:5080' }
+    if (-not $NoBrowser) { Start-Process 'http://localhost:8014' }
   }
 
   'uninstall' {

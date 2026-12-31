@@ -22,11 +22,11 @@ export type Screen = {
   bare?: boolean
 }
 
-export const areas: Record<Area, { title: string; icon: IconName }> = {
+export const areas: Record<Area, { title: string; icon: IconName; short?: string }> = {
   today: { title: 'Today', icon: 'house' },
   people: { title: 'People', icon: 'users-three' },
   time: { title: 'Time', icon: 'clock' },
-  terminals: { title: 'Terminals', icon: 'device-tablet' },
+  terminals: { title: 'Device Manager', short: 'Devices', icon: 'device-tablet' },
   reports: { title: 'Reports', icon: 'chart-bar' },
   setup: { title: 'Setup', icon: 'gear' },
   me: { title: 'My attendance', icon: 'user' },

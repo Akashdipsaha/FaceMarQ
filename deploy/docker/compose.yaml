@@ -1,9 +1,14 @@
-# docker compose -f deploy/docker/compose.yaml up -d
+# docker compose up -d       starts FaceMarQ, also after every restart of the server
+# docker compose down        stops it. The data stays (never add -v: that deletes it)
 name: facemarq
+x-log: &log
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
 services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *log
     environment:
       POSTGRES_USER: facemarq
       POSTGRES_DB: facemarq
@@ -11,7 +16,8 @@ services:
     volumes:
       - db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "facemarq"]
+      # over the network: while the database is being set up it answers inside only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "facemarq"]
       interval: 5s
       retries: 20
 
@@ -21,19 +27,24 @@ services:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
     restart: unless-stopped
+    logging: *log
     depends_on:
       db:
         condition: service_healthy
     environment:
       FACEMARQ_ConnectionStrings__Default: Host=db;Database=facemarq;Username=facemarq;Password=${FACEMARQ_DB_PASSWORD}
-      FACEMARQ_Proxy: 172.30.80.0/24
+      FACEMARQ_Proxy: ${FACEMARQ_SUBNET:-172.30.80.0/24}
       FACEMARQ_Link__Enabled: "true"
+      FACEMARQ_Link__Port: ${FACEMARQ_DEVICE_PORT:-8016}
+      FACEMARQ_Link__UdpPort: ${FACEMARQ_DEVICE_PORT:-8016}
+      # shown where devices are installed: the address of the machine, not the one inside Docker
+      FACEMARQ_Link__Address: ${FACEMARQ_HOST:-localhost}
       # "true" only with a public certificate: browsers then refuse this name without https for a year
       FACEMARQ_Hsts: ${FACEMARQ_HSTS:-false}
     ports:
-      # punch terminals connect here, not through the web proxy
-      - "8000:8000"
-      - "8001:8001/udp"
+      # devices connect here, not through the web proxy
+      - "${FACEMARQ_BIND:-0.0.0.0}:${FACEMARQ_DEVICE_PORT:-8016}:${FACEMARQ_DEVICE_PORT:-8016}/tcp"
+      - "${FACEMARQ_BIND:-0.0.0.0}:${FACEMARQ_DEVICE_PORT:-8016}:${FACEMARQ_DEVICE_PORT:-8016}/udp"
     volumes:
       - data:/data
     networks: [default]
@@ -41,32 +52,54 @@ services:
   web:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *log
     depends_on: [server]
     environment:
       FACEMARQ_HOST: ${FACEMARQ_HOST:-localhost}
       FACEMARQ_TLS: ${FACEMARQ_TLS:-tls internal}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${FACEMARQ_BIND:-0.0.0.0}:${FACEMARQ_WEB_PORT:-8014}:8014"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./${FACEMARQ_CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
       - caddy:/data
 
+  # every night at two into the folder backups, for the last seven days. The key is left out on purpose: keep it somewhere else
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
-    depends_on: [db]
+    logging: *log
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       PGPASSWORD: ${FACEMARQ_DB_PASSWORD}
+      TZ: ${FACEMARQ_TIMEZONE:-Asia/Kolkata}
     volumes:
-      - ../../backups:/backups
-    entrypoint: ["sh", "-c", "while :; do pg_dump -h db -U facemarq -Fc facemarq > /backups/new && mv /backups/new /backups/facemarq-$$(date +%a).dump; sleep 86400; done"]
+      - ./backups:/backups
+      - data:/data:ro
+    stop_grace_period: 1s
+    entrypoint:
+      - sh
+      - -c
+      - |
+        umask 077
+        copy() {
+          day=$$(date +%a)
+          pg_dump -h db -U facemarq -Fc -f /backups/new.dump facemarq && mv /backups/new.dump /backups/facemarq-$$day.dump
+          tar czf /backups/new.tar.gz -C /data --exclude=facemarq.key . && mv /backups/new.tar.gz /backups/files-$$day.tar.gz
+        }
+        ls /backups/facemarq-*.dump >/dev/null 2>&1 || { sleep 120; copy; }
+        while :; do
+          sleep $$(( (93600 - 1$$(date +%H) % 100 * 3600 - 1$$(date +%M) % 100 * 60 - 1$$(date +%S) % 100) % 86400 + 1 ))
+          copy
+        done
 
 networks:
   default:
     ipam:
       config:
-        - subnet: 172.30.80.0/24
+        - subnet: ${FACEMARQ_SUBNET:-172.30.80.0/24}
 volumes:
   db:
   data:

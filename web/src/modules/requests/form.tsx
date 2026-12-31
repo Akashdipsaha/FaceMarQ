@@ -19,7 +19,7 @@ export function ready(x: RequestInput): RequestInput | null {
 
 const REASONS: Record<RequestKind, readonly string[]> = {
   Leave: ['Family matter', 'Not well', 'Personal work', 'Festival', 'Travel'],
-  MissedPunch: ['Forgot to punch', 'Terminal did not work', 'Face was not recognised', 'Worked at another gate'],
+  MissedPunch: ['Forgot to punch', 'Device did not work', 'Face was not recognised', 'Worked at another gate'],
   LateOrEarly: ['Bus or train was late', 'Doctor’s appointment', 'Not well', 'Family matter'],
   Duty: ['Customer visit', 'Supplier visit', 'Training', 'Work at another unit', 'Bank or government office'],
   ShiftChange: ['Family matter', 'Exchanged with a colleague', 'Transport', 'Studies'],

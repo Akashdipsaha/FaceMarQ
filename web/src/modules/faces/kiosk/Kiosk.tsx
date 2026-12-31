@@ -24,7 +24,7 @@ const cardIcons: Record<Card['kind'], IconName> = { in: 'sign-in', out: 'sign-ou
 export default function Kiosk() {
   const view = useSyncExternalStore(link.subscribe, link.snapshot)
   useEffect(() => {
-    document.title = 'FaceMarQ terminal'
+    document.title = 'FaceMarQ kiosk'
     void keepPage()
     void link.start()
   }, [])

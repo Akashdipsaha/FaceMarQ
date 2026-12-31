@@ -41,7 +41,7 @@ export function Service(p: Props) {
     }
     localStorage.setItem(LOCK, JSON.stringify([...tries, Date.now()]))
     setCode('')
-    setError('This is not the service code of this terminal.')
+    setError('This is not the service code of this device.')
   }
   if (!open)
     return (
@@ -61,7 +61,7 @@ export function Service(p: Props) {
           </>
         }
       >
-        <TextField label="Service code" value={code} onChange={(v) => (setError(undefined), setCode(v))} error={error} hint="Six digits. They are shown in FaceMarQ under Terminals, Kiosks." inputMode="numeric" autoComplete="off" maxLength={6} autoFocus />
+        <TextField label="Service code" value={code} onChange={(v) => (setError(undefined), setCode(v))} error={error} hint="Six digits. They are shown in FaceMarQ under Device Manager, Kiosks." inputMode="numeric" autoComplete="off" maxLength={6} autoFocus />
       </Dialog>
     )
   return <Health {...p} />

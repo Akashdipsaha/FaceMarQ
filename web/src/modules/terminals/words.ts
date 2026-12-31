@@ -13,9 +13,9 @@ export const states: Record<TerminalState, Look> = {
   Retired: { label: 'Retired', icon: 'archive' },
 }
 export const families: Record<TerminalFamily, { label: string; hint: string; icon: IconName }> = {
-  Fa: { label: 'Classic face terminal (FA)', hint: 'Hanvon FaceID and FaceGo, for example FT200W and F710X. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
-  Vf: { label: 'Newer face terminal (VF)', hint: 'Newer Hanvon models, for example VF100X. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
-  Kiosk: { label: 'Tablet, phone or PC', hint: 'Any device with a camera and a browser becomes a FaceMarQ terminal.', icon: 'device-tablet' },
+  Fa: { label: 'Classic face device (FA)', hint: 'Hanvon FaceID and FaceGo, for example FT200W and F710X. Faces enrolled on one can be copied to the others.', icon: 'user-focus' },
+  Vf: { label: 'Newer face device (VF)', hint: 'Newer Hanvon models, for example VF100X. A clear profile photo is enough to send a face.', icon: 'device-mobile' },
+  Kiosk: { label: 'Tablet, phone or PC', hint: 'Any device with a camera and a browser becomes a FaceMarQ kiosk.', icon: 'device-tablet' },
 }
 export const familyShort: Record<TerminalFamily, string> = { Fa: 'FA', Vf: 'VF', Kiosk: 'FaceMarQ' }
 export const modes: { value: TerminalMode; label: string }[] = [
@@ -27,8 +27,8 @@ export const modes: { value: TerminalMode; label: string }[] = [
 export const kinds: Record<JobKind, { label: string; icon: IconName }> = {
   SendFace: { label: 'Send face', icon: 'user-focus' },
   SendPerson: { label: 'Send name', icon: 'user' },
-  RemovePerson: { label: 'Remove from terminal', icon: 'user-minus' },
-  Enrol: { label: 'Take face at the terminal', icon: 'camera' },
+  RemovePerson: { label: 'Remove from device', icon: 'user-minus' },
+  Enrol: { label: 'Take face at the device', icon: 'camera' },
   FetchFace: { label: 'Fetch face', icon: 'download-simple' },
   ReadPunches: { label: 'Read punches again', icon: 'clock-clockwise' },
   RemoveManagers: { label: 'Remove managers', icon: 'key' },
@@ -37,16 +37,16 @@ export const kinds: Record<JobKind, { label: string; icon: IconName }> = {
 }
 /** What a finished job means, for those that bring nothing else back. */
 export const finished: Partial<Record<JobKind, string>> = {
-  SendFace: 'The face is on the terminal',
-  SendPerson: 'The name is on the terminal',
-  RemovePerson: 'No longer on the terminal',
-  Enrol: 'The face was taken at the terminal',
+  SendFace: 'The face is on the device',
+  SendPerson: 'The name is on the device',
+  RemovePerson: 'No longer on the device',
+  Enrol: 'The face was taken at the device',
   FetchFace: 'The face is stored here',
   ReadInfo: 'Clock, memory and people were read',
 }
 export const jobStates: Record<JobState, Look> = {
   Waiting: { label: 'Waiting', tone: 'away', icon: 'hourglass' },
-  Sent: { label: 'On the terminal', tone: 'brand', icon: 'paper-plane-tilt' },
+  Sent: { label: 'On the device', tone: 'brand', icon: 'paper-plane-tilt' },
   Done: { label: 'Done', tone: 'ok', icon: 'check-circle' },
   Failed: { label: 'Failed', tone: 'absent', icon: 'x-circle' },
   Cancelled: { label: 'Cancelled', icon: 'prohibit' },
@@ -55,13 +55,13 @@ export const jobStates: Record<JobState, Look> = {
 /** In the order of the filter: what is right first, then what needs a look. */
 export const places: Record<PlaceOnTerminal, Look & { why: string }> = {
   Ready: { label: 'Ready', tone: 'ok', icon: 'check-circle', why: 'Can punch here.' },
-  NoFace: { label: 'Without face', tone: 'late', icon: 'warning', why: 'The terminal knows the name but no face, so it cannot recognise the person.' },
-  Waiting: { label: 'On the way', tone: 'away', icon: 'hourglass', why: 'Will be sent as soon as the terminal calls in.' },
+  NoFace: { label: 'Without face', tone: 'late', icon: 'warning', why: 'The device knows the name but no face, so it cannot recognise the person.' },
+  Waiting: { label: 'On the way', tone: 'away', icon: 'hourglass', why: 'Will be sent as soon as the device calls in.' },
   Missing: { label: 'Missing', tone: 'miss', icon: 'warning-circle', why: 'Should be here and is not.' },
-  Failed: { label: 'Failed', tone: 'absent', icon: 'x-circle', why: 'The terminal refused.' },
+  Failed: { label: 'Failed', tone: 'absent', icon: 'x-circle', why: 'The device refused.' },
   Extra: { label: 'Should not be here', tone: 'late', icon: 'user-minus', why: 'Has left, is blocked or belongs to a unit that does not punch here.' },
-  Removing: { label: 'Being removed', tone: 'away', icon: 'hourglass', why: 'Goes as soon as the terminal calls in.' },
-  LeftOut: { label: 'Kept off', icon: 'prohibit', why: 'Was taken off this terminal by hand and is not sent by itself.' },
+  Removing: { label: 'Being removed', tone: 'away', icon: 'hourglass', why: 'Goes as soon as the device calls in.' },
+  LeftOut: { label: 'Kept off', icon: 'prohibit', why: 'Was taken off this device by hand and is not sent by itself.' },
 }
 
 /* --------------------------------------------------------------------- time */
@@ -111,7 +111,7 @@ export function needs(t: TerminalRow): { text: string; icon: IconName; tone?: To
   if (t.extra) all.push({ text: `${plural(t.extra, 'person', 'people')} should not be on it`, icon: 'user-minus', tone: 'late' })
   if (t.missing) all.push({ text: `${plural(t.missing, 'person is', 'people are')} missing`, icon: 'warning-circle', tone: 'miss' })
   if (t.noFace) all.push({ text: `${plural(t.noFace, 'person has', 'people have')} no face here`, icon: 'warning', tone: 'late' })
-  if (!all.length) return t.state === 'Offline' ? { text: 'No contact is set for this terminal', icon: 'info' } : t.state === 'Never' ? { text: 'Enter the server address on the device', icon: 'info' } : null
+  if (!all.length) return t.state === 'Offline' ? { text: 'No contact is set for this device', icon: 'info' } : t.state === 'Never' ? { text: 'Enter the server address on the device', icon: 'info' } : null
   return all.length === 1 ? all[0]! : { ...all[0]!, text: `${all[0]!.text}, and ${all.length - 1} more` }
 }
 
@@ -122,7 +122,7 @@ export const plural = (n: number, one: string, more = `${one}s`) => `${count(n)}
 
 export function sentWords(r: SendResult) {
   if (r.jobs === 0) return 'Nothing to do: everything is already on its way.'
-  const extra = [r.withoutFace > 0 && `${people(r.withoutFace)} without a stored face ${r.withoutFace === 1 ? 'goes' : 'go'} by name only`, r.withoutNumber > 0 && `${people(r.withoutNumber)} left out: no terminal number, left or blocked`].filter(Boolean)
+  const extra = [r.withoutFace > 0 && `${people(r.withoutFace)} without a stored face ${r.withoutFace === 1 ? 'goes' : 'go'} by name only`, r.withoutNumber > 0 && `${people(r.withoutNumber)} left out: no device number, left or blocked`].filter(Boolean)
   return `${plural(r.jobs, 'job')} queued for ${people(r.people)}.${extra.length ? ` ${extra.join('. ')}.` : ''}`
 }
 

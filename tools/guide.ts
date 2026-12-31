@@ -188,7 +188,7 @@ ${toc}
 </ol>
 </nav>
 <main>
-${body}</main>
+${body}<p style="margin-top:3rem;font-size:.75rem;opacity:.45">by Akashdip Saha</p></main>
 </div>
 </body>
 </html>

@@ -21,13 +21,13 @@ internal static class KioskPages
             var from = http.Connection.RemoteIpAddress?.ToString() ?? "";
             // together with eight digits this leaves no room for guessing, also from many addresses at once
             if (!attempts.Allow($"pair:{from}", 10) || !attempts.Allow("pair", 100)) throw new Problem("Too many attempts. Wait 15 minutes, then make a new code.", "code", 429);
-            if (pairing.Take(x.Code) is not { } id) throw new Problem("This code is not right, or it has run out. Make a new one under Terminals, Kiosks.", "code");
-            var t = await db.Terminals.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == id && t.RetiredAt == null) ?? throw new Problem("This terminal was retired. Add a new one.", "code");
+            if (pairing.Take(x.Code) is not { } id) throw new Problem("This code is not right, or it has run out. Make a new one under Device Manager, Kiosks.", "code");
+            var t = await db.Terminals.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == id && t.RetiredAt == null) ?? throw new Problem("This device was retired. Add a new one.", "code");
             var key = Passwords.RandomKey();
             var device = new string([.. (x.Device ?? "").Where(c => !char.IsControl(c))]).Trim();
             (t.KeyHash, t.Model, t.LastSeen, t.Address) = (Passwords.HashKey(key), device.Length == 0 ? null : device[..Math.Min(60, device.Length)], clock.Utc, from);
             db.Actor = new Actor(null, t.Name, from);
-            db.Audit("Paired", "Terminal", $"terminal {t.Name}", t.Id, new { Device = t.Model });
+            db.Audit("Paired", "Terminal", $"device {t.Name}", t.Id, new { Device = t.Model });
             await db.SaveChangesAsync();
             attempts.Forget($"pair:{from}");
             KioskDoor.Remember(http, key);
@@ -69,7 +69,7 @@ internal static class KioskPages
         {
             await door.Require(http);
             await db.Terminals.Where(t => t.Id == door.Terminal.Id).ExecuteUpdateAsync(s => s.SetProperty(t => t.KeyHash, (string?)null));
-            db.Audit("Unpaired", "Terminal", $"terminal {door.Terminal.Name}", door.Terminal.Id);
+            db.Audit("Unpaired", "Terminal", $"device {door.Terminal.Name}", door.Terminal.Id);
             await db.SaveChangesAsync();
             KioskDoor.Forget(http);
             live.Send(new LiveEvent("terminal", door.Terminal.UnitId, new { id = door.Terminal.Id }));

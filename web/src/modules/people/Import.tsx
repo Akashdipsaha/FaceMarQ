@@ -160,7 +160,7 @@ function Preview({ file, data: d, options, busy, starting, onChange, onSet, onRu
               <SelectField label="Working rule of new people" hint="For rows that do not say it. Weekly off is Sunday unless the file says otherwise" value={options.defaultRule} onChange={(defaultRule) => onChange({ ...options, defaultRule })} options={rules} />
             </div>
           )}
-          {d.adds > 0 && <Switch label="Send new people to the terminals of their unit" checked={options.sendToTerminals} onChange={(sendToTerminals) => onSet({ ...options, sendToTerminals })} />}
+          {d.adds > 0 && <Switch label="Send new people to the devices of their unit" checked={options.sendToTerminals} onChange={(sendToTerminals) => onSet({ ...options, sendToTerminals })} />}
         </div>
       </Panel>
 

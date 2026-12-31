@@ -27,10 +27,23 @@ public static class Start
                 new LeaveType { Code = "EL", Name = "Earned leave", DaysPerYear = 15 }, new LeaveType { Code = "CO", Name = "Compensatory off" }, new LeaveType { Code = "LWP", Name = "Leave without pay", Paid = false });
             await db.SaveChangesAsync();
         }
+        await NewWords(db);
         var clock = scope.ServiceProvider.GetRequiredService<Clock>();
         clock.Zone = TimeZoneInfo.FindSystemTimeZoneById(scope.ServiceProvider.GetRequiredService<Settings>().Text("company.zone"));
         // work that was running when the server stopped will not go on by itself
         await db.TaskRuns.Where(t => t.State == "Running").ExecuteUpdateAsync(s => s.SetProperty(t => t.State, "Failed").SetProperty(t => t.Message, "The server was restarted. Please start it again.").SetProperty(t => t.FinishedAt, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>Devices were called terminals before. What installations have stored under the old word gets the new one.</summary>
+    private static async Task NewWords(Db db)
+    {
+        if (!await db.Roles.AnyAsync(r => r.Name == "Device technician"))
+            await db.Roles.Where(r => r.Name == "Terminal technician").ExecuteUpdateAsync(s => s.SetProperty(r => r.Name, "Device technician").SetProperty(r => r.Description, r => r.Description == "Looks after the terminals" ? "Looks after the devices" : r.Description));
+        await db.Alerts.Where(a => a.Link!.StartsWith("/terminals")).ExecuteUpdateAsync(s => s
+            .SetProperty(a => a.Link, a => "/devices" + a.Link!.Substring(10))
+            // whole sentences only: names of devices and people stay as they were typed
+            .SetProperty(a => a.Title, a => a.Title.Replace("A new terminal is calling in", "A new device is calling in"))
+            .SetProperty(a => a.Text, a => a.Text!.Replace("Punches stay on the terminal and", "Punches stay on the device and")));
     }
 
     public static async Task ResetPassword(IServiceProvider services, string name)

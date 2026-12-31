@@ -1,0 +1,11 @@
+# Only for a server where another web server already does https and passes requests on to port 8014
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+:8014 {
+	reverse_proxy server:5080 {
+		flush_interval -1
+	}
+}

@@ -121,7 +121,7 @@ function Changes() {
             ]}
             empty={
               <Empty icon="clock-counter-clockwise" title={any ? 'Nothing matches' : 'Nothing has happened yet'}>
-                {any ? 'Change or clear the filters.' : 'Every change of people, days, terminals and settings will appear here.'}
+                {any ? 'Change or clear the filters.' : 'Every change of people, days, devices and settings will appear here.'}
               </Empty>
             }
           />

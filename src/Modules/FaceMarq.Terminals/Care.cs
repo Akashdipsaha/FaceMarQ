@@ -18,7 +18,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
         {
             foreach (var work in (Func<Task>[])[Watch, desk.Sweep, Balance, Tidy])
                 try { await work(); }
-                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Part of the care for terminals failed and is tried again in a minute"); }
+                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Part of the care for devices failed and is tried again in a minute"); }
             try
             {
                 await bell.Wait(Round, stop);
@@ -51,7 +51,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
             {
                 var people = await db.TerminalPeople.CountAsync(p => p.TerminalId == t.Id);
                 var since = clock.ToLocal(t.LastSeen!.Value);
-                await alerts.Raise(key, Severity.Serious, $"{t.Name} is offline", $"No contact since {(since.Date == clock.Now.Date ? since.ToString("HH:mm") : since.ToString("d MMM HH:mm"))}.{(people > 0 ? $" {Words.Count(people, "person punches", "people punch")} there." : "")} Check its power and network. Punches stay on the terminal and arrive when it is back.", $"/terminals/{t.Id}", t.UnitId);
+                await alerts.Raise(key, Severity.Serious, $"{t.Name} is offline", $"No contact since {(since.Date == clock.Now.Date ? since.ToString("HH:mm") : since.ToString("d MMM HH:mm"))}.{(people > 0 ? $" {Words.Count(people, "person punches", "people punch")} there." : "")} Check its power and network. Punches stay on the device and arrive when it is back.", $"/devices/{t.Id}", t.UnitId);
             }
         }
     }
@@ -91,7 +91,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
             await queue.ForPeople(id, JobKind.SendFace, d.SendFace, null);
             await queue.ForPeople(id, JobKind.SendPerson, d.SendName, null);
             var alerts = scope.ServiceProvider.GetRequiredService<Alerts>();
-            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should people be removed from {t.Name}?", "They no longer belong to a unit that punches there, have left or are blocked. Nobody is removed until somebody answers on the terminal's page.", $"/terminals/{id}", t.UnitId);
+            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should people be removed from {t.Name}?", "They no longer belong to a unit that punches there, have left or are blocked. Nobody is removed until somebody answers on the device's page.", $"/devices/{id}", t.UnitId);
             else
             {
                 await alerts.Resolve($"terminal-remove:{id}");

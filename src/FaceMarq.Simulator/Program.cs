@@ -9,8 +9,8 @@ if (args.Contains("--help") || args.Contains("-h"))
         FaceMarq.Simulator [options]
 
           --host 127.0.0.1    server
-          --port 8000         TCP port for punches and jobs
-          --udp 8001          UDP port for the heartbeat
+          --port 8016         TCP port for punches and jobs
+          --udp 8016          UDP port for the heartbeat
           --family fa         fa, vf or mixed
           --terminals 1       how many terminals
           --serial 9900000000000001   serial number of the first one; the others count up
@@ -42,7 +42,7 @@ long[] Range(string s) => s.Length == 0 ? [] : s.Split('-') is [var a, var b] ? 
 
 var options = new Options
 {
-    Host = Text("host", "127.0.0.1"), Port = Number("port", 8000), Udp = Number("udp", 8001), Pictures = args.Contains("--pictures"), Clock = TimeSpan.FromMinutes(Number("clock", 0)),
+    Host = Text("host", "127.0.0.1"), Port = Number("port", 8016), Udp = Number("udp", 8016), Pictures = args.Contains("--pictures"), Clock = TimeSpan.FromMinutes(Number("clock", 0)),
     Lose = Number("lose", 0), Garbage = Number("garbage", 0), Split = args.Contains("--split"), Full = args.Contains("--name-table-only"), Every = Number("every", 5), Live = Number("live", 0), Password = Text("password", ""), People = Range(Text("people", "1001-1040")),
 };
 var (count, punches, family, seed) = (Number("terminals", 1), Number("punches", 0), Text("family", "fa"), Number("seed", 1));

@@ -88,7 +88,11 @@ internal static partial class AuditTrail
         if (user is { } u) some = some.Where(a => a.UserId == u);
         if (!string.IsNullOrEmpty(kind)) some = some.Where(a => a.Entity == kind);
         if (!string.IsNullOrEmpty(action)) some = some.Where(a => a.Action == action);
-        if (Like(q) is { } like) some = some.Where(a => EF.Functions.ILike(a.Title, like) || EF.Functions.ILike(a.UserName, like));
+        if (Like(q) is { } like) 
+        {
+            var before = like.Replace("device", "terminal", StringComparison.OrdinalIgnoreCase); // the word that entries about devices were written with
+            some = some.Where(a => EF.Functions.ILike(a.Title, like) || EF.Functions.ILike(a.UserName, like) || a.Entity == "Terminal" && EF.Functions.ILike(a.Title, before));
+        }
         if (from is { } f) { var start = clock.ToUtc(f.ToDateTime(TimeOnly.MinValue)); some = some.Where(a => a.At >= start); }
         if (to is { } t) { var end = clock.ToUtc(t.AddDays(1).ToDateTime(TimeOnly.MinValue)); some = some.Where(a => a.At < end); }
         return some;
@@ -105,7 +109,7 @@ internal static partial class AuditTrail
 
     private static readonly Dictionary<string, string> Labels = new()
     {
-        ["EmpNo"] = "Employee number", ["DeviceNo"] = "Number on terminals", ["CardNo"] = "Card number", ["MayPunchByPhone"] = "May punch by phone", ["PhotoId"] = "Photo", ["PfNo"] = "PF number", ["EsiNo"] = "ESI number", ["Uan"] = "UAN", ["PanNo"] = "PAN",
+        ["EmpNo"] = "Employee number", ["DeviceNo"] = "Number on devices", ["CardNo"] = "Card number", ["MayPunchByPhone"] = "May punch by phone", ["PhotoId"] = "Photo", ["PfNo"] = "PF number", ["EsiNo"] = "ESI number", ["Uan"] = "UAN", ["PanNo"] = "PAN",
         ["AadhaarLast4"] = "Aadhaar, last 4 digits", ["Hours"] = "Hours counted by", ["Rest"] = "Days off", ["Mode"] = "Mode", ["LateApplies"] = "Late counts", ["OvertimeApplies"] = "Overtime counts", ["OnePunchIsEnough"] = "One punch is enough", ["EarlyArrivalCounts"] = "Early arrival counts",
         ["ArchivedAt"] = "Archived", ["RetiredAt"] = "Retired", ["RadiusMetres"] = "Radius in metres", ["ParentId"] = "Belongs below", ["TypeId"] = "Type", ["StartsAt"] = "Starts", ["EndsAt"] = "Ends", ["LateAfter"] = "Late after", ["LateFrom"] = "Late counted from", ["EarlyBefore"] = "Early before",
         ["DisplayName"] = "Name", ["PasswordHash"] = "Password", ["MustChangePassword"] = "Must change password", ["IsAdmin"] = "Administrator", ["SendAt"] = "Sent at", ["Counts"] = "Counts as minutes", ["FromMinutes"] = "From minutes", ["ToMinutes"] = "To minutes", ["LeftOn"] = "Left on", ["LeftReason"] = "Reason for leaving",
@@ -117,7 +121,7 @@ internal static partial class AuditTrail
 
     private static string What(string entity) => entity switch
     {
-        "EmployeePrivate" => "private details", "WorkRule" => "working rule", "EmployeeDocument" => "document", "ListItem" => "list entry", "AutoGroup" => "automatic shifts", "HolidayGroup" => "holiday calendar", "OvertimeRange" => "overtime slab", "MonthLock" => "closed month",
+        "EmployeePrivate" => "private details", "Terminal" => "device", "WorkRule" => "working rule", "EmployeeDocument" => "document", "ListItem" => "list entry", "AutoGroup" => "automatic shifts", "HolidayGroup" => "holiday calendar", "OvertimeRange" => "overtime slab", "MonthLock" => "closed month",
         "Month" => "month", "PunchIssue" => "unclear punch", "AuditEntry" => "audit trail", "ReportSchedule" => "scheduled report", "Day" => "attendance", "Muster" => "muster", "Register" => "daily register",
         _ => Spaced(entity),
     };
@@ -175,6 +179,9 @@ internal static partial class AuditTrail
             var a = x.Entry;
             var title = OfEmployee().Replace(a.Title, m => names["Employee", int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)] is { } n ? $"of {n}" : m.Value);
             if (a.Entity == "MonthLock") title = OfUnit().Replace(title, m => names["Unit", int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)] is { } n ? $"of {n}" : m.Value);
+            // written before devices had their present name
+            if (a.Entity == "Terminal" && title.StartsWith("terminal ", StringComparison.Ordinal)) title = $"device {title[9..]}";
+            else if (title == "units that punch at this terminal") title = "units that punch at this device";
             title = IsoDate().Replace(title, m => DateOnly.TryParse(m.Value, CultureInfo.InvariantCulture, out var d) ? d.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : m.Value);
             var changes = x.Fields.Where(f => !Silent.Contains(f.Name) && !(f.Name == "EmployeeId" && a.Entity is "EmployeeDocument" or "LeaveGrant"))
                 .Select(f => new AuditChange(Labels.GetValueOrDefault(f.Name) ?? First(Spaced(f.Name.EndsWith("Id", StringComparison.Ordinal) && f.Name.Length > 2 ? f.Name[..^2] : f.Name)), Say(names, clock, a.Entity, f.Name, f.Before), Say(names, clock, a.Entity, f.Name, f.After)))

@@ -66,7 +66,9 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         return found;
     }
 
-    private async Task<CopyFound> Look(IOldSource old, CancellationToken cancel) => (await old.Read(OldQuery.Summary, r => new CopyFound(clock.Utc, r.Int("Units") ?? 0, r.Int("People") ?? 0, r.Int("Active") ?? 0, r.Int("Terminals") ?? 0, r.Long("Punches") ?? 0, r.Time("FirstPunch"), r.Time("LastPunch")), cancel))[0];
+    private async Task<CopyFound> Look(IOldSource old, CancellationToken cancel) => (await old.Read(OldQuery.Summary, r => Found(r, clock.Utc), cancel))[0];
+
+    internal static CopyFound Found(OldRow r, DateTimeOffset at) => new CopyFound(at, r.Int("Units") ?? 0, r.Int("People") ?? 0, r.Int("Active") ?? 0, r.Int("Terminals") ?? 0, r.Long("Punches") ?? 0, r.Time("FirstPunch"), r.Time("LastPunch"));
 
     private static Problem Busy() => new("FaceMarQ is reading from the old system at this moment. Try again when it has finished.", status: 409);
 
@@ -112,7 +114,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
         var turn = await gate.TryEnter(TimeSpan.FromSeconds(10)) ?? throw Busy();
         try
         {
-            string[] stages = ["Units, lists, shifts and calendars", "Terminals", "People and their rules", .. x.Faces ? ["Faces"] : Array.Empty<string>(), .. x.Users ? ["Accounts"] : Array.Empty<string>(),
+            string[] stages = ["Units, lists, shifts and calendars", "Devices", "People and their rules", .. x.Faces ? ["Faces"] : Array.Empty<string>(), .. x.Users ? ["Accounts"] : Array.Empty<string>(),
                 .. x.Punches ? ["Punches and corrections"] : Array.Empty<string>(), .. x.Photos && x.Punches ? ["Punch photos"] : Array.Empty<string>(), .. x.Days ? ["Days of closed months"] : Array.Empty<string>(), "Open days", .. x.Days && x.Punches ? ["Comparison"] : Array.Empty<string>()];
             var run = gate.Run = new Run(stages, app.ApplicationStopping);
             await settings.Set(db, ChoicesKey, x);
@@ -146,7 +148,7 @@ internal sealed class Bridge(Db db, Settings settings, Clock clock, Gate gate, T
             var from = x.From ?? (found.First is { } first ? DateOnly.FromDateTime(first) : new DateOnly(clock.Today.Year, clock.Today.Month, 1));
             await importer.Start(old, report, run.Cancel, run.Report);
             await importer.Masters();
-            await run.Begin("Terminals");
+            await run.Begin("Devices");
             await importer.Terminals();
             await run.Begin("People and their rules");
             await importer.People(from, true);

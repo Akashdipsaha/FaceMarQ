@@ -15,7 +15,7 @@
     box-shadow: var(--shadow-pane);
     border-radius: var(--r-3);
     position: relative;
-    transition: transform var(--t-2) var(--ease);
+    transition: transform var(--t-2) var(--glide);
   }
   /* the deeper shadow lies ready and only fades in */
   .tm-card::after {
@@ -33,6 +33,26 @@
   }
   .tm-card:hover::after {
     opacity: 1;
+  }
+  .tm-top {
+    --sign: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .tm-top > .tm-two {
+    flex: 1;
+  }
+  .tm-top > .pill {
+    align-self: flex-start;
+  }
+  .tm-card[data-off] .sign {
+    --a1: #e0566f;
+    --a2: #b02345;
+  }
+  .tm-card[data-idle] .sign {
+    --a1: #8794ad;
+    --a2: #59657e;
   }
   .tm-name {
     font-size: 17px;
@@ -63,7 +83,8 @@
   }
   .tm-facts dd {
     margin: 1px 0 0;
-    font-weight: 600;
+    font-weight: 640;
+    font-size: 17px;
   }
   .tm-facts dd small {
     display: block;
