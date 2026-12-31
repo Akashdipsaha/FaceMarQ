@@ -779,6 +779,8 @@ Choose **one** terminal. The steps for all others are the same, a week later.
 
 Did you import the old records? Then the terminal is in the list already. Open **Terminals**, **Terminals**, click it, click **Show the settings**, and go on with J2.
 It says **Not connected yet**, although it still works with the old system. That is right: it has not called FaceMarQ so far.
+Not in the list? Click **Retired** above it: a terminal that was silent for more than 90 days stands there. Open it, tab **Settings**, and click **Bring it back**.
+Do people of another unit punch there too? Choose their units on the tab **Settings** under **People of other units who punch here** before you go on.
 
 1. Open **Terminals**, **Terminals** and click **Install a terminal**.
 
@@ -786,7 +788,7 @@ It says **Not connected yet**, although it still works with the old system. That
 
 2. Choose **Classic face terminal (FA)** or **Newer face terminal (VF)**. Not sure? Choose one. FaceMarQ corrects it when the terminal calls.
 3. **Serial number**: 16 digits, on a sticker on the back or bottom of the terminal. Count them, then click **Continue**. If the number is shorter or longer, FaceMarQ asks once more.
-4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it. **Contact**: whom to call when it is offline. The names come from **Setup**, **Units**, tab **Contacts** (D2).
+4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it. If people of another unit punch here too, choose their units under **People of other units who punch here**. **Contact**: whom to call when it is offline. The names come from **Setup**, **Units**, tab **Contacts** (D2).
 
    ![Where the terminal hangs](images/guide/terminal-place.png)
 
@@ -820,7 +822,7 @@ A terminal can hold punches the old server never got. Save them before you chang
    | Command port | `8000`, or `8100` if your address card says so |
    | Heartbeat port | `8001`, or `8101` if your address card says so |
 
-5. If the terminal asks for a *communication password*, leave it empty. If it asks when to send punches, choose *real time*. Set its date and time right.
+5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the terminal for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
 6. Save. Restart the terminal if it asks for it.
 
 The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Heartbeat port**. On terminals they differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
@@ -833,8 +835,13 @@ The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Hea
 
 2. Click **Open terminal**.\
    You see: **Online**, how many faces it holds, and whether its clock is right.
-3. The box **Clock** has to say **Right**. If it does not, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
-4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. Click **See who** and read the names. If they are right, click **Remove**. If you are not sure, do nothing: FaceMarQ waits for your answer.
+3. The box **Clock** has to say **Right**. If it says **Not read yet**, wait a minute or two. If it is wrong, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
+4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. **Answer it on the same day**, in this order:
+   - First click **More**, **Fetch faces of all**, and wait until the tab **Jobs** shows that it is done. Then FaceMarQ has a copy of the faces.
+   - Click **See who** and read **all** names. Whoever still punches at this gate: click the three dots beside the name, then **Keep here**.
+   - When nobody who punches here is left in the list, click **Remove**. It removes everybody still in the list.
+
+   After 24 hours FaceMarQ removes up to 20 such people from the terminal **by itself**, with their faces. Only when there are more than 20 does it go on asking.
 
 **It stays at "Waiting"?** Check in this order:
 
@@ -847,7 +854,7 @@ The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Hea
    ```
 
    `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it: give the table in F6 to your network person.
-4. Does the terminal have a *communication password*? Remove it on the terminal.
+4. Does the terminal have a *communication password*? Write it down, then remove it on the terminal.
 
 ### J5. Test it for a week
 
@@ -863,7 +870,7 @@ The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Hea
 
 ### J6. The way back
 
-Enter the **old** server address and the old ports on the terminal again. They are on your photos. The terminal then reports to the old software as before.
+Enter the **old** server address, the old ports and, if there was one, the old communication password on the terminal again. They are on your photos. The terminal then reports to the old software as before.
 The punches it sent to FaceMarQ in between stay in FaceMarQ. Compare them with the old software and add there by hand what is missing.
 
 ### J7. The other terminals
@@ -1298,7 +1305,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | "This terminal is already installed as …" or "This terminal was retired as …" | It came with the old records. Open it in the list under **Terminals**. A retired one can be brought back there, tab **Settings** |
 | "A second device says it is …" | Two devices use one serial number. If you moved the terminal or its address changed, wait a little. Otherwise find the second device |
 | "Someone unknown was enrolled at …" | Somebody entered a person directly on the terminal. Add the person in FaceMarQ, or remove the entry |
-| "Should … people be removed from …?" | They left or moved. Click **See who**, then **Remove** |
+| "Should … people be removed from …?" | They left, are blocked or belong to another unit. Click **See who**, and **Keep here** for those who still punch there. Then **Remove**. Answer on the first day: later FaceMarQ removes up to 20 people by itself |
 | Job failed: "The terminal is full." | Remove people who do not punch there |
 | Job failed: "The terminal has this person without a face." | Take the face: [Part I](#part-i-people-and-their-faces), I4 |
 | Job failed: "This model cannot do that." | Do this step on the terminal itself |
