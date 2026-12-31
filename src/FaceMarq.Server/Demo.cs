@@ -54,7 +54,7 @@ public static class Demo
         await db.SaveChangesAsync();
         // they have called this server itself; without that they would count as not connected yet
         var settings = scope.ServiceProvider.GetRequiredService<Settings>();
-        foreach (var t in terminals) await settings.Set(db, $"terminals.facts.{t.Id}", new { LinkedAt = t.CreatedAt });
+        foreach (var t in terminals) await settings.Set(db, $"terminals.facts.{t.Id}", new { LinkedAt = t.CreatedAt, Strangers = 0, SettledAt = t.CreatedAt });
 
         List<(Employee E, Unit Unit, bool Office, int Turn, double Care)> people = [];
         for (var i = 0; i < 180; i++)

@@ -57,6 +57,7 @@ export interface RemovalQuestion {
   people: number
   fresh: boolean
   names: string[]
+  employees: number[]
 }
 
 export interface ReplaceInput {

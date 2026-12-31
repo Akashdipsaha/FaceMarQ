@@ -70,7 +70,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
         }
     }
 
-    private async Task Balance()
+    public async Task Balance()
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<Db>();
@@ -83,12 +83,15 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
             // first find out who it already knows
             if (await db.TerminalJobs.AnyAsync(j => j.TerminalId == id && j.Kind == JobKind.ReadInfo && (j.State == JobState.Waiting || j.State == JobState.Sent))) continue;
             var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == id);
+            var known = facts.Of(id);
             var d = await Compare(db, facts, clock, reach, id);
+            // not if the device was replaced or its list was read meanwhile
+            if (known.Settles(d.Extras, clock.Utc)) await facts.Change(db, id, f => f == known ? f with { SettledAt = clock.Utc } : f);
             var queue = scope.ServiceProvider.GetRequiredService<JobQueue>();
             await queue.ForPeople(id, JobKind.SendFace, d.SendFace, null);
             await queue.ForPeople(id, JobKind.SendPerson, d.SendName, null);
             var alerts = scope.ServiceProvider.GetRequiredService<Alerts>();
-            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should {Words.Count(d.Remove.Count, "person", "people")} be removed from {t.Name}?", "They no longer belong to a unit that punches there, have left or are blocked. Please confirm on the terminal's page.", $"/terminals/{id}", t.UnitId);
+            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should people be removed from {t.Name}?", "They no longer belong to a unit that punches there, have left or are blocked. Nobody is removed until somebody answers on the terminal's page.", $"/terminals/{id}", t.UnitId);
             else
             {
                 await alerts.Resolve($"terminal-remove:{id}");
@@ -100,12 +103,12 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
     /// <summary>What would have to happen on this terminal. The page shows the same as the automatic care does.</summary>
     public static async Task<Difference> Compare(Db db, Facts facts, Clock clock, Reach reach, int id)
     {
-        var has = await db.TerminalPeople.AsNoTracking().Where(p => p.TerminalId == id).Select(p => new Has(p.EmployeeId, p.State, p.HasFace, p.UpdatedAt)).ToListAsync();
+        // terminals know people by number, so without one nobody can be sent or taken off
+        var has = await db.TerminalPeople.AsNoTracking().Where(p => p.TerminalId == id && p.Employee!.DeviceNo != null).Select(p => new Has(p.EmployeeId, p.State, p.HasFace, p.UpdatedAt)).ToListAsync();
         var yesterday = clock.Utc.AddDays(-1);
         // a job that failed is not repeated all day; tomorrow it is tried once more
         var busy = await db.TerminalJobs.AsNoTracking().Where(j => j.TerminalId == id && j.EmployeeId != null && (j.State == JobState.Waiting || j.State == JobState.Sent || j.State == JobState.Failed && j.FinishedAt > yesterday)
             && (j.Kind == JobKind.SendFace || j.Kind == JobKind.SendPerson || j.Kind == JobKind.RemovePerson)).Select(j => j.EmployeeId!.Value).Distinct().ToListAsync();
-        var fresh = !(facts.Of(id).LinkedAt < clock.Utc - Difference.Settling);
-        return Difference.Between(reach.Wanted(id, facts.Picked(id)), has, busy.ToHashSet(), fresh, id);
+        return Difference.Between(reach.Wanted(id, facts.Picked(id)), has, busy.ToHashSet(), facts.Of(id).SettledAt is null, id);
     }
 }

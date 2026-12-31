@@ -124,6 +124,18 @@ public class LinkDifferenceTests
     }
 
     [Fact]
+    public void A_terminal_is_new_until_everybody_on_it_belongs_there()
+    {
+        var day = Difference.Settling + TimeSpan.FromMinutes(1);
+        TerminalFacts read = new() { LinkedAt = T, ReadAt = T };
+        Assert.True(read.Settles(0, T + day));
+        Assert.False(read.Settles(0, T.AddHours(1)));
+        Assert.False(read.Settles(1, T.AddDays(90))); // a question nobody answered stays a question
+        Assert.False((read with { ReadAt = null }).Settles(0, T + day));
+        Assert.False((read with { SettledAt = T }).Settles(0, T + day));
+    }
+
+    [Fact]
     public void Somebody_who_withdrew_permission_loses_the_face_there()
     {
         var d = Difference.Between([new(1, T, FaceBarred: true), new(2, T, FaceBarred: true)], [On(1)], None, false);

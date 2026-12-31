@@ -836,12 +836,13 @@ The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Hea
 2. Click **Open terminal**.\
    You see: **Online**, how many faces it holds, and whether its clock is right.
 3. The box **Clock** has to say **Right**. If it says **Not read yet**, wait a minute or two. If it is wrong, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
-4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. **Answer it on the same day**, in this order:
+4. If you see a yellow box "… people should not be on this terminal", the terminal knows people who left or belong to another unit. Nobody is removed until you answer. Do it in this order:
    - First click **More**, **Fetch faces of all**, and wait until the tab **Jobs** shows that it is done. Then FaceMarQ has a copy of the faces.
    - Click **See who** and read **all** names. Whoever still punches at this gate: click the three dots beside the name, then **Keep here**.
    - When nobody who punches here is left in the list, click **Remove**. It removes everybody still in the list.
 
-   After 24 hours FaceMarQ removes up to 20 such people from the terminal **by itself**, with their faces. Only when there are more than 20 does it go on asking.
+   Not sure? Leave the box. FaceMarQ waits as long as you need, and these people can go on punching there. Once nobody is left on the terminal who should not be there,
+   FaceMarQ takes people off by itself when they leave or move. It asks again when more than 20 would go at once, or when it finds somebody on the terminal it did not know about.
 
 **It stays at "Waiting"?** Check in this order:
 
@@ -1305,7 +1306,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | "This terminal is already installed as …" or "This terminal was retired as …" | It came with the old records. Open it in the list under **Terminals**. A retired one can be brought back there, tab **Settings** |
 | "A second device says it is …" | Two devices use one serial number. If you moved the terminal or its address changed, wait a little. Otherwise find the second device |
 | "Someone unknown was enrolled at …" | Somebody entered a person directly on the terminal. Add the person in FaceMarQ, or remove the entry |
-| "Should … people be removed from …?" | They left, are blocked or belong to another unit. Click **See who**, and **Keep here** for those who still punch there. Then **Remove**. Answer on the first day: later FaceMarQ removes up to 20 people by itself |
+| "Should people be removed from …?" | They left, are blocked or belong to another unit. Click **See who**, and **Keep here** for those who still punch there. Then **Remove**. Nobody is removed until you answer |
 | Job failed: "The terminal is full." | Remove people who do not punch there |
 | Job failed: "The terminal has this person without a face." | Take the face: [Part I](#part-i-people-and-their-faces), I4 |
 | Job failed: "This model cannot do that." | Do this step on the terminal itself |

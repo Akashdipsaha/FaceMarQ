@@ -8,7 +8,7 @@ public sealed record UnknownRow(string Serial, TerminalFamily Family, string? Ad
 public sealed record TerminalList(IReadOnlyList<TerminalRow> Terminals, IReadOnlyList<UnknownRow> Unknown, LinkInfo Link);
 public sealed record UnitRef(int Id, string Name);
 public sealed record TerminalMemory(DateTimeOffset? ReadAt, string? Firmware, int? Faces, int? FaceLimit, int? Records, int? RecordLimit, int? Managers, int? Strangers);
-public sealed record RemovalQuestion(int People, bool Fresh, IReadOnlyList<string> Names);
+public sealed record RemovalQuestion(int People, bool Fresh, IReadOnlyList<string> Names, IReadOnlyList<int> Employees);
 public sealed record TerminalDetail(TerminalRow Terminal, string? Address, DateTimeOffset CreatedAt, DateTimeOffset? LinkedAt, int? ContactId, IReadOnlyList<UnitRef> AlsoUnits, IReadOnlyList<string> SharedWith, TerminalMemory Memory, RemovalQuestion? Removals, int FacesToFetch, int WaitingPunches);
 public sealed record ContactChoice(int Id, string Name, string? Phone);
 

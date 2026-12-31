@@ -28,7 +28,7 @@ internal static partial class TerminalPages
             if (row.Own && t.RetiredAt is null && t.Family != TerminalFamily.Kiosk)
             {
                 var d = await Care.Compare(db, facts, clock, await Reach.Load(db, clock.Today, [id]), id);
-                if (d.Ask && f.LinkedAt is not null) question = new(d.Remove.Count, d.Remove.Count <= Difference.MostRemovals, await db.Employees.AsNoTracking().Where(e => d.Remove.Contains(e.Id)).OrderBy(e => e.Name).Take(5).Select(e => e.Name).ToListAsync());
+                if (d.Ask && f.LinkedAt is not null) question = new(d.Remove.Count, f.SettledAt is null, await db.Employees.AsNoTracking().Where(e => d.Remove.Contains(e.Id)).OrderBy(e => e.Name).Take(5).Select(e => e.Name).ToListAsync(), d.Remove);
                 fetch = await ToFetch(db, t, false).CountAsync();
             }
             var waiting = await db.PunchIssues.CountAsync(i => i.TerminalId == id && i.State == IssueState.Open);
@@ -71,7 +71,7 @@ internal static partial class TerminalPages
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
+        api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, Settings settings, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
         {
             var t = await views.OwnDevice(id);
             if (input.Family == TerminalFamily.Kiosk) throw new Problem("Choose the kind of the new terminal.", "family");
@@ -89,6 +89,8 @@ internal static partial class TerminalPages
             await Empty(db, id, clock, "The terminal was replaced.");
             await facts.Change(db, id, _ => new TerminalFacts());
             await transaction.CommitAsync();
+            // somebody may have read the old ones again before this was final
+            settings.Forget();
             await Welcome(db, alerts, serial);
             await Quiet(alerts, id);
             desk.Forget();

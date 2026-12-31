@@ -47,12 +47,14 @@ internal static class PeoplePages
         }).Needs(Permissions.TerminalsSend);
 
         // the confirmation asked for when many people would be taken off at once, or the terminal is new
-        api.MapPost("/{id:int}/removals", async (int id, Db db, Me me, Views views, Facts facts, Clock clock, JobQueue queue, Alerts alerts) =>
+        api.MapPost("/{id:int}/removals", async (int id, PeopleInput input, Db db, Me me, Views views, Facts facts, Clock clock, JobQueue queue, Alerts alerts) =>
         {
             await views.OwnDevice(id);
             var d = await Care.Compare(db, facts, clock, await Reach.Load(db, clock.Today, [id]), id);
-            var n = await queue.ForPeople(id, JobKind.RemovePerson, d.Remove, me.UserId);
-            await alerts.Resolve($"terminal-remove:{id}");
+            // only those the question showed; whoever was found since then is asked about again
+            var go = d.Remove.Intersect(input.Employees).ToList();
+            var n = await queue.ForPeople(id, JobKind.RemovePerson, go, me.UserId);
+            if (go.Count == d.Remove.Count) await alerts.Resolve($"terminal-remove:{id}");
             return new Changed(n);
         }).Needs(Permissions.TerminalsSend);
 

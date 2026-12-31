@@ -519,6 +519,8 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         var ours = await db.Employees.AsNoTracking().Where(e => e.DeviceNo != null && there.Contains(e.DeviceNo.Value)).Select(e => new { e.Id, Number = e.DeviceNo!.Value }).ToListAsync();
         var rows = await db.TerminalPeople.Where(p => p.TerminalId == who.Id).ToDictionaryAsync(p => p.EmployeeId);
         var now = clock.Utc;
+        // before they are stored, so that nobody is taken off in between
+        if (ours.Any(e => !rows.ContainsKey(e.Id))) await facts.Change(db, who.Id, f => f with { FoundAt = now, SettledAt = null });
         foreach (var e in ours)
             if (!rows.TryGetValue(e.Id, out var row)) db.TerminalPeople.Add(new TerminalPerson { TerminalId = who.Id, EmployeeId = e.Id, State = OnTerminal.Present, HasFace = true, UpdatedAt = now });
             else if (row.State != OnTerminal.Removing && !(row.State == OnTerminal.Present && row.HasFace)) (row.State, row.HasFace, row.UpdatedAt) = (OnTerminal.Present, true, now);

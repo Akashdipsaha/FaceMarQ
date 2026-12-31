@@ -147,14 +147,14 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
   const t = d.terminal
   const at = useAddress()
   const job = useJob(t.id)
-  const removals = useSend(() => call<Changed>('POST', `terminals/${t.id}/removals`), { areas: ['terminals'], done: (r) => `${people(r.count)} will be removed.` })
+  const removals = useSend((employees: number[]) => call<Changed>('POST', `terminals/${t.id}/removals`, { employees }), { areas: ['terminals'], done: (r) => `${people(r.count)} will be removed.` })
   const send = t.own && can('terminals.send')
   // punches that were set aside are settled in the Time area
   const fix = screens.find((s) => s.path === 'time/exceptions')
   const removal = d.removals && (
     <Note tone="late">
       <b>{plural(d.removals.people, 'person', 'people')} should not be on this terminal</b>: {d.removals.names.join(', ')}
-      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'The terminal is new here, so' : 'Because they are many,'} FaceMarQ asks before it removes them.
+      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'Nobody has confirmed the people on this terminal yet, so' : 'Because they are many,'} FaceMarQ asks before it removes them. Nobody is removed until you answer.
       {send && (
         <span className="row wrap tm-answers">
           <Button size="sm" disabled={at.text('place') === 'Extra'} onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
@@ -165,7 +165,9 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
             kind="danger"
             busy={removals.isPending}
             onClick={async () => {
-              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarQ with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate()
+              // the list may grow while the question is open; only these were asked about
+              const { employees } = d.removals!
+              if (await confirm({ title: `Remove ${people(d.removals!.people)} from ${t.name}?`, body: 'They can no longer punch at this terminal. They stay in FaceMarQ with all their punches.', action: `Remove ${people(d.removals!.people)}`, danger: true })) removals.mutate(employees)
             }}
           >
             Remove

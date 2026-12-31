@@ -66,6 +66,9 @@ public sealed class Settings(IServiceScopeFactory scopes)
     /// <summary>For values that modules keep for themselves; these do not appear on the settings page.</summary>
     public T? Private<T>(string key) => Read(key) is { } v ? v.Deserialize<T>() : default;
 
+    /// <summary>False for a terminal where nobody may be taken off without a question. See TerminalFacts.</summary>
+    public bool TerminalSettled(int id) => Read($"terminals.facts.{id}") is { ValueKind: JsonValueKind.Object } f && f.TryGetProperty("SettledAt", out var at) && at.ValueKind == JsonValueKind.String;
+
     public async Task Set(Db db, string key, object? value)
     {
         var json = JsonSerializer.Serialize(value);

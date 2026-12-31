@@ -17,6 +17,16 @@ public sealed record TerminalFacts
     /// <summary>Numbers on the terminal that belong to nobody here.</summary>
     public int? Strangers { get; init; }
 
+    /// <summary>When its list last showed somebody nobody here knew was on it.</summary>
+    public DateTimeOffset? FoundAt { get; init; }
+    /// <summary>
+    /// Everybody known to be on it belonged there. Until then nobody is taken off without a question, however long the answer takes.
+    /// Cleared again as soon as its list shows somebody new.
+    /// </summary>
+    public DateTimeOffset? SettledAt { get; init; }
+
+    public bool Settles(int extras, DateTimeOffset now) => SettledAt is null && extras == 0 && ReadAt is not null && LinkedAt < now - Difference.Settling;
+
     public bool ClockIsWrong => ClockOffset is > 600 or < -600;
 }
 

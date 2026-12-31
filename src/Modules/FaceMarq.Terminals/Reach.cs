@@ -8,13 +8,14 @@ public sealed record Want(int EmployeeId, DateTimeOffset? FaceFrom, bool FaceBar
 public sealed record Has(int EmployeeId, OnTerminal State, bool HasFace, DateTimeOffset UpdatedAt);
 
 /// <param name="Ask">Removing waits until somebody confirms it.</param>
-public sealed record Difference(IReadOnlyList<int> SendFace, IReadOnlyList<int> SendName, IReadOnlyList<int> Remove, bool Ask)
+/// <param name="Extras">Everybody who has to go, also those already under way.</param>
+public sealed record Difference(IReadOnlyList<int> SendFace, IReadOnlyList<int> SendName, IReadOnlyList<int> Remove, bool Ask, int Extras)
 {
     public const int MostRemovals = 20;
     public static readonly TimeSpan Settling = TimeSpan.FromHours(24);
 
     /// <param name="busy">People with a job that is waiting, or one that failed a short while ago.</param>
-    /// <param name="fresh">Installed less than a day ago, so the lists may still be wrong.</param>
+    /// <param name="fresh">Newly connected: the lists may still be wrong, so nobody goes without a question.</param>
     public static Difference Between(IReadOnlyCollection<Want> wanted, IReadOnlyCollection<Has> has, IReadOnlySet<int> busy, bool fresh, int terminalId = 0)
     {
         var there = has.ToDictionary(h => h.EmployeeId);
@@ -32,7 +33,7 @@ public sealed record Difference(IReadOnlyList<int> SendFace, IReadOnlyList<int> 
         remove.AddRange(has.Where(h => !needed.Contains(h.EmployeeId)).Select(h => h.EmployeeId));
         List<int> next = [.. remove.Where(id => !busy.Contains(id))];
         // the size counts everybody who has to go, also those already under way
-        return new(face, name, next, next.Count > 0 && (fresh || remove.Count > MostRemovals));
+        return new(face, name, next, next.Count > 0 && (fresh || remove.Count > MostRemovals), remove.Count);
     }
 }
 

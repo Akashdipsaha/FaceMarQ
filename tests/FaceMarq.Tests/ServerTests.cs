@@ -150,6 +150,52 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
     }
 
     [Fact]
+    public async Task Nobody_leaves_a_new_terminal_without_an_answer()
+    {
+        var (a, _, _, bela) = await World();
+        var http = await SignedIn("boss");
+        var care = ActivatorUtilities.CreateInstance<FaceMarq.Terminals.Care>(server.Services);
+        // connected long ago, and somebody of another unit is on it
+        var id = await server.InDb(async (db, s) =>
+        {
+            var t = new Terminal { Serial = "9900000000000078", Name = "New gate", Family = TerminalFamily.Fa, UnitId = a, LastSeen = DateTimeOffset.UtcNow };
+            db.Terminals.Add(t);
+            await db.SaveChangesAsync();
+            db.TerminalPeople.Add(new TerminalPerson { TerminalId = t.Id, EmployeeId = bela, State = OnTerminal.Present, HasFace = true, UpdatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+            await s.GetRequiredService<Settings>().Set(db, $"terminals.facts.{t.Id}", new { LinkedAt = DateTimeOffset.UtcNow.AddDays(-30), ReadAt = DateTimeOffset.UtcNow, Strangers = 0 });
+            return t.Id;
+        });
+        Task<int> Removals() => server.InDb((db, _) => db.TerminalJobs.CountAsync(j => j.TerminalId == id && j.Kind == JobKind.RemovePerson));
+        async Task<JsonElement> Question() => (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("removals");
+
+        await care.Balance();
+        Assert.Equal(0, await Removals());
+        Assert.True((await Question()).GetProperty("fresh").GetBoolean());
+        // somebody the question did not show stays
+        (await http.PostAsJsonAsync($"/api/terminals/{id}/removals", new { employees = Array.Empty<int>() })).EnsureSuccessStatusCode();
+        Assert.Equal(0, await Removals());
+        // leaving does not get around the question either
+        await server.InDb(async (db, s) =>
+        {
+            await s.GetRequiredService<FaceMarq.People.TerminalLinks>().Remove(await db.Employees.SingleAsync(e => e.Id == bela), t => t.Id == id, 102, keepUnsavedFaces: false, ask: true);
+            return await db.SaveChangesAsync();
+        });
+        Assert.Equal(0, await Removals());
+        (await http.PostAsJsonAsync($"/api/terminals/{id}/removals", new { employees = (await Question()).GetProperty("employees") })).EnsureSuccessStatusCode();
+        Assert.Equal(1, await Removals());
+
+        // the terminal did it: everybody left belongs there, so from now on leavers go by themselves
+        await server.InDb(async (db, _) => { await db.TerminalJobs.Where(j => j.TerminalId == id).ExecuteDeleteAsync(); return await db.TerminalPeople.Where(p => p.TerminalId == id && p.EmployeeId == bela).ExecuteDeleteAsync(); });
+        await care.Balance();
+        await server.InDb(async (db, _) => { db.TerminalPeople.Add(new TerminalPerson { TerminalId = id, EmployeeId = bela, State = OnTerminal.Present, HasFace = true, UpdatedAt = DateTimeOffset.UtcNow }); return await db.SaveChangesAsync(); });
+        Assert.Equal(JsonValueKind.Null, (await Question()).ValueKind);
+        await care.Balance();
+        Assert.Equal(1, await Removals());
+        Assert.True(server.Services.GetRequiredService<Settings>().TerminalSettled(id));
+    }
+
+    [Fact]
     public void The_address_for_other_devices_comes_from_the_installer()
     {
         static string? Of(string? url, string? name) => Network.WebAddress(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Kestrel:Endpoints:Https:Url"] = url, ["Names:0"] = name }).Build());

@@ -4,7 +4,7 @@ namespace FaceMarq.People;
 /// Keeps the terminals in step when someone joins, moves, leaves or gets another device number.
 /// It only notes what each terminal has to do; the terminal picks that up when it calls in.
 /// </summary>
-public sealed class TerminalLinks(Db db, Clock clock)
+public sealed class TerminalLinks(Db db, Clock clock, Settings settings)
 {
     /// <summary>Terminals where people of a unit punch: its own, and those of other units it shares.</summary>
     internal Task<List<Terminal>> Of(int unitId) => db.Terminals.IgnoreQueryFilters().AsNoTracking()
@@ -33,7 +33,8 @@ public sealed class TerminalLinks(Db db, Clock clock)
     }
 
     /// <param name="keepUnsavedFaces">A face that exists only on the terminal is fetched first; the person stays there until then.</param>
-    public async Task Remove(Employee e, Func<Terminal, bool> from, long? deviceNo, bool keepUnsavedFaces)
+    /// <param name="ask">On a newly connected terminal the person stays until somebody has answered there.</param>
+    public async Task Remove(Employee e, Func<Terminal, bool> from, long? deviceNo, bool keepUnsavedFaces, bool ask)
     {
         var face = keepUnsavedFaces && await FaceStored(e.Id);
         foreach (var row in await On(e.Id))
@@ -41,8 +42,12 @@ public sealed class TerminalLinks(Db db, Clock clock)
             if (!from(row.Terminal!) || row.State == OnTerminal.Removing) continue;
             if (row.Terminal!.Family == TerminalFamily.Kiosk || deviceNo is null) { db.TerminalPeople.Remove(row); continue; }
             if (keepUnsavedFaces && !face && row.HasFace) { await Job(row.TerminalId, JobKind.FetchFace, e, deviceNo); continue; }
+            var wait = ask && !settings.TerminalSettled(row.TerminalId);
+            if (wait && row.State == OnTerminal.Present) continue;
             await db.TerminalJobs.IgnoreQueryFilters().Where(j => j.EmployeeId == e.Id && j.TerminalId == row.TerminalId && j.State == JobState.Waiting && (j.Kind == JobKind.SendFace || j.Kind == JobKind.SendPerson))
                 .ExecuteUpdateAsync(s => s.SetProperty(j => j.State, JobState.Cancelled).SetProperty(j => j.FinishedAt, clock.Utc));
+            // not sent yet as far as anybody knows. If the terminal has the person after all, its list shows it
+            if (wait) { db.TerminalPeople.Remove(row); continue; }
             (row.State, row.UpdatedAt) = (OnTerminal.Removing, clock.Utc);
             await Job(row.TerminalId, JobKind.RemovePerson, e, deviceNo);
         }
@@ -53,7 +58,7 @@ public sealed class TerminalLinks(Db db, Clock clock)
     {
         var there = await Of(unitId);
         await Send(e, there);
-        await Remove(e, t => there.All(x => x.Id != t.Id), e.DeviceNo, keepUnsavedFaces: true);
+        await Remove(e, t => there.All(x => x.Id != t.Id), e.DeviceNo, keepUnsavedFaces: true, ask: true);
     }
 
     /// <summary>Terminals know people by this number, so the old entry goes and a new one comes.</summary>
