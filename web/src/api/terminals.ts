@@ -13,6 +13,12 @@ export interface Changed {
   count: number
 }
 
+export interface ConnectionInput {
+  serial: string | null
+  port: number | null
+  udpPort: number | null
+}
+
 export interface ContactChoice {
   id: number
   name: string
@@ -126,6 +132,8 @@ export interface TerminalDetail {
   removals: RemovalQuestion | null
   facesToFetch: number
   waitingPunches: number
+  port: number
+  udpPort: number
 }
 
 export interface TerminalInput {

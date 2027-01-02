@@ -24,7 +24,7 @@ if [ "$1" != --only-data ]; then
   docker build -q --platform linux/amd64 -t facemarq -f deploy/docker/package/Dockerfile "$build"
   for i in postgres:18-alpine caddy:2-alpine; do docker image inspect $i >/dev/null 2>&1 || docker pull -q --platform linux/amd64 $i; done
   docker save $images | gzip -1 >"$out/images.tar.gz"
-  cp deploy/docker/{Caddyfile,Caddyfile.http,.env.example} deploy/docker/package/{start.sh,start.ps1,"Start on Windows.cmd"} "$out/$files"
+  cp deploy/docker/{Caddyfile,Caddyfile.http,.env.example} deploy/docker/package/{start.sh,start.ps1,device-ports.ps1,"Start on Windows.cmd"} "$out/$files"
   cp docs/docker.md "$out/${files}READ ME FIRST.md"
   cp docs/device-guide.md "$out/${files}Connect a device.md"
   # the image is ready there, so nothing has to be built

@@ -145,8 +145,16 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         });
         async Task<string?> State() => (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("terminal").GetProperty("state").GetString();
         Assert.Equal("Never", await State());
+        // a mistyped CPU ID can be corrected, but not to the one of another device
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PutAsJsonAsync($"/api/terminals/{id}/connection", new { serial = " 9900000000000076 ", port = 9922, udpPort = 9924 })).StatusCode);
+        Assert.Equal("9900000000000076", (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("terminal").GetProperty("serial").GetString());
+        Assert.Equal(9922, (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("port").GetInt32());
+        Assert.Equal(9924, (await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{id}")).GetProperty("udpPort").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PutAsJsonAsync($"/api/terminals/{id}/connection", new { serial = "9900000000000076", port = 70000, udpPort = 8016 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PutAsJsonAsync($"/api/terminals/{id}/connection", new { serial = "12 34", port = 8016, udpPort = 8016 })).StatusCode);
         await server.InDb(async (db, s) => { await s.GetRequiredService<Settings>().Set(db, $"terminals.facts.{id}", new { LinkedAt = DateTimeOffset.UtcNow }); return 0; });
         Assert.Equal("Online", await State());
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PutAsJsonAsync($"/api/terminals/{id}/connection", new { serial = "9900000000000075", port = 8016, udpPort = 8016 })).StatusCode);
     }
 
     [Fact]

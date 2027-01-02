@@ -40,6 +40,8 @@ public sealed class LinkSession(ILinkDesk desk, string address, bool wantPhotos 
     /// <summary>The command the terminal is working on.</summary>
     public Order? Open { get; private set; }
     public bool Known => _who is not null;
+    /// <summary>What it called itself. For the log, when it is not let in.</summary>
+    public string? Serial => _serial;
     /// <summary>How long to wait for the next message.</summary>
     public TimeSpan Patience { get; private set; } = Idle;
 

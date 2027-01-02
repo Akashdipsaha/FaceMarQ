@@ -12,8 +12,10 @@ public sealed class Alerts(Db db, Live live, AlertPost post)
     public async Task Raise(string key, Severity severity, string title, string? text = null, string? link = null, int? unitId = null)
     {
         if (await db.Alerts.IgnoreQueryFilters().AnyAsync(a => a.Key == key && a.ResolvedAt == null)) return;
-        db.Alerts.Add(new Alert { Key = key, Severity = severity, Title = title, Text = text, Link = link, UnitId = unitId, RaisedAt = DateTimeOffset.UtcNow });
-        await db.SaveChangesAsync();
+        var alert = db.Alerts.Add(new Alert { Key = key, Severity = severity, Title = title, Text = text, Link = link, UnitId = unitId, RaisedAt = DateTimeOffset.UtcNow });
+        try { await db.SaveChangesAsync(); }
+        // raised by somebody else in the same moment, as when a device calls over both of its ports
+        catch (DbUpdateException e) when (e.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_alerts_key" }) { alert.State = EntityState.Detached; return; }
         // no words here: the pages read what they may see by themselves
         live.Send(new LiveEvent("alert", unitId, new { }));
         // what hinders the recording of punches is worth a mail; the rest waits under the bell

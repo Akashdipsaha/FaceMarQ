@@ -120,6 +120,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         {
             await services.GetRequiredService<Alerts>().Resolve($"terminal-offline:{id}");
             live.Send(new LiveEvent("terminal", k.UnitId, new { id }));
+            log.LogInformation("Device {Serial} is connected, from {Address}", k.Who.Serial, address);
         }
         var known = facts.Of(id);
         var linked = known.LinkedAt ?? clock.Utc;

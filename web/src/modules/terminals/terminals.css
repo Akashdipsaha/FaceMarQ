@@ -277,6 +277,12 @@
     align-content: center;
     margin: 0;
   }
+  .tm-set .field {
+    max-width: 260px;
+  }
+  .tm-set > button {
+    justify-self: start;
+  }
   .tm-copy {
     display: inline-flex;
     align-items: center;

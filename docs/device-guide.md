@@ -43,7 +43,7 @@ Do one step, look whether you see what is written here, then do the next. Words 
    ![Which kind of device](images/guide/device-kind.png)
 
 2. Choose **Classic face device (FA)** or **Newer face device (VF)**. Not sure? Choose one. FaceMarQ corrects it when the device calls.
-3. Type the **Serial number**: 16 digits, on a sticker on the back or bottom of the device. Click **Continue**.
+3. Type the **CPU ID (serial number)**: 16 digits, on a sticker on the back or bottom of the device. Click **Continue**.
 4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to the device. Do people of another unit punch here too? Choose their units under **People of other units who punch here**.
 
    ![Where the device hangs](images/guide/device-place.png)
@@ -117,7 +117,7 @@ Open the page of the device in FaceMarQ. **Keep this order:** first copy the fac
 After five minutes, check in this order:
 
 1. **The numbers.** Are they on the device exactly as on your address card? Look at every digit.
-2. **The serial number.** Open **Device Manager**, **Devices**. If you see "A new device is calling in", the number was mistyped. Open the device you entered, tab **Settings**, click **Replace**, type the right number, choose the kind, and click **Replace device**.
+2. **The CPU ID.** Compare it with the one in the device's menu. If it was mistyped, correct it on the page with the settings (**Show the settings**) and click **Save**.
 3. **The network.** On a PC beside the device open **PowerShell** from the Start menu and type this, with your address and command port:
 
    ```

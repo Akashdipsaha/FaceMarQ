@@ -76,6 +76,22 @@ New-NetFirewallRule -DisplayName FaceMarQ -Direction Inbound -Protocol TCP -Loca
 New-NetFirewallRule -DisplayName "FaceMarQ heartbeat" -Direction Inbound -Protocol UDP -LocalPort 8016 -Action Allow
 ```
 
+**The devices are set to other ports already,** for example 9922 and 9924? Then they can stay as they are. On Windows open PowerShell (Admin) in the folder of FaceMarQ and type, with your numbers:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File device-ports.ps1 -Command 9922 -Heartbeat 9924
+```
+
+FaceMarQ then listens on these ports too, and for five minutes the window shows who calls. On Linux, write this into a file `compose.override.yaml` beside `compose.yaml`, then type `docker compose up -d`:
+
+```yaml
+services:
+  server:
+    ports:
+      - "9922:8016/tcp"
+      - "9924:8016/udp"
+```
+
 ### Step 4: Open it
 
 1. On your own computer open the first address, for example `https://192.0.2.10:8014`.
@@ -108,6 +124,7 @@ Type these in the folder on the server.
 | --- | --- |
 | See whether it runs | `docker compose ps` |
 | Read what the server says | `docker compose logs server --tail 50` |
+| See why a device is not let in | `docker compose logs server --since 1h`, the lines with `Device at` |
 | Stop it | `docker compose down` |
 | Start it | `docker compose up -d` |
 | Change the address | `sh start.sh 192.0.2.20`, or `powershell -ExecutionPolicy Bypass -File start.ps1 192.0.2.20` |

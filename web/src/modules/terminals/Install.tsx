@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { InstallInput, TerminalDetail, TerminalFamily, TerminalList } from '@/api/terminals'
+import type { ConnectionInput, InstallInput, TerminalDetail, TerminalFamily, TerminalList } from '@/api/terminals'
 import { call, fieldError, useApi, useSend } from '@/app/api'
 import { useLive } from '@/app/live'
 import { type Screen, screens } from '@/app/screens'
 import { useSession } from '@/app/session'
-import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, confirm, count } from '@/ui'
+import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, NumberField, Steps, TextField, confirm, count } from '@/ui'
 import { Copy, type Draft, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
 import { families, moment, people, plural } from './words'
 
@@ -33,7 +33,7 @@ export default function Install() {
 
   const next = async () => {
     const known = list.data?.terminals.find((t) => t.serial === serial.trim())
-    if (!/^[A-Za-z0-9_-]{4,60}$/.test(serial.trim())) return setMissing('Enter the serial number as shown on the device, without spaces.')
+    if (!/^[A-Za-z0-9_-]{4,60}$/.test(serial.trim())) return setMissing('Enter the CPU ID (serial number) as shown on the device, without spaces.')
     if (known) return setMissing(known.state === 'Retired' ? `This device was retired as "${known.name}". Open it under Retired and bring it back.` : `This device is already installed as "${known.name}".`)
     const digits = serial.trim().length
     if (digits !== 16 && !(await confirm({ title: `This number has ${digits} digits, most have 16`, body: 'With a wrong number the device never connects. Compare it once more with the sticker.', action: 'It is right' }))) return
@@ -43,7 +43,7 @@ export default function Install() {
 
   if (id) return <Connect id={id} />
   return (
-    <Page title="Install a device" lead="Takes about two minutes. Stand at the device or have its serial number at hand." back={back}>
+    <Page title="Install a device" lead="Takes about two minutes. Stand at the device or have its CPU ID at hand." back={back}>
       <Steps steps={['Which device', 'Where it hangs', 'Connect it']} at={step} />
       <LinkOff link={list.data?.link} />
       {step === 0 && (
@@ -64,7 +64,7 @@ export default function Install() {
               </Note>
             ) : (
               <form onSubmit={(e) => (e.preventDefault(), void next())} className="stack" noValidate>
-                <TextField label="Serial number" value={serial} onChange={(v) => (setSerial(v), setMissing(undefined))} placeholder="Digits as shown on the device" hint="On a sticker on the back, and in the device's menu under its information. Not sure about the kind? Pick one; FaceMarQ corrects it at the first contact." error={missing ?? fieldError(install.error, 'serial')} autoFocus autoComplete="off" />
+                <TextField label="CPU ID (serial number)" value={serial} onChange={(v) => (setSerial(v), setMissing(undefined))} placeholder="Digits as shown on the device" hint="On a sticker on the back, and in the device's menu under its information. Not sure about the kind? Pick one; FaceMarQ corrects it at the first contact." error={missing ?? fieldError(install.error, 'serial')} autoFocus autoComplete="off" />
                 <div className="row end">
                   <Button kind="primary" submit iconEnd="arrow-right">
                     Continue
@@ -118,7 +118,7 @@ function Connect({ id }: { id: number }) {
   const slow = !here && Date.now() - began.current > 60_000
   const [first, ...others] = link?.addresses ?? []
   return (
-    <Page title={d ? `Connect ${d.terminal.name}` : 'Connect the device'} lead="Enter these settings on the device. It calls this server by itself; nothing has to be opened towards the device." back={back}>
+    <Page title={d ? `Connect ${d.terminal.name}` : 'Connect the device'} lead="These settings belong on the device. It calls this server by itself; nothing has to be opened towards the device." back={back}>
       <Steps steps={['Which device', 'Where it hangs', 'Connect it']} at={here ? 3 : 2} />
       <LinkOff link={link} />
       {one.error && !d && <Note tone="absent">{one.error.message}</Note>}
@@ -144,15 +144,7 @@ function Connect({ id }: { id: number }) {
                   </small>
                 )}
               </dd>
-              <dt>Command port</dt>
-              <dd>
-                <Copy text={String(link.port)} label="the port" />
-              </dd>
-              <dt>Heartbeat port</dt>
-              <dd>
-                <Copy text={String(link.udpPort)} label="the heartbeat port" />
-                <small className="muted">UDP. Leave it out if the device has no such field.</small>
-              </dd>
+              {d && <OnDevice key={`${d.terminal.serial} ${d.port} ${d.udpPort}`} d={d} />}
               <dt>Communication password</dt>
               <dd>{link.hasPassword ? 'The one set on this server' : 'Leave empty'}</dd>
               <dt>Send punches</dt>
@@ -197,9 +189,9 @@ function Connect({ id }: { id: number }) {
                 </p>
                 {slow && (
                   <ul className="tm-help">
-                    <li>Is the serial number right? You entered <span className="num">{d?.terminal.serial}</span>. If the device calls in with another one, it shows up on the page Devices as new.</li>
+                    <li>Is the CPU ID the one in the device's menu? If not, correct it on this page. If the device calls in with another one, it shows up on the page Devices as new.</li>
                     <li>Are the device and this server in the same network?</li>
-                    <li>Does the server's firewall let port {link?.port} (TCP) and {link?.udpPort} (UDP) in?</li>
+                    <li>Does the server listen on the ports that are set on the device, and does its firewall let them in? Whoever runs the server knows.</li>
                     <li>Restart the device. Some models read new settings only then.</li>
                   </ul>
                 )}
@@ -210,5 +202,42 @@ function Connect({ id }: { id: number }) {
         </Panel>
       </div>
     </Page>
+  )
+}
+
+/** What is set on this one device. The CPU ID can be corrected until the device has called in. */
+function OnDevice({ d }: { d: TerminalDetail }) {
+  const { can } = useSession()
+  const { id, serial } = d.terminal
+  const link = useApi<TerminalList>('terminals').data?.link
+  const [cpu, setCpu] = useState(serial)
+  const [port, setPort] = useState<number | null>(d.port)
+  const [udpPort, setUdpPort] = useState<number | null>(d.udpPort)
+  const save = useSend(() => call('PUT', `terminals/${id}/connection`, { serial: cpu.trim(), port, udpPort } satisfies ConnectionInput), { areas: ['terminals'], done: 'Saved' })
+  const may = can('terminals.manage') && d.terminal.own
+  const dirty = cpu.trim() !== serial || port !== d.port || udpPort !== d.udpPort
+  const other = link && (port !== link.port || udpPort !== link.udpPort)
+  const send = () => dirty && save.mutate()
+  const onKeyDown = (e: React.KeyboardEvent) => e.key === 'Enter' && send()
+  return (
+    <>
+      <dt>CPU ID</dt>
+      <dd className="tm-set">{may && !d.linkedAt ? <TextField aria-label="CPU ID" value={cpu} onChange={setCpu} onKeyDown={onKeyDown} maxLength={60} autoComplete="off" error={fieldError(save.error, 'serial')} /> : <Copy text={serial} label="the CPU ID" />}</dd>
+      <dt>Command port</dt>
+      <dd className="tm-set">{may ? <NumberField aria-label="Command port" value={port} onChange={setPort} onKeyDown={onKeyDown} maxLength={5} autoComplete="off" error={fieldError(save.error, 'port')} /> : <Copy text={String(d.port)} label="the port" />}</dd>
+      <dt>Heartbeat port</dt>
+      <dd className="tm-set">{may ? <NumberField aria-label="Heartbeat port" value={udpPort} onChange={setUdpPort} onKeyDown={onKeyDown} maxLength={5} autoComplete="off" error={fieldError(save.error, 'udpPort')} /> : <Copy text={String(d.udpPort)} label="the heartbeat port" />}</dd>
+      {may && (
+        <>
+          <dt />
+          <dd className="tm-set">
+            <Button kind={dirty ? 'primary' : 'secondary'} disabled={!dirty} busy={save.isPending} onClick={send}>
+              Save
+            </Button>
+            <small className="muted">{other ? `FaceMarQ itself listens on ${link.port}. Other ports have to be opened on the server once; saving them here does not do that.` : 'Write here what is set on the device.'}</small>
+          </dd>
+        </>
+      )}
+    </>
   )
 }

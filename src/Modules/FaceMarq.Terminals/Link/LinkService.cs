@@ -9,11 +9,13 @@ namespace FaceMarq.Terminals.Link;
 /// <summary>Listens for terminals: punches and jobs over TCP, signs of life over UDP.</summary>
 public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Settings settings, ILogger<LinkService> log) : BackgroundService
 {
-    private const int MostConnections = 400, MostPerAddress = 24;
+    // behind Docker or a router all devices come from one address
+    private const int MostConnections = 400, MostPerAddress = 200;
     /// <summary>Before a terminal has said who it is, and afterwards. Reading punches again with pictures makes long answers.</summary>
     private const int StrangerLimit = 2 * 1024 * 1024, KnownLimit = 24 * 1024 * 1024;
     private static readonly TimeSpan WholeMessage = TimeSpan.FromMinutes(3), Sending = TimeSpan.FromSeconds(20);
     private readonly ConcurrentDictionary<string, int> _open = [];
+    private readonly ConcurrentDictionary<string, DateTime> _told = [];
     private int _count;
 
     protected override async Task ExecuteAsync(CancellationToken stop)
@@ -51,12 +53,25 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
             {
                 try { await Serve(client, address, stop); }
                 catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or OperationCanceledException) { }
-                catch (WireException e) { log.LogInformation("{Address} was hung up on: {Why}", address, e.Message); }
+                catch (WireException e) { Tell(address, $"was hung up on: {e.Message} Does it have a communication password?"); }
                 catch (Exception e) { log.LogError(e, "The connection from {Address} failed. The device will try again.", address); }
                 finally { Leave(address); client.Dispose(); }
             }, CancellationToken.None);
         }
     }
+
+    /// <summary>Why somebody who called was not let in, for whoever connects a device. The same only once in a minute.</summary>
+    private void Tell(string address, string what)
+    {
+        var (key, now) = ($"{address} {what}", DateTime.UtcNow);
+        if (_told.Count > 500) _told.Clear();
+        if (_told.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(1)) return;
+        _told[key] = now;
+        log.LogInformation("Device at {Address} {What}", address, what);
+    }
+
+    /// <summary>Strangers write this, so nothing but plain characters goes into the log.</summary>
+    private static string Plain(ReadOnlySpan<byte> bytes) => string.Concat(System.Text.Encoding.Latin1.GetString(bytes[..Math.Min(bytes.Length, 80)]).Select(c => c is >= ' ' and <= '~' ? c : '.'));
 
     private void Leave(string address)
     {
@@ -73,6 +88,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         var chunk = ArrayPool<byte>.Shared.Rent(32 * 1024);
         var why = "The connection was lost before the device answered.";
         DateTime? begun = null;
+        byte[]? start = null;
         try
         {
             while (true)
@@ -88,6 +104,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
                     catch (OperationCanceledException) when (!stop.IsCancellationRequested) { why = "The device did not answer in time."; return; }
                 }
                 if (got == 0) return;
+                start ??= chunk.AsSpan(0, Math.Min(got, 80)).ToArray();
                 foreach (var message in reader.Feed(chunk.AsSpan(0, got)))
                 {
                     var reply = await session.Handle(LinkMessage.Read(message));
@@ -106,6 +123,9 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         finally
         {
             ArrayPool<byte>.Shared.Return(chunk);
+            if (!session.Known && !stop.IsCancellationRequested)
+                Tell(address, session.Serial is { } serial ? $"with the CPU ID {Plain(System.Text.Encoding.UTF8.GetBytes(serial))} was not let in: it is not installed, or retired."
+                    : start is null ? "opened the command port and said nothing." : $"did not give a CPU ID. It began with: {Plain(start)}");
             if (session.Open is not null) await session.Lost(stop.IsCancellationRequested ? "The server was stopped." : why);
         }
     }
@@ -122,6 +142,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
             {
                 if (got.Buffer.Length is 0 or > 4096) continue;
                 var serial = SerialIn(got.Buffer) ?? SerialIn(Cipher.Apply(got.Buffer, options.Key));
+                if (serial is null) Tell(got.RemoteEndPoint.Address.ToString(), $"gave a sign of life without a CPU ID: {Plain(got.Buffer)}");
                 // a terminal with work waiting is asked to call in now instead of at its next turn
                 if (await desk.Alive(serial, got.RemoteEndPoint.Address.ToString())) await udp.SendAsync(Cipher.Apply("PostRequest()"u8, options.Key), got.RemoteEndPoint, stop);
             }

@@ -788,7 +788,7 @@ Do people of another unit punch there too? Choose their units on the tab **Setti
    ![Which kind of device](images/guide/device-kind.png)
 
 2. Choose **Classic face device (FA)** or **Newer face device (VF)**. Not sure? Choose one. FaceMarQ corrects it when the device calls.
-3. **Serial number**: 16 digits, on a sticker on the back or bottom of the device. Count them, then click **Continue**. If the number is shorter or longer, FaceMarQ asks once more.
+3. **CPU ID (serial number)**: 16 digits, on a sticker on the back or bottom of the device. Count them, then click **Continue**. If the number is shorter or longer, FaceMarQ asks once more.
 4. **Name**: where it hangs, for example `East Mill gate`. **Unit**: choose the mill. Everybody in this unit will be sent to it. If people of another unit punch here too, choose their units under **People of other units who punch here**. **Contact**: whom to call when it is offline. The names come from **Setup**, **Units**, tab **Contacts** (D2).
 
    ![Where the device hangs](images/guide/device-place.png)
@@ -826,7 +826,7 @@ A device can hold punches the old server never got. Save them before you change 
 5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the device for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
 6. Save. Restart the device if it asks for it.
 
-The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Heartbeat port**. On devices they differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
+The page in FaceMarQ uses the same names: **Server IP**, **CPU ID**, **Command port**, **Heartbeat port**. If this device keeps other ports, write them there and click **Save**; they also have to be opened on the server once, see [docker.md](docker.md). The names on devices differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
 
 ### J4. See it come online
 
@@ -848,7 +848,7 @@ The page in FaceMarQ uses the same names: **Server IP**, **Command port**, **Hea
 **It stays at "Waiting"?** Check in this order:
 
 1. Are the numbers on the device exactly those on the page? Look at every digit.
-2. Open **Device Manager**, **Devices**. If you see "A new device is calling in", the serial number was mistyped. Open the device you entered, tab **Settings**, click **Replace**, type the right number, choose the kind, and click **Replace device**.
+2. Compare the **CPU ID** with the one in the device's menu. If it was mistyped, correct it on the page with the settings (**Show the settings**) and click **Save**.
 3. On a PC beside the device, open **PowerShell** from the Start menu and type this, with your address and port:
 
    ```

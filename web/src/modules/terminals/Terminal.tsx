@@ -508,6 +508,17 @@ function Settings({ d }: { d: TerminalDetail }) {
           {t.family !== 'Kiosk' && (
             <div>
               <div>
+                <b>CPU ID and ports</b>
+                <p className="muted sm">What is set on the device so that it finds this server.</p>
+              </div>
+              <Button icon="plugs" to={`/devices/install?id=${t.id}`}>
+                Show
+              </Button>
+            </div>
+          )}
+          {t.family !== 'Kiosk' && (
+            <div>
+              <div>
                 <b>Replace a broken device</b>
                 <p className="muted sm">The new device takes over name, unit, people and settings. The old one is refused from then on.</p>
               </div>
