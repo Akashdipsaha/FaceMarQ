@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import type { ContactChoice, LinkInfo, PeopleInput, TerminalInput, TerminalRow } from '@/api/terminals'
+import type { CallKind, CallRow, CallsNow, ContactChoice, LinkInfo, PeopleInput, SerialInput, TerminalInput, TerminalRow } from '@/api/terminals'
 import { type ApiError, call, fieldError, refresh, useApi, useChoices, useSend } from '@/app/api'
 import { useLive } from '@/app/live'
-import { Button, Combobox, IconButton, Note, Pill, SelectField, TextField, count, toast } from '@/ui'
+import { Button, Combobox, Empty, Icon, type IconName, IconButton, Note, Pill, SelectField, TextField, count, toast } from '@/ui'
 import './terminals.css'
-import { modes, states, unitTree } from './words'
+import { modes, moment, states, unitTree } from './words'
 
 /** Filters live in the address, so a list can be bookmarked. Another filter starts at the first page. */
 export function useAddress() {
@@ -168,3 +168,74 @@ export const Retry = ({ error, again }: { error: ApiError; again: () => void }) 
     {error.message}
   </Note>
 )
+
+const CALLS: Record<CallKind, { icon: IconName; tone?: 'ok' | 'late' | 'absent'; title: (c: CallRow) => string; text: string }> = {
+  Connected: { icon: 'check-circle', tone: 'ok', title: (c) => `${c.name} is connected`, text: 'Everything in order.' },
+  NotInstalled: { icon: 'plugs', tone: 'late', title: () => 'A device that is not installed', text: 'It reaches FaceMarQ, but no device here has this CPU ID.' },
+  Retired: { icon: 'prohibit', tone: 'late', title: (c) => `${c.name} is retired`, text: 'Open it under Devices, Retired, and bring it back to let it in.' },
+  Double: { icon: 'warning', tone: 'absent', title: (c) => `A second device says it is ${c.name}`, text: 'Two devices use the same CPU ID from different addresses. The first one was kept.' },
+  NoNumber: { icon: 'warning', tone: 'late', title: () => 'A call without a usable CPU ID', text: 'The CPU ID on the device must be 4 to 60 letters or digits. If there is none, this may be no device at all.' },
+  Silent: { icon: 'info', title: () => 'A call without a word', text: 'The way to FaceMarQ is open, but nothing was sent. A test of the port looks like this.' },
+  Unreadable: { icon: 'warning', tone: 'absent', title: () => 'A call that cannot be read', text: 'The device probably has a communication password. Remove it on the device.' },
+}
+
+/** Every call that reached the server and what became of it. While a device is being connected, its number can be taken over. */
+export function Heard({ fit }: { fit?: TerminalRow }) {
+  const { data, error } = useApi<CallsNow>('terminals/calls', {}, { every: 4000 })
+  const take = useSend((serial: string) => call('PUT', `terminals/${fit?.id}/serial`, { serial } satisfies SerialInput), { areas: ['terminals'], done: 'CPU ID saved. It connects with its next call.' })
+  if (!data) return error ? <Note tone="absent">{error.message}</Note> : null
+  return (
+    <div className="stack">
+      {data.problems.map((p) => (
+        <Note key={p} tone="absent">
+          {p}
+        </Note>
+      ))}
+      {data.calls.length === 0 ? (
+        <Empty icon="plugs" title="No device has called yet">
+          Listening since {moment(data.since)}. A device that has the right Server IP shows up here within a minute or two, even with a wrong CPU ID.
+        </Empty>
+      ) : (
+        <ul className="tm-heard">
+          {data.calls.map((c) => {
+            const say = CALLS[c.kind]
+            return (
+              <li key={`${c.kind} ${c.address} ${c.serial}`} data-tone={say.tone}>
+                <Icon name={say.icon} size={20} fill />
+                <span className="tm-two tm-wrap">
+                  <b>{say.title(c)}</b>
+                  <small>
+                    {c.serial && (
+                      <>
+                        CPU ID <span className="num">{c.serial}</span>.{' '}
+                      </>
+                    )}
+                    {say.text}
+                    {c.began && (
+                      <>
+                        {' '}
+                        It sent: <code>{c.began}</code>
+                      </>
+                    )}
+                  </small>
+                </span>
+                <span className="tm-two end">
+                  <span className="num">{moment(c.at, true)}</span>
+                  <small className="num">
+                    {c.address}
+                    {c.times > 1 && `, ${count(c.times)} times`}
+                  </small>
+                </span>
+                {fit && c.kind === 'NotInstalled' && c.serial && (
+                  <Button size="sm" kind="tint" busy={take.isPending} onClick={() => take.mutate(c.serial!)}>
+                    This is it
+                  </Button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

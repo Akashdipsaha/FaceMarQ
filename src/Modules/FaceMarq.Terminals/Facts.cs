@@ -20,7 +20,7 @@ public sealed record TerminalFacts
     /// <summary>When its list last showed somebody nobody here knew was on it.</summary>
     public DateTimeOffset? FoundAt { get; init; }
     /// <summary>
-    /// Everybody known to be on it belonged there. Until then nobody is taken off without a question, however long the answer takes.
+    /// Everybody known to be on it worked here. Until then nobody is taken off without a question, however long the answer takes.
     /// Cleared again as soon as its list shows somebody new.
     /// </summary>
     public DateTimeOffset? SettledAt { get; init; }
@@ -45,6 +45,13 @@ public sealed class Facts(Settings settings)
         var old = Picked(terminal);
         var next = new HandPicked([.. old.Kept.Except(left).Except(automatic).Union(kept).Order()], [.. old.Left.Except(kept).Except(automatic).Union(left).Order()]);
         if (!next.Kept.SequenceEqual(old.Kept) || !next.Left.SequenceEqual(old.Left)) await settings.Set(db, HandPicked.Key(terminal), next);
+    });
+
+    /// <summary>People of other units who were found on it. Whoever was taken off by hand meanwhile stays off.</summary>
+    public Task Remember(Db db, int terminal, IReadOnlyCollection<int> guests) => Locked(() =>
+    {
+        var old = Picked(terminal);
+        return settings.Set(db, HandPicked.Key(terminal), old with { Kept = [.. old.Kept.Union(guests.Except(old.Left)).Order()] });
     });
 
     private static async Task Locked(Func<Task> work)

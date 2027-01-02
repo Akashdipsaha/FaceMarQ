@@ -3,11 +3,12 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
+using FaceMarq.Terminals.Api;
 
 namespace FaceMarq.Terminals.Link;
 
 /// <summary>Listens for terminals: punches and jobs over TCP, signs of life over UDP.</summary>
-public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Settings settings, ILogger<LinkService> log) : BackgroundService
+public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Settings settings, CallLog calls, ILogger<LinkService> log) : BackgroundService
 {
     // behind Docker or a router all devices come from one address
     private const int MostConnections = 400, MostPerAddress = 200;
@@ -31,7 +32,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         {
             try { await work(stop); }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception e) { log.LogError(e, "The device link cannot use {What} port {Port}. It tries again in 10 seconds.", what, port); }
+            catch (Exception e) { log.LogError(e, "The device link cannot use {What} port {Port}. It tries again in 10 seconds.", what, port); calls.Port(what, $"FaceMarQ cannot hear devices on {what} port {port}{(e is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } ? ", because another program on this server uses it" : "")}. It tries again every 10 seconds."); }
             try { await Task.Delay(TimeSpan.FromSeconds(10), stop); } catch (OperationCanceledException) { return; }
         }
     }
@@ -40,6 +41,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
     {
         using var listener = new TcpListener(IPAddress.Any, options.Port);
         listener.Start(200);
+        calls.Port("TCP", null);
         log.LogInformation("Devices can connect on TCP port {Port}", options.Port);
         while (true)
         {
@@ -53,7 +55,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
             {
                 try { await Serve(client, address, stop); }
                 catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or OperationCanceledException) { }
-                catch (WireException e) { Tell(address, $"was hung up on: {e.Message} Does it have a communication password?"); }
+                catch (WireException e) { calls.Note(CallKind.Unreadable, address); Tell(address, $"was hung up on: {e.Message} Does it have a communication password?"); }
                 catch (Exception e) { log.LogError(e, "The connection from {Address} failed. The device will try again.", address); }
                 finally { Leave(address); client.Dispose(); }
             }, CancellationToken.None);
@@ -71,7 +73,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
     }
 
     /// <summary>Strangers write this, so nothing but plain characters goes into the log.</summary>
-    private static string Plain(ReadOnlySpan<byte> bytes) => string.Concat(System.Text.Encoding.Latin1.GetString(bytes[..Math.Min(bytes.Length, 80)]).Select(c => c is >= ' ' and <= '~' ? c : '.'));
+    internal static string Plain(ReadOnlySpan<byte> bytes) => string.Concat(System.Text.Encoding.Latin1.GetString(bytes[..Math.Min(bytes.Length, 80)]).Select(c => c is >= ' ' and <= '~' ? c : '.'));
 
     private void Leave(string address)
     {
@@ -89,6 +91,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         var why = "The connection was lost before the device answered.";
         DateTime? begun = null;
         byte[]? start = null;
+        var unreadable = false;
         try
         {
             while (true)
@@ -120,9 +123,11 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
                 begun = reader.Pending ? begun ?? DateTime.UtcNow : null;
             }
         }
+        catch (WireException) { unreadable = true; throw; }
         finally
         {
             ArrayPool<byte>.Shared.Return(chunk);
+            if (!session.Known && session.Serial is null && !unreadable && !stop.IsCancellationRequested) calls.Note(start is null ? CallKind.Silent : CallKind.NoNumber, address, began: start is null ? null : Plain(start));
             if (!session.Known && !stop.IsCancellationRequested)
                 Tell(address, session.Serial is { } serial ? $"with the CPU ID {Plain(System.Text.Encoding.UTF8.GetBytes(serial))} was not let in: it is not installed, or retired, or another device uses the same CPU ID."
                     : start is null ? "opened the command port and said nothing." : $"did not give a CPU ID. It began with: {Plain(start)}");
@@ -133,6 +138,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
     private async Task Hear(CancellationToken stop)
     {
         using var udp = new UdpClient(new IPEndPoint(IPAddress.Any, options.UdpPort));
+        calls.Port("UDP", null);
         while (true)
         {
             UdpReceiveResult got;
@@ -144,7 +150,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
                 var serial = SerialIn(got.Buffer) ?? SerialIn(Cipher.Apply(got.Buffer, options.Key));
                 if (serial is null) Tell(got.RemoteEndPoint.Address.ToString(), $"gave a sign of life without a CPU ID: {Plain(got.Buffer)}");
                 // a terminal with work waiting is asked to call in now instead of at its next turn
-                if (await desk.Alive(serial, got.RemoteEndPoint.Address.ToString())) await udp.SendAsync(Cipher.Apply("PostRequest()"u8, options.Key), got.RemoteEndPoint, stop);
+                if (await desk.Alive(serial, got.RemoteEndPoint.Address.ToString(), Plain(got.Buffer))) await udp.SendAsync(Cipher.Apply("PostRequest()"u8, options.Key), got.RemoteEndPoint, stop);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "A sign of life from {Address} could not be handled", got.RemoteEndPoint.Address); }
         }

@@ -10,7 +10,7 @@ public sealed class TerminalsModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration config)
     {
         var options = LinkSettings.From(config);
-        services.AddSingleton(options).AddSingleton<Bell>().AddSingleton<Facts>().AddSingleton<LinkDesk>().AddScoped<JobQueue>().AddScoped<Views>();
+        services.AddSingleton(options).AddSingleton<Bell>().AddSingleton<Facts>().AddSingleton<CallLog>().AddSingleton<LinkDesk>().AddScoped<JobQueue>().AddScoped<Views>();
         if (!options.Enabled) return;
         services.AddHostedService<LinkService>().AddHostedService<Care>();
     }

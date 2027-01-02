@@ -192,8 +192,8 @@ export interface MonthTurn {
 export interface MoveEffect {
   moving: number
   joins: string[]
+  stays: string[]
   leaves: string[]
-  withoutStoredFace: number
   calendarChanges: boolean
 }
 
@@ -386,6 +386,7 @@ export interface PersonTerminal {
   reachable: boolean
   updatedAt: string
   waiting: string | null
+  kiosk: boolean
 }
 
 export interface PersonUnitRow {

@@ -34,14 +34,14 @@ public sealed record LeavingRow(DateOnly LeftOn, LeavingReason Reason, string? N
 public sealed record PersonUnits(IReadOnlyList<PersonUnitRow> Units, IReadOnlyList<LeavingRow> Leavings);
 public sealed record DocumentRow(int Id, DocumentKind Kind, string? Number, DateOnly? ValidFrom, DateOnly ValidUntil, string? Note, bool Replaced);
 public sealed record DocumentInput(DocumentKind Kind, string? Number, DateOnly? ValidFrom, DateOnly? ValidUntil, string? Note);
-public sealed record PersonTerminal(int TerminalId, string Terminal, string Unit, OnTerminal State, bool HasFace, bool Reachable, DateTimeOffset UpdatedAt, string? Waiting);
+public sealed record PersonTerminal(int TerminalId, string Terminal, string Unit, OnTerminal State, bool HasFace, bool Reachable, DateTimeOffset UpdatedAt, string? Waiting, bool Kiosk);
 /// <param name="Values">Field, what it was, what it became. Private values are masked.</param>
 public sealed record HistoryRow(long Id, DateTimeOffset At, string By, string Action, string What, IReadOnlyList<string[]> Values);
 public sealed record PinInput(string? Pin);
 
 public sealed record MoveInput(IReadOnlyList<int> Ids, int? UnitId, DateOnly? Since, string? Note);
 /// <summary>What a transfer means for terminals and holidays, before it is made.</summary>
-public sealed record MoveEffect(int Moving, IReadOnlyList<string> Joins, IReadOnlyList<string> Leaves, int WithoutStoredFace, bool CalendarChanges);
+public sealed record MoveEffect(int Moving, IReadOnlyList<string> Joins, IReadOnlyList<string> Stays, IReadOnlyList<string> Leaves, bool CalendarChanges);
 /// <param name="Set">Which of the fields to change; a field in it with no value is cleared.</param>
 public sealed record GroupInput(IReadOnlyList<int> Ids, IReadOnlyList<string> Set, int? DepartmentId, int? DesignationId, int? GradeId, int? BatchId, int? CategoryId, bool? MayPunchByPhone);
 public sealed record BulkRuleInput(IReadOnlyList<int> Ids, RuleInput Rule, bool KeepRest);

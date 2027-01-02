@@ -157,10 +157,17 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
     [Fact]
     public async Task Nobody_leaves_a_new_terminal_without_an_answer()
     {
-        var (a, _, _, bela) = await World();
+        var (a, b, _, _) = await World();
         var http = await SignedIn("boss");
         var care = ActivatorUtilities.CreateInstance<FaceMarq.Terminals.Care>(server.Services);
-        // connected long ago, and somebody of another unit is on it
+        var bela = await server.InDb(async (db, _) =>
+        {
+            var e = new Employee { EmpNo = "B7", Name = "Gone Test", DeviceNo = 107, UnitId = b, State = EmployeeState.Left, LeftOn = new(2026, 1, 1) };
+            db.Employees.Add(e);
+            await db.SaveChangesAsync();
+            return e.Id;
+        });
+        // connected long ago, and somebody who has left is on it
         var id = await server.InDb(async (db, s) =>
         {
             var t = new Terminal { Serial = "9900000000000078", Name = "New gate", Family = TerminalFamily.Fa, UnitId = a, LastSeen = DateTimeOffset.UtcNow };
@@ -183,7 +190,7 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         // leaving does not get around the question either
         await server.InDb(async (db, s) =>
         {
-            await s.GetRequiredService<FaceMarq.People.TerminalLinks>().Remove(await db.Employees.SingleAsync(e => e.Id == bela), t => t.Id == id, 102, keepUnsavedFaces: false, ask: true);
+            await s.GetRequiredService<FaceMarq.People.TerminalLinks>().Remove(await db.Employees.SingleAsync(e => e.Id == bela), t => t.Id == id, 107, ask: true);
             return await db.SaveChangesAsync();
         });
         Assert.Equal(0, await Removals());
@@ -198,6 +205,105 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         await care.Balance();
         Assert.Equal(1, await Removals());
         Assert.True(server.Services.GetRequiredService<Settings>().TerminalSettled(id));
+    }
+
+    [Fact]
+    public async Task Somebody_can_be_on_terminals_of_several_units()
+    {
+        var (a, b, _, _) = await World();
+        var http = await SignedIn("boss");
+        var care = ActivatorUtilities.CreateInstance<FaceMarq.Terminals.Care>(server.Services);
+        var facts = server.Services.GetRequiredService<FaceMarq.Terminals.Facts>();
+        var (here, other, guest) = await server.InDb(async (db, s) =>
+        {
+            Terminal one = new() { Serial = "9900000000000081", Name = "Gate one", Family = TerminalFamily.Fa, UnitId = a, LastSeen = DateTimeOffset.UtcNow }, two = new() { Serial = "9900000000000082", Name = "Gate two", Family = TerminalFamily.Fa, UnitId = b, LastSeen = DateTimeOffset.UtcNow };
+            var e = new Employee { EmpNo = "B8", Name = "Guest Test", DeviceNo = 108, UnitId = b, Units = [new() { Since = new(2020, 1, 1), UnitId = b }] };
+            db.AddRange(one, two, e);
+            await db.SaveChangesAsync();
+            db.TerminalPeople.Add(new TerminalPerson { TerminalId = one.Id, EmployeeId = e.Id, State = OnTerminal.Present, HasFace = true, UpdatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+            // long settled, when people go without a question
+            await s.GetRequiredService<Settings>().Set(db, $"terminals.facts.{one.Id}", new { LinkedAt = DateTimeOffset.UtcNow.AddDays(-30), ReadAt = DateTimeOffset.UtcNow, SettledAt = DateTimeOffset.UtcNow });
+            return (one.Id, two.Id, e.Id);
+        });
+        Task<int> Removals() => server.InDb((db, _) => db.TerminalJobs.CountAsync(j => j.TerminalId == here && j.EmployeeId == guest && j.Kind == JobKind.RemovePerson));
+        async Task<JsonElement> Page() => await http.GetFromJsonAsync<JsonElement>($"/api/terminals/{here}");
+
+        await care.Balance();
+        Assert.Equal(0, await Removals());
+        Assert.Equal(JsonValueKind.Null, (await Page()).GetProperty("removals").ValueKind);
+        Assert.Equal(0, (await Page()).GetProperty("terminal").GetProperty("extra").GetInt32());
+        Assert.Contains(guest, facts.Picked(here).Kept);
+
+        // a transfer adds terminals and takes none away
+        var effect = await (await http.PostAsJsonAsync("/api/people/move/effect", new { ids = new[] { guest }, unitId = a, since = "2026-01-05" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, effect.GetProperty("leaves").GetArrayLength());
+        await server.InDb(async (db, s) =>
+        {
+            await s.GetRequiredService<FaceMarq.People.TerminalLinks>().Move(await db.Employees.SingleAsync(e => e.Id == guest), b);
+            return await db.SaveChangesAsync();
+        });
+        Assert.Equal(0, await Removals());
+        Assert.True(await server.InDb((db, _) => db.TerminalPeople.AnyAsync(p => p.TerminalId == other && p.EmployeeId == guest)));
+        // the face is only on the first one, and the second one needs it
+        Assert.True(await server.InDb((db, _) => db.TerminalJobs.AnyAsync(j => j.TerminalId == here && j.EmployeeId == guest && j.Kind == JobKind.FetchFace)));
+
+        // by hand somebody can be taken off, and that lasts
+        (await http.PostAsJsonAsync($"/api/terminals/{here}/people/remove", new { employees = new[] { guest } })).EnsureSuccessStatusCode();
+        Assert.Equal(1, await Removals());
+        await care.Balance();
+        Assert.DoesNotContain(guest, facts.Picked(here).Kept);
+        Assert.Contains(guest, facts.Picked(here).Left);
+        await server.InDb(async (db, _) => { await db.TerminalJobs.Where(j => j.TerminalId == here).ExecuteDeleteAsync(); return await db.TerminalPeople.Where(p => p.TerminalId == here && p.EmployeeId == guest).ExecuteDeleteAsync(); });
+        await care.Balance();
+        Assert.False(await server.InDb((db, _) => db.TerminalJobs.AnyAsync(j => j.TerminalId == here && j.EmployeeId == guest)));
+        Assert.Contains(guest, facts.Picked(here).Left);
+        // a transfer to its unit ends that
+        await server.InDb(async (db, s) =>
+        {
+            var e = await db.Employees.SingleAsync(x => x.Id == guest);
+            e.UnitId = a;
+            await s.GetRequiredService<FaceMarq.People.TerminalLinks>().Move(e, a);
+            return await db.SaveChangesAsync();
+        });
+        Assert.DoesNotContain(guest, facts.Picked(here).Left);
+        await care.Balance();
+        Assert.Equal(0, await Removals());
+
+        // somebody who sees only the person's unit can end it on a terminal of another one
+        var hra = await SignedIn("hra");
+        Assert.Equal(HttpStatusCode.NotFound, (await hra.DeleteAsync($"/api/people/{guest}/terminals/999999")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await hra.DeleteAsync($"/api/people/{guest}/terminals/{other}")).StatusCode);
+        Assert.Contains(guest, facts.Picked(other).Left);
+    }
+
+    [Fact]
+    public async Task Calls_that_are_not_let_in_are_listed_with_the_reason()
+    {
+        await World();
+        var desk = server.Services.GetRequiredService<FaceMarq.Terminals.Link.LinkDesk>();
+        Assert.Null(await desk.Meet("9900000000000099", TerminalFamily.Fa, "192.0.2.7"));
+        Assert.Null(await desk.Meet("9900000000000099", TerminalFamily.Fa, "192.0.2.7"));
+        var calls = (await (await SignedIn("boss")).GetFromJsonAsync<JsonElement>("/api/terminals/calls")).GetProperty("calls").EnumerateArray().Where(c => c.GetProperty("serial").GetString() == "9900000000000099").ToList();
+        Assert.Equal(("NotInstalled", 2), (calls.Single().GetProperty("kind").GetString(), calls.Single().GetProperty("times").GetInt32()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await SignedIn("anna")).GetAsync("/api/terminals/calls")).StatusCode);
+        // one line for each caller, and a flood from one address leaves the others alone
+        var log = new FaceMarq.Terminals.Link.CallLog(server.Services.GetRequiredService<Clock>());
+        log.Note(FaceMarq.Terminals.Api.CallKind.NotInstalled, "192.0.2.8", "real");
+        for (var i = 0; i < 100; i++) log.Note(FaceMarq.Terminals.Api.CallKind.NotInstalled, "192.0.2.9", $"flood{i}");
+        Assert.Equal(40, log.Now().Calls.Count);
+        Assert.Contains(log.Now().Calls, c => c.Serial == "real");
+        log.Note(FaceMarq.Terminals.Api.CallKind.Connected, "192.0.2.8", "real", "Gate");
+        Assert.Equal(FaceMarq.Terminals.Api.CallKind.Connected, log.Now().Calls.Single(c => c.Serial == "real").Kind);
+    }
+
+    [Fact]
+    public async Task Only_an_administrator_can_go_back_a_version()
+    {
+        await World();
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await SignedIn("hra")).PostAsJsonAsync("/api/setup/update/go-back", new { version = "1.0.1" })).StatusCode);
+        // this one does not run from the folder of updates, so there is nothing before it
+        Assert.Equal(HttpStatusCode.Conflict, (await (await SignedIn("boss")).PostAsJsonAsync("/api/setup/update/go-back", new { version = "1.0.1" })).StatusCode);
     }
 
     [Fact]

@@ -84,6 +84,11 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
             if (await db.TerminalJobs.AnyAsync(j => j.TerminalId == id && j.Kind == JobKind.ReadInfo && (j.State == JobState.Waiting || j.State == JobState.Sent))) continue;
             var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == id);
             var known = facts.Of(id);
+            // remembered, so that they come back after a block, a reset or a new device in the same place
+            var picked = facts.Picked(id);
+            var there = await db.TerminalPeople.AsNoTracking().Where(p => p.TerminalId == id && p.State == OnTerminal.Present).Select(p => p.EmployeeId).ToListAsync();
+            var guests = reach.Guests(id, there).Except(picked.Kept).Except(picked.Left).ToList();
+            if (guests.Count > 0) await facts.Remember(db, id, guests);
             var d = await Compare(db, facts, clock, reach, id);
             // not if the device was replaced or its list was read meanwhile
             if (known.Settles(d.Extras, clock.Utc)) await facts.Change(db, id, f => f == known ? f with { SettledAt = clock.Utc } : f);
@@ -91,7 +96,7 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
             await queue.ForPeople(id, JobKind.SendFace, d.SendFace, null);
             await queue.ForPeople(id, JobKind.SendPerson, d.SendName, null);
             var alerts = scope.ServiceProvider.GetRequiredService<Alerts>();
-            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should people be removed from {t.Name}?", "They no longer belong to a unit that punches there, have left or are blocked. Nobody is removed until somebody answers on the device's page.", $"/devices/{id}", t.UnitId);
+            if (d.Ask) await alerts.Raise($"terminal-remove:{id}", Severity.Warning, $"Should people be removed from {t.Name}?", "They have left, are blocked or were taken off by hand. Nobody is removed until somebody answers on the device's page.", $"/devices/{id}", t.UnitId);
             else
             {
                 await alerts.Resolve($"terminal-remove:{id}");
@@ -109,6 +114,6 @@ public sealed class Care(IServiceScopeFactory scopes, LinkDesk desk, Bell bell, 
         // a job that failed is not repeated all day; tomorrow it is tried once more
         var busy = await db.TerminalJobs.AsNoTracking().Where(j => j.TerminalId == id && j.EmployeeId != null && (j.State == JobState.Waiting || j.State == JobState.Sent || j.State == JobState.Failed && j.FinishedAt > yesterday)
             && (j.Kind == JobKind.SendFace || j.Kind == JobKind.SendPerson || j.Kind == JobKind.RemovePerson)).Select(j => j.EmployeeId!.Value).Distinct().ToListAsync();
-        return Difference.Between(reach.Wanted(id, facts.Picked(id)), has, busy.ToHashSet(), facts.Of(id).SettledAt is null, id);
+        return Difference.Between(reach.Wanted(id, facts.Picked(id), has.Select(h => h.EmployeeId)), has, busy.ToHashSet(), facts.Of(id).SettledAt is null, id);
     }
 }

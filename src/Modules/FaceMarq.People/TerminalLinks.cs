@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace FaceMarq.People;
 
 /// <summary>
@@ -32,16 +34,13 @@ public sealed class TerminalLinks(Db db, Clock clock, Settings settings)
         }
     }
 
-    /// <param name="keepUnsavedFaces">A face that exists only on the terminal is fetched first; the person stays there until then.</param>
     /// <param name="ask">On a newly connected terminal the person stays until somebody has answered there.</param>
-    public async Task Remove(Employee e, Func<Terminal, bool> from, long? deviceNo, bool keepUnsavedFaces, bool ask)
+    public async Task Remove(Employee e, Func<Terminal, bool> from, long? deviceNo, bool ask)
     {
-        var face = keepUnsavedFaces && await FaceStored(e.Id);
         foreach (var row in await On(e.Id))
         {
             if (!from(row.Terminal!) || row.State == OnTerminal.Removing) continue;
             if (row.Terminal!.Family == TerminalFamily.Kiosk || deviceNo is null) { db.TerminalPeople.Remove(row); continue; }
-            if (keepUnsavedFaces && !face && row.HasFace) { await Job(row.TerminalId, JobKind.FetchFace, e, deviceNo); continue; }
             var wait = ask && !settings.TerminalSettled(row.TerminalId);
             if (wait && row.State == OnTerminal.Present) continue;
             await db.TerminalJobs.IgnoreQueryFilters().Where(j => j.EmployeeId == e.Id && j.TerminalId == row.TerminalId && j.State == JobState.Waiting && (j.Kind == JobKind.SendFace || j.Kind == JobKind.SendPerson))
@@ -53,12 +52,40 @@ public sealed class TerminalLinks(Db db, Clock clock, Settings settings)
         }
     }
 
-    /// <summary>The person now belongs to another unit.</summary>
+    /// <summary>
+    /// The person now belongs to another unit. They are sent to its terminals and stay on those they know: many work in more than one place.
+    /// Only tablets follow the unit by themselves.
+    /// </summary>
     public async Task Move(Employee e, int unitId)
     {
         var there = await Of(unitId);
+        // whoever was taken off by hand before belongs there now
+        foreach (var t in there) await Pick(t.Id, p => p with { Left = [.. p.Left.Where(id => id != e.Id)] });
         await Send(e, there);
-        await Remove(e, t => there.All(x => x.Id != t.Id), e.DeviceNo, keepUnsavedFaces: true, ask: true);
+        await Remove(e, t => t.Family == TerminalFamily.Kiosk && there.All(x => x.Id != t.Id), e.DeviceNo, ask: true);
+        // the new terminals need the face, and it may exist on an old one only
+        if (e.DeviceNo is not null && !await FaceStored(e.Id))
+            foreach (var row in (await On(e.Id)).Where(r => r is { HasFace: true, State: OnTerminal.Present } && r.Terminal!.Family != TerminalFamily.Kiosk)) await Job(row.TerminalId, JobKind.FetchFace, e, e.DeviceNo);
+    }
+
+    /// <summary>Off one terminal, by hand, and not sent there again by itself.</summary>
+    public async Task TakeOff(Employee e, int terminal)
+    {
+        await Pick(terminal, p => new([.. p.Kept.Where(id => id != e.Id)], [.. p.Left.Append(e.Id).Distinct().Order()]));
+        await Remove(e, t => t.Id == terminal, e.DeviceNo, ask: false);
+    }
+
+    /// <summary>Saved together with everything else the caller changes, and only then known to others.</summary>
+    private async Task Pick(int terminal, Func<HandPicked, HandPicked> change)
+    {
+        var key = HandPicked.Key(terminal);
+        var row = await db.Settings.FindAsync(key);
+        var old = row is null ? HandPicked.None : JsonSerializer.Deserialize<HandPicked>(row.Value)!;
+        var next = change(old);
+        if (next.Kept.SequenceEqual(old.Kept) && next.Left.SequenceEqual(old.Left)) return;
+        row ??= db.Settings.Add(new Setting { Key = key, Value = "" }).Entity;
+        (row.Value, row.UpdatedAt) = (JsonSerializer.Serialize(next), clock.Utc);
+        db.SavedChanges += (_, _) => settings.Forget();
     }
 
     /// <summary>Terminals know people by this number, so the old entry goes and a new one comes.</summary>

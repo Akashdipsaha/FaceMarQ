@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { SystemState, SystemTask } from '@/api/setup'
 import { refresh, useApi } from '@/app/api'
 import { useLive } from '@/app/live'
-import { Failed, UpdateDialog, useLook, useUpdate } from '@/app/Updater'
+import { Failed, GoBack, UpdateDialog, useLook, useUpdate } from '@/app/Updater'
 import { daysBetween, showDay } from '@/lib/dates'
 import { Button, DefList, Empty, IconButton, Meter, Note, Page, Panel, Pill, Skeleton, Stat, Table, type Tone, count, toast } from '@/ui'
 import { moment, usePages } from './parts.tsx'
@@ -125,7 +125,7 @@ function Update() {
       actions={
         u.latest || runs ? (
           <Button kind="primary" size="sm" icon="download-simple" busy={runs} onClick={() => setOpen(true)}>
-            {runs ? 'Updating' : 'Update'}
+            {u.step === 'GoBack' ? 'Going back' : runs ? 'Updating' : 'Update'}
           </Button>
         ) : (
           <Button size="sm" icon="arrow-clockwise" busy={look.isPending} onClick={() => look.mutate()}>
@@ -139,6 +139,12 @@ function Update() {
         {u.error && <Note tone="absent">{u.error}</Note>}
         {u.checkError && <Note tone="late">{u.checkError}</Note>}
         <p className="muted">FaceMarQ looks for new versions every few hours. An administrator installs them with one click, here or at the top of the page.</p>
+        {u.back && (
+          <div className="row between wrap">
+            <span className="muted">Something wrong since the last update? Go back to the version before. All data stays.</span>
+            <GoBack s={u} onGoing={() => setOpen(true)} />
+          </div>
+        )}
       </div>
       {open && <UpdateDialog s={u} onClose={() => setOpen(false)} />}
     </Panel>

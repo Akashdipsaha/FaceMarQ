@@ -262,6 +262,8 @@ const states: Record<OnTerminal, [string, Tone | undefined]> = { Wanted: ['On it
 
 export function TerminalsTab({ id, person }: { id: number; person: PersonRow }) {
   const query = useApi<PersonTerminal[]>(`people/${id}/terminals`, {}, { every: 15_000 })
+  const { can } = useSession()
+  const off = useSend<number>((terminal) => call('DELETE', `people/${id}/terminals/${terminal}`), { areas: ['people', 'terminals'], done: 'Will be taken off when the device calls in' })
   return (
     <Panel title="Devices" sub="Where this person can punch" flush>
       {query.error || !query.data?.length ? (
@@ -290,6 +292,26 @@ export function TerminalsTab({ id, person }: { id: number; person: PersonRow }) 
             { key: 'face', head: 'Face', cell: (t) => (t.hasFace ? 'On the device' : <Pill tone="miss">Not there</Pill>) },
             { key: 'reach', head: 'Connection', cell: (t) => (t.reachable ? 'Connected' : <span className="muted">Not connected{t.waiting ? ', a command is waiting' : ''}</span>) },
             { key: 'at', head: 'Last change', cell: (t) => <span className="num nowrap">{moment(t.updatedAt)}</span> },
+            can('terminals.send') && {
+              key: 'do',
+              head: '',
+              align: 'right',
+              phone: 'end',
+              cell: (t) =>
+                !t.kiosk &&
+                t.state !== 'Removing' && (
+                  <Button
+                    size="sm"
+                    kind="quiet"
+                    busy={off.isPending && off.variables === t.terminalId}
+                    onClick={async () => {
+                      if (await confirm({ title: `Take ${person.name} off ${t.terminal}?`, body: 'They can no longer punch there, and are not sent there again by themselves. Other devices and all punches stay as they are.', action: 'Take off', danger: true })) off.mutate(t.terminalId)
+                    }}
+                  >
+                    Take off
+                  </Button>
+                ),
+            },
           ]}
         />
       )}

@@ -46,8 +46,8 @@ export function MoveDialog(p: Props) {
         {effect && effect.moving > 0 && (
           <ul className="effects">
             <Effect icon="device-tablet">{effect.joins.length ? `Sent to ${effect.joins.join(', ')}` : 'The new unit has no device, so there is nowhere to punch yet'}</Effect>
+            {effect.stays.length > 0 && <Effect icon="check-circle">Can still punch at {effect.stays.join(', ')}. To stop that, open the person, tab Devices, and take them off</Effect>}
             {effect.leaves.length > 0 && <Effect icon="minus-circle">Removed from {effect.leaves.join(', ')}</Effect>}
-            {effect.withoutStoredFace > 0 && <Effect icon="user-focus">{effect.withoutStoredFace === 1 ? 'One face is' : `${effect.withoutStoredFace} faces are`} only on the old device. It is fetched first, and stays there until then</Effect>}
             <Effect icon="calendar-star">{effect.calendarChanges ? 'The holiday calendar of the new unit applies' : 'The holiday calendar stays the same'}</Effect>
             <Effect icon="clock">Shift and weekly offs stay as they are</Effect>
           </ul>

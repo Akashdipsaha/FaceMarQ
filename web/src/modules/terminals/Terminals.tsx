@@ -1,10 +1,10 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { TerminalList, TerminalRow, UnknownRow } from '@/api/terminals'
 import { call, useApi, useSend } from '@/app/api'
 import { useSession } from '@/app/session'
-import { Button, type Column, Combobox, Empty, Icon, IconButton, Page, Panel, Search, Segmented, Skeleton, Table, confirm, count } from '@/ui'
-import { LinkOff, Retry, State, useAddress, useFresh, useSlow } from './parts'
+import { Button, type Column, Combobox, Dialog, Empty, Icon, IconButton, Page, Panel, Search, Segmented, Skeleton, Table, confirm, count } from '@/ui'
+import { Heard, LinkOff, Retry, State, useAddress, useFresh, useSlow } from './parts'
 import { clockWords, clockOff, families, familyShort, local, moment, needs, plural, since } from './words'
 
 type Show = 'all' | 'attention' | 'offline' | 'retired' | 'new'
@@ -33,6 +33,7 @@ export default function Terminals() {
   // the notice is only about those that still call
   const calling = strangers.filter((u) => Date.now() - Date.parse(u.lastSeen) < 86_400_000)
   // the notice is there from the start or not at all; one that calls in later only raises the number beside "New"
+  const [calls, setCalls] = useState(false)
   const greeted = useRef<boolean | null>(null)
   if (list.data) greeted.current ??= calling.length > 0
   const online = used?.filter((t) => t.state === 'Online').length ?? 0
@@ -50,13 +51,21 @@ export default function Terminals() {
       lead={used && (used.length ? `${online} of ${used.length} online. ${plural(used.reduce((n, t) => n + t.punchesToday, 0), 'punch', 'punches')} today.` : 'The devices at your gates where people punch.')}
       actions={
         can('terminals.manage') && (
-          <Button kind="primary" icon="plus" to="/devices/install">
-            Install a device
-          </Button>
+          <>
+            <Button icon="plugs" onClick={() => setCalls(true)}>
+              Who is calling
+            </Button>
+            <Button kind="primary" icon="plus" to="/devices/install">
+              Install a device
+            </Button>
+          </>
         )
       }
     >
       <LinkOff link={list.data?.link} />
+      <Dialog open={calls} onClose={() => setCalls(false)} width={680} title="Who is calling" sub="The newest calls that reached FaceMarQ, also those that were not let in" footer={<Button onClick={() => setCalls(false)}>Close</Button>}>
+        <Heard />
+      </Dialog>
       {list.error && !list.data && <Retry error={list.error} again={() => void list.refetch()} />}
       {all?.length === 0 && !strangers.length ? (
         <Panel>

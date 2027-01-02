@@ -25,7 +25,7 @@ public sealed class Views(Db db, Me me, Clock clock, Settings settings, Facts fa
         {
             var there = people[t.Id].ToList();
             var known = there.Select(p => p.EmployeeId).ToHashSet();
-            var wanted = reach.Wanted(t.Id, facts.Picked(t.Id));
+            var wanted = reach.Wanted(t.Id, facts.Picked(t.Id), known);
             var wants = wanted.Select(w => w.EmployeeId).ToHashSet();
             var kiosk = t.Family == TerminalFamily.Kiosk;
             return new TerminalRow(t.Id, t.Serial, t.Name, t.Model, t.Family, t.Mode, t.UnitId, units.GetValueOrDefault(t.UnitId, ""), me.Sees(t.UnitId), StateOf(t), t.LastSeen, t.LastPunchAt, punches.GetValueOrDefault(t.Id),

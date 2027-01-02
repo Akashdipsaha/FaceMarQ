@@ -199,8 +199,18 @@ internal static class Profile
             var quiet = clock.Utc.AddMinutes(-settings.Int("terminals.quiet"));
             // someone who moved may still be on a terminal of a unit the user does not see
             return await db.TerminalPeople.IgnoreQueryFilters().AsNoTracking().Where(p => p.EmployeeId == id).OrderBy(p => p.Terminal!.Name).Select(p => new PersonTerminal(p.TerminalId, p.Terminal!.Name, p.Terminal.Unit!.Name, p.State, p.HasFace, p.Terminal.LastSeen > quiet, p.UpdatedAt,
-                db.TerminalJobs.Where(j => j.TerminalId == p.TerminalId && j.EmployeeId == id && (j.State == JobState.Waiting || j.State == JobState.Sent)).OrderBy(j => j.Id).Select(j => (string?)j.Kind.ToString()).FirstOrDefault())).ToListAsync();
+                db.TerminalJobs.Where(j => j.TerminalId == p.TerminalId && j.EmployeeId == id && (j.State == JobState.Waiting || j.State == JobState.Sent)).OrderBy(j => j.Id).Select(j => (string?)j.Kind.ToString()).FirstOrDefault(), p.Terminal.Family == TerminalFamily.Kiosk)).ToListAsync();
         }).Needs(Permissions.PeopleView);
+
+        // here as well as on the device's page: after a transfer the device may belong to a unit this user does not see
+        api.MapDelete("/{id:int}/terminals/{terminal:int}", async (int id, int terminal, Db db, PeopleWork work, TerminalLinks links) =>
+        {
+            var e = await work.One(id);
+            if (!await db.TerminalPeople.IgnoreQueryFilters().AnyAsync(p => p.EmployeeId == id && p.TerminalId == terminal && p.Terminal!.Family != TerminalFamily.Kiosk)) throw Problem.NotFound("device");
+            await links.TakeOff(e, terminal);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).Needs(Permissions.TerminalsSend);
 
         api.MapGet("/{id:int}/history", async (int id, int? page, Db db, Me me, PeopleFinder finder, PeopleWork work) => await History(id, Math.Max(1, page ?? 1), db, me, finder, work)).Needs(Permissions.PeopleEdit, Permissions.AuditView);
     }

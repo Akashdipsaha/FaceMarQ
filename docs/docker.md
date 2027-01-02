@@ -139,7 +139,7 @@ FaceMarQ fetches the version from GitHub, checks it, saves the database and star
 start, the one before comes back by itself. The server needs internet access for this: `github.com` and `githubusercontent.com` on port 443. It sends nothing about
 you, it only fetches. To switch it off, put `FACEMARQ_UPDATES=` into `.env` and type `docker compose up -d`.
 
-**A new version starts but does not work well?** Go back to the one before:
+**A new version starts but does not work well?** Administrators go back with one click: **Setup**, **System**, **Go back to …**. Does the page not open at all? Then type:
 
 ```bash
 docker compose run --rm --no-deps server go-back

@@ -223,7 +223,7 @@ public sealed class PeopleWork(Db db, DayKeeper days, Clock clock, Tasks tasks, 
     internal async Task Gone(Employee e)
     {
         e.State = EmployeeState.Left;
-        await terminals.Remove(e, _ => true, e.DeviceNo, keepUnsavedFaces: false, ask: true);
+        await terminals.Remove(e, _ => true, e.DeviceNo, ask: true);
         if (await db.Users.FirstOrDefaultAsync(u => u.EmployeeId == e.Id && !u.Disabled && !u.Role!.IsAdmin) is { } user) user.Disabled = true;
     }
 
@@ -251,7 +251,7 @@ public sealed class PeopleWork(Db db, DayKeeper days, Clock clock, Tasks tasks, 
         if (e.State != EmployeeState.Left) throw new Problem("Mark the person as left first. Only then can their data be erased.", status: 409);
         await using var t = await db.Database.BeginTransactionAsync();
         await DayKeeper.Lock(db, [id]);
-        await terminals.Remove(e, _ => true, e.DeviceNo, keepUnsavedFaces: false, ask: false);
+        await terminals.Remove(e, _ => true, e.DeviceNo, ask: false);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         // from here on the person was checked, and rows of days in earlier units belong to them as well

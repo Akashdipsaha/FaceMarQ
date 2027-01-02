@@ -34,7 +34,7 @@ function publish(version: string, change = 'true', damage = false) {
   writeFileSync(join(site, 'latest/download/version.json'), JSON.stringify({ version, size: all.length, sha256: damage ? '0'.repeat(64) : createHash('sha256').update(all).digest('hex'), news: [{ version, text: `Test ${version}` }, { version: '1.0.0', text: 'Old' }] }))
 }
 
-type State = { version: string; latest: string | null; news: string[]; step: string; error: string | null; failed: string | null; offered: boolean }
+type State = { version: string; latest: string | null; news: string[]; step: string; error: string | null; failed: string | null; back: string | null; left: string | null; offered: boolean }
 let cookie = ''
 /** Asks from inside, as the web proxy does. */
 function api<T = State>(method: string, path: string, body?: unknown): T {
@@ -109,7 +109,22 @@ try {
   await until('it is still there after a restart', (x) => x.version === '1.0.90004')
   compose('exec', '-T', 'server', 'facemarq', 'default-setting', 'company.name', 'Test')
   check(/^1\.0\.90004/.test(compose('exec', '-T', 'server', 'sh', '-c', 'tr "\\0" " " </proc/$(pgrep -o -f "^/data/app/.*/FaceMarq.Server")/cmdline | cut -d/ -f4').trim()), 'the program runs from the data folder')
-  // a version that starts well but turns out to be bad
+  // a version that starts well but turns out to be bad: back with the button, to the one of the image
+  check(s.back === null || s.back === first, 'the image is what can be gone back to')
+  await until('going back is offered', (x) => x.back === first)
+  api('POST', 'setup/update/go-back', { version: first })
+  s = await until('the button goes back to the image', (x) => x.version === first)
+  check(s.back === null && s.left === '1.0.90004', 'nothing further back, and it is known what was left')
+  await install('1.0.90004')
+  await until('the same version can be installed again', (x) => x.version === '1.0.90004' && x.back === first)
+  // and between two versions that were both brought in
+  publish('1.0.90005')
+  await install('1.0.90005')
+  s = await until('the next version runs', (x) => x.version === '1.0.90005' && x.back === '1.0.90004')
+  check(s.left === null, 'the note about going back is gone')
+  api('POST', 'setup/update/go-back', { version: '1.0.90004' })
+  s = await until('the button goes back one version, and the newer one is still offered', (x) => x.version === '1.0.90004' && x.latest === '1.0.90005')
+  check(s.left === '1.0.90005', 'it is known what was left')
   compose('exec', '-T', 'server', 'facemarq', 'go-back')
   compose('restart', 'server')
   await until('going back by hand works', (x) => x.version === first)

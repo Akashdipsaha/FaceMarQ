@@ -2,7 +2,7 @@
 
 export type NameFrom = 'EmployeeNumber' | 'Email'
 export type SettingType = 'Text' | 'Number' | 'YesNo' | 'Choice' | 'Secret' | 'Emails'
-export type UpdateStep = 'None' | 'Download' | 'Unpack' | 'Save' | 'Restart'
+export type UpdateStep = 'None' | 'Download' | 'Unpack' | 'Save' | 'Restart' | 'GoBack'
 export type UserState = 'Active' | 'Disabled' | 'Expired' | 'Locked' | 'NeverSignedIn'
 
 export interface ArchiveInput {
@@ -319,6 +319,8 @@ export interface UpdateState {
   percent: number
   error: string | null
   failed: string | null
+  back: string | null
+  left: string | null
 }
 
 export interface UserCounts {

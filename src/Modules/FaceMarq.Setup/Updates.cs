@@ -18,6 +18,7 @@ namespace FaceMarq.Setup;
 /// </summary>
 public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration config, IHostApplicationLifetime app, ILogger<Updates> log) : BackgroundService
 {
+    private const string ImageVersion = "/app/version";
     private const string Package = "FaceMarQ-linux-x64.tar.gz";
     private static readonly HttpClient Web = new() { Timeout = Timeout.InfiniteTimeSpan, DefaultRequestHeaders = { { "User-Agent", "FaceMarQ" } } };
     private readonly string _folder = Path.Combine(Files.Folder(config), "app");
@@ -44,9 +45,51 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
     public UpdateState State()
     {
         var latest = Newer(_latest?.Version, Current) ? _latest : null;
-        var failed = Path.Combine(_folder, "failed");
         return new(Source != "", Current, latest?.Version, [.. latest?.News.Where(n => Newer(n.Version, Current)).Select(n => n.Text) ?? []], latest?.Size ?? 0, _checkedAt, _checkError, _step, _percent, _error,
-            _step == UpdateStep.None && File.Exists(failed) ? File.ReadAllText(failed).Trim() : null);
+            _step == UpdateStep.None ? Named("failed") : null, Before()?.Version, Named("left"));
+    }
+
+    /// <summary>What one of the small files in the folder says, see run.sh.</summary>
+    private string? Named(string file)
+    {
+        try { return File.ReadAllText(Path.Combine(_folder, file)).Trim(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>
+    /// What would run after going back: the version before, or the one of the image. Decided the same way as in run.sh, which starts it.
+    /// Null while this version is still on trial, and when it is the one of the image itself.
+    /// </summary>
+    private (string Version, bool FromImage)? Before()
+    {
+        if (Source == "" || AppContext.BaseDirectory.TrimEnd('/') != Path.Combine(_folder, Current) || Named("current") != Current || File.Exists(Path.Combine(_folder, "trying"))) return null;
+        string image;
+        try { image = File.ReadAllText(ImageVersion).Trim(); }
+        catch (IOException) { return null; }
+        return Named("previous") is { } p && p != Current && Newer(p, image) && File.Exists(Path.Combine(_folder, p, "FaceMarq.Server")) ? (p, false) : Number.IsMatch(image) ? (image, true) : null;
+    }
+
+    /// <summary>Starts the version before again. The data stays as it is: new versions only ever add to the database.</summary>
+    public async Task GoBack(string version, Db db)
+    {
+        if (Before() is not { } to || to.Version != version) throw new Problem("There is no such version to go back to. Load the page again.", status: 409);
+        await NothingRuns(db);
+        if (Interlocked.Exchange(ref _busy, 1) == 1) throw new Problem("An update is running already.", status: 409);
+        try
+        {
+            db.Audit("WentBack", "Program", $"FaceMarQ {version}", null, new { Version = new[] { Current, version } });
+            await db.SaveChangesAsync();
+            await File.WriteAllTextAsync(Path.Combine(_folder, "left"), Current);
+            File.Delete(Path.Combine(_folder, "next"));
+            File.Delete(Path.Combine(_folder, "failed"));
+            if (to.FromImage) { File.Delete(Path.Combine(_folder, "previous")); File.Delete(Path.Combine(_folder, "current")); }
+            else File.Move(Path.Combine(_folder, "previous"), Path.Combine(_folder, "current"), true);
+        }
+        catch { _busy = 0; throw; }
+        (_error, _step) = (null, UpdateStep.GoBack);
+        log.LogInformation("Going back from version {Current} to {Version}", Current, version);
+        // the page asks every second; let it see that the restart comes now. Docker starts the program again
+        _ = Task.Run(async () => { await Task.Delay(1500, CancellationToken.None); app.StopApplication(); });
     }
 
     public async Task Check(CancellationToken stop)
@@ -102,7 +145,7 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
 
     private static async Task NothingRuns(Db db)
     {
-        if (await db.TaskRuns.AnyAsync(t => t.State == "Running")) throw new Problem("Some work is still running, for example an import. Wait until it has finished, then update.", status: 409);
+        if (await db.TaskRuns.AnyAsync(t => t.State == "Running")) throw new Problem("Some work is still running, for example an import. Wait until it has finished, then try again.", status: 409);
     }
 
     private async Task Bring(UpdateManifest m, CancellationToken stop)
@@ -160,6 +203,7 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
 
         _step = UpdateStep.Restart;
         File.Delete(Path.Combine(_folder, "failed"));
+        File.Delete(Path.Combine(_folder, "left"));
         await File.WriteAllTextAsync(Path.Combine(_folder, "next.new"), m.Version, CancellationToken.None);
         File.Move(Path.Combine(_folder, "next.new"), Path.Combine(_folder, "next"), true);
         // the page asks every second how far it is; let it see that the restart comes now
@@ -210,12 +254,12 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
             await using (var scope = scopes.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<Db>().Users.AnyAsync(stop);
             if (!Directory.Exists(_folder)) return true;
             var (trying, current, previous) = (Path.Combine(_folder, "trying"), Path.Combine(_folder, "current"), Path.Combine(_folder, "previous"));
-            if (Named(trying) is { } me && AppContext.BaseDirectory.TrimEnd('/') == Path.Combine(_folder, me))
+            if (Named("trying") is { } me && AppContext.BaseDirectory.TrimEnd('/') == Path.Combine(_folder, me))
             {
                 if (File.Exists(current)) File.Copy(current, previous, true);
                 File.Move(trying, current, true);
             }
-            string?[] keep = [Named(current), Named(previous)];
+            string?[] keep = [Named("current"), Named("previous")];
             foreach (var old in Directory.GetDirectories(_folder)) if (!keep.Contains(Path.GetFileName(old)) && _busy == 0) Remove(old);
             return true;
         }
@@ -224,8 +268,6 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
             log.LogWarning(e, "The version could not be kept yet");
             return false;
         }
-
-        static string? Named(string file) => File.Exists(file) ? File.ReadAllText(file).Trim() : null;
     }
 
     private static void Remove(string folder) { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
@@ -239,6 +281,12 @@ public sealed partial class Updates(IServiceScopeFactory scopes, IConfiguration 
         {
             if (!me.IsAdmin) throw new Problem("Only administrators can update FaceMarQ.", status: 403);
             await updates.Install(input.Version, db);
+            return updates.State();
+        }).Needs(Permissions.SetupSystem);
+        api.MapPost("/go-back", async (UpdateInput input, Updates updates, Me me, Db db) =>
+        {
+            if (!me.IsAdmin) throw new Problem("Only administrators can change the version of FaceMarQ.", status: 403);
+            await updates.GoBack(input.Version, db);
             return updates.State();
         }).Needs(Permissions.SetupSystem);
     }

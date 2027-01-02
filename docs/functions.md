@@ -241,6 +241,8 @@ Every face reader and kiosk with its state, the punches of today, the last punch
 
 **Install a device** leads through three steps: which device, where it hangs, connect it.
 
+**Who is calling** lists the newest calls that reached FaceMarQ, also those that were not let in, and says why.
+
 ### The page of a device
 
 ![One device](images/functions/device.png)
@@ -262,8 +264,9 @@ Every face reader and kiosk with its state, the punches of today, the last punch
 | **More**, **Send people** | Sends more people to it |
 | **More**, **Remove managers** | Takes the administrator rights on the device away |
 | On a person: **Take face at the device** | The person stands in front of it, and it learns the face |
-| On a person: **Keep here** | The person may stay on this device although they belong to another unit |
+| On a person: **Remove from this device** | Takes the person off this device only |
 
+One person can be on any number of devices, also of other units, and all punches count for that person. FaceMarQ takes people off by itself only when they have left or are blocked.
 FaceMarQ sends new people, faces and removals to the devices by itself. On a device that was just connected, it removes **nobody** until you have looked at the names and answered.
 Later it asks again whenever more than 20 people would go at once.
 
@@ -385,6 +388,8 @@ Whoever may manage users also sees the tab **Sign-ins**, with every attempt of t
 ![How the server is doing](images/functions/system.png)
 
 With Docker, **Update** is here and at the top of every page as soon as there is a new version. One click by an administrator fetches it, saves the database first and starts again. If the new version does not start, the one before comes back by itself.
+
+**Go back to …** starts the version before the last update again, for administrators, when something does not work as it should. All data stays. The newer version can be installed again later.
 
 Version, size of the database, free disk space, the last nightly run, tasks in the background, and how to make backups.
 

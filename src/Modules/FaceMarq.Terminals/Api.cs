@@ -5,6 +5,11 @@ public sealed record LinkInfo(bool Enabled, int Port, int UdpPort, bool HasPassw
 public sealed record TerminalRow(int Id, string Serial, string Name, string? Model, TerminalFamily Family, TerminalMode Mode, int UnitId, string Unit, bool Own, TerminalState State, DateTimeOffset? LastSeen, DateTime? LastPunchAt, int PunchesToday,
     int People, int NoFace, int Missing, int Extra, int OpenJobs, int FailedJobs, int? ClockOffset, string? Contact, string? ContactPhone, DateTimeOffset? RetiredAt);
 public sealed record UnknownRow(string Serial, TerminalFamily Family, string? Address, DateTimeOffset FirstSeen, DateTimeOffset LastSeen);
+public enum CallKind { Connected, NotInstalled, Retired, Double, NoNumber, Silent, Unreadable }
+public sealed record CallRow(CallKind Kind, string Address, string? Serial, string? Name, string? Began, DateTimeOffset At, int Times);
+/// <param name="Since">When listening began; earlier calls are not known.</param>
+/// <param name="Problems">Why FaceMarQ cannot hear devices.</param>
+public sealed record CallsNow(DateTimeOffset Since, IReadOnlyList<string> Problems, IReadOnlyList<CallRow> Calls);
 public sealed record TerminalList(IReadOnlyList<TerminalRow> Terminals, IReadOnlyList<UnknownRow> Unknown, LinkInfo Link);
 public sealed record UnitRef(int Id, string Name);
 public sealed record TerminalMemory(DateTimeOffset? ReadAt, string? Firmware, int? Faces, int? FaceLimit, int? Records, int? RecordLimit, int? Managers, int? Strangers);
@@ -19,7 +24,7 @@ public sealed record ReplaceInput(string? Serial, TerminalFamily Family, string?
 
 /// <summary>Where one person stands on one terminal.</summary>
 public enum PlaceOnTerminal { Ready, NoFace, Waiting, Missing, Extra, Removing, Failed, LeftOut }
-public sealed record TerminalPersonRow(int EmployeeId, string Name, string EmpNo, long? DeviceNo, string Unit, string? Department, Guid? PhotoId, PlaceOnTerminal Place, bool HasFace, bool FaceReady, bool ByHand, string? Problem);
+public sealed record TerminalPersonRow(int EmployeeId, string Name, string EmpNo, long? DeviceNo, string Unit, string? Department, Guid? PhotoId, PlaceOnTerminal Place, bool HasFace, bool FaceReady, bool Guest, string? Problem);
 public sealed record TerminalPeoplePage(IReadOnlyList<TerminalPersonRow> Rows, int Total, IReadOnlyDictionary<string, int> Counts);
 public sealed record PeopleInput(int[] Employees);
 

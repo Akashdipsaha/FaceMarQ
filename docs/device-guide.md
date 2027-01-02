@@ -105,9 +105,10 @@ Open the page of the device in FaceMarQ. **Keep this order:** first copy the fac
 
    ![More things a device can do](images/guide/device-more.png)
 
-2. Do you see a yellow box "… people should not be on this device"? They have left, are blocked, or belong to another unit. Click **See who** and read **all** names.
-   - Somebody still punches at this gate: click the three dots beside the name, then **Keep here**.
-   - When nobody who punches here is left in the list, click **Remove** in the yellow box. It removes everybody still in the list.
+2. Do you see a yellow box "… people should not be on this device"? They have left or are blocked. Click **See who** and read **all** names.
+   - Somebody in the list still works here: open the person and click **More**, **Take back** or **Unblock**.
+   - When only people who should go are left in the list, click **Remove** in the yellow box. It removes everybody in the list.
+   - People of other units are not in this list. One person may be on as many devices as needed.
 3. Click **More**, **Read punches again**. Under **Period** choose the first day, for example four weeks ago (at most 62 days at a time), and click **Read punches**. Missing punches come in, and none is counted twice. The tab **Jobs** shows how many were new.
 
 > **Not sure about a name?** Leave the yellow box and ask first. FaceMarQ removes nobody from a new device until you answer.
@@ -125,7 +126,8 @@ After five minutes, check in this order:
    ```
 
    `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it, or the server is off. Ask your network person.
-4. **A communication password.** If the device has one, write the old one down, then remove it on the device. If nobody knows it, ask the company that installed the device first: the old software may need it for the way back.
+4. **Who is calling.** At the bottom of the page you see every call that reaches FaceMarQ, and why it was not let in. Right device, other CPU ID? Click **This is it**. Empty? The device does not reach this server: check its **Server IP**.
+5. **A communication password.** If the device has one, write the old one down, then remove it on the device. If nobody knows it, ask the company that installed the device first: the old software may need it for the way back.
 
 | You see | What to do |
 | --- | --- |

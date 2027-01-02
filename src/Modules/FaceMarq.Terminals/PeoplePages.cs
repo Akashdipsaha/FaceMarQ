@@ -20,22 +20,12 @@ internal static class PeoplePages
                 .Select(e => new { e.Id, e.Name, e.EmpNo, e.DeviceNo, Unit = e.Unit!.Name, Department = e.Department!.Name, e.PhotoId }).ToListAsync();
             var shown = rows.Select(r => r.Id).ToArray();
             var problems = (await db.TerminalJobs.AsNoTracking().Where(j => j.TerminalId == id && j.State == JobState.Failed && j.EmployeeId != null && shown.Contains(j.EmployeeId.Value)).OrderBy(j => j.Id).Select(j => new { Id = j.EmployeeId!.Value, j.Result }).ToListAsync()).ToLookup(j => j.Id, j => j.Result);
-            return new TerminalPeoplePage([.. rows.Select(r => { var p = all[r.Id]; return new TerminalPersonRow(r.Id, r.Name, r.EmpNo, r.DeviceNo, r.Unit, r.Department, r.PhotoId, p.Place, p.HasFace, p.FaceReady, p.ByHand, p.Place == PlaceOnTerminal.Failed ? problems[r.Id].LastOrDefault() : null); })],
+            return new TerminalPeoplePage([.. rows.Select(r => { var p = all[r.Id]; return new TerminalPersonRow(r.Id, r.Name, r.EmpNo, r.DeviceNo, r.Unit, r.Department, r.PhotoId, p.Place, p.HasFace, p.FaceReady, p.Guest, p.Place == PlaceOnTerminal.Failed ? problems[r.Id].LastOrDefault() : null); })],
                 await found.CountAsync(), counts);
         }).Needs(Permissions.TerminalsView);
 
         api.MapPost("/{id:int}/people/send", (int id, PeopleInput input, Db db, Me me, Facts facts, Clock clock, JobQueue queue) => Send(db, me, facts, clock, queue, new SendInput(input.Employees, [id], SendWhat.Automatic))).Needs(Permissions.TerminalsSend);
         api.MapPost("/{id:int}/people/remove", (int id, PeopleInput input, Db db, Me me, Facts facts, Clock clock, JobQueue queue) => Send(db, me, facts, clock, queue, new SendInput(input.Employees, [id], SendWhat.Remove))).Needs(Permissions.TerminalsSend);
-
-        api.MapPost("/{id:int}/people/keep", async (int id, PeopleInput input, Db db, Views views, Facts facts, Clock clock, Bell bell) =>
-        {
-            await views.OwnDevice(id);
-            var allowed = await Reach.Allowed(db.Employees.AsNoTracking(), clock.Today).Where(e => input.Employees.Contains(e.Id)).Select(e => e.Id).ToListAsync();
-            if (allowed.Count == 0) throw new Problem("Somebody who has left or is blocked cannot be kept on a device.");
-            await PutOn(db, facts, clock, id, allowed);
-            bell.Ring();
-            return new Changed(allowed.Count);
-        }).Needs(Permissions.TerminalsSend);
 
         api.MapPost("/{id:int}/people/enrol", async (int id, PeopleInput input, Db db, Me me, Views views, JobQueue queue, Clock clock) =>
         {
@@ -156,15 +146,15 @@ internal static class PeoplePages
         return people;
     }
 
-    private sealed record PlaceOf(PlaceOnTerminal Place, bool HasFace, bool FaceReady, bool ByHand);
+    private sealed record PlaceOf(PlaceOnTerminal Place, bool HasFace, bool FaceReady, bool Guest);
 
     private static async Task<Dictionary<int, PlaceOf>> Places(Db db, Facts facts, Clock clock, Terminal t)
     {
         var reach = await Reach.Load(db, clock.Today, [t.Id]);
         var picked = facts.Picked(t.Id);
-        var wanted = reach.Wanted(t.Id, picked).ToDictionary(w => w.EmployeeId);
         var rows = await db.TerminalPeople.AsNoTracking().Where(p => p.TerminalId == t.Id).ToDictionaryAsync(p => p.EmployeeId);
-        var kept = picked.Kept.ToHashSet();
+        var wanted = reach.Wanted(t.Id, picked, rows.Keys).ToDictionary(w => w.EmployeeId);
+        var guests = reach.Guests(t.Id, rows.Keys.Union(picked.Kept)).ToHashSet();
         Dictionary<int, PlaceOf> places = [];
         foreach (var id in wanted.Keys.Union(rows.Keys).Union(t.RetiredAt is null ? picked.Left : []))
         {
@@ -181,7 +171,7 @@ internal static class PeoplePages
                 { HasFace: false } => PlaceOnTerminal.NoFace,
                 _ => PlaceOnTerminal.Ready,
             };
-            places[id] = new(place, t.Family == TerminalFamily.Kiosk ? ready : row?.HasFace == true, ready, kept.Contains(id));
+            places[id] = new(place, t.Family == TerminalFamily.Kiosk ? ready : row?.HasFace == true, ready, guests.Contains(id));
         }
         return places;
     }
@@ -214,7 +204,7 @@ internal static class PeoplePages
             if (input.What == SendWhat.Remove)
             {
                 var there = await db.TerminalPeople.Where(p => p.TerminalId == t.Id && able.Contains(p.EmployeeId)).Select(p => p.EmployeeId).ToListAsync();
-                await TakeOff(db, facts, clock, t.Id, able);
+                await TakeOff(db, facts, t.Id, able);
                 jobs += await queue.ForPeople(t.Id, JobKind.RemovePerson, there, me.UserId);
                 continue;
             }
@@ -234,10 +224,10 @@ internal static class PeoplePages
         await facts.Pick(db, terminal, others, [], own);
     }
 
-    public static async Task TakeOff(Db db, Facts facts, Clock clock, int terminal, IReadOnlyCollection<int> people)
+    public static async Task TakeOff(Db db, Facts facts, int terminal, IReadOnlyCollection<int> people)
     {
-        var (own, others) = await Split(db, clock, terminal, people);
-        await facts.Pick(db, terminal, [], own, others);
+        // also those of other units: being on it would keep them there. Sending them again, or a transfer to its unit, ends this
+        await facts.Pick(db, terminal, [], people, []);
     }
 
     /// <summary>Those the terminal would get by itself, and those it would not.</summary>

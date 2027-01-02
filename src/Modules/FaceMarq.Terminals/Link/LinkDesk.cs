@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using FaceMarq.Terminals.Api;
 using Npgsql;
 
 namespace FaceMarq.Terminals.Link;
 
 /// <summary>Connects the conversation with terminals to the database: who may talk, storing punches, handing out jobs.</summary>
-public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts facts, Live live, Bell bell, ILogger<LinkDesk> log) : ILinkDesk
+public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts facts, Live live, Bell bell, CallLog calls, ILogger<LinkDesk> log) : ILinkDesk
 {
     private const int MostUnknown = 200;
     /// <summary>A terminal in order calls in every minute or two.</summary>
@@ -68,14 +69,14 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
 
     private async Task<Caller?> Find(string serial, TerminalFamily? family, string address)
     {
-        if (serial.Length is < 4 or > 60 || !serial.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')) return null;
+        if (serial.Length is < 4 or > 60 || !serial.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')) { calls.Note(CallKind.NoNumber, address, began: LinkService.Plain(System.Text.Encoding.UTF8.GetBytes(serial))); return null; }
         if (!_known.TryGetValue(serial, out var k) || k.ReadAt + Remember < clock.Utc)
         {
             k = await With<Known?>(async (db, services) =>
             {
                 var t = await db.Terminals.FirstOrDefaultAsync(x => x.Serial == serial);
-                if (t is null) { await Unknown(db, services, serial, family, address); return null; }
-                if (t.RetiredAt is not null || t.Family == TerminalFamily.Kiosk) return null;
+                if (t is null) { calls.Note(CallKind.NotInstalled, address, serial); await Unknown(db, services, serial, family, address); return null; }
+                if (t.RetiredAt is not null || t.Family == TerminalFamily.Kiosk) { calls.Note(CallKind.Retired, address, serial, t.Name); return null; }
                 if (family is { } speaks && t.Family != speaks)
                 {
                     // chosen wrongly when it was installed; the language it speaks is certain
@@ -89,7 +90,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         }
         var last = _touched.GetOrAdd(k.Who.Id, k.Last);
         // the protocol knows no secret, only the serial. While the terminal calls in from one address, another one claiming to be it is refused
-        if (last.Address is not null && last.Address != address && last.At + OnlineFor > clock.Utc) { await Double(k, last.Address, address); return null; }
+        if (last.Address is not null && last.Address != address && last.At + OnlineFor > clock.Utc) { calls.Note(CallKind.Double, address, serial, k.Name); await Double(k, last.Address, address); return null; }
         if (last.At + Touch < clock.Utc && _touched.TryUpdate(k.Who.Id, new Place(clock.Utc, address), last)) await Seen(k, address);
         return k.Who;
     }
@@ -115,6 +116,7 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     private Task Seen(Known k, string address) => With(async (db, services) =>
     {
         var id = k.Who.Id;
+        calls.Note(CallKind.Connected, address, k.Who.Serial, k.Name);
         var before = await db.Terminals.Where(t => t.Id == id).Select(t => t.LastSeen).FirstOrDefaultAsync();
         await db.Terminals.Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.LastSeen, clock.Utc).SetProperty(t => t.Address, address));
         var isBack = before is null || clock.Utc - before > OnlineFor;
@@ -143,12 +145,14 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
     });
 
     /// <summary>A sign of life over UDP. True when there is work for the terminal.</summary>
-    public async Task<bool> Alive(string? serial, string address)
+    public async Task<bool> Alive(string? serial, string address, string? began = null)
     {
         if (serial is null)
         {
             // some models do not name themselves here; the address tells when only one terminal has it
             var here = await With((db, _) => db.Terminals.Where(t => t.Address == address && t.RetiredAt == null && t.Family != TerminalFamily.Kiosk).Select(t => t.Serial).Take(2).ToListAsync());
+            // behind Docker or a router several share one address, and then this is most likely one of them
+            if (here.Count == 0) calls.Note(CallKind.NoNumber, address, began: began);
             if (here.Count != 1) return false;
             serial = here[0];
         }

@@ -154,7 +154,7 @@ function Attention({ d, removalsOnly }: { d: TerminalDetail; removalsOnly: boole
   const removal = d.removals && (
     <Note tone="late">
       <b>{plural(d.removals.people, 'person', 'people')} should not be on this device</b>: {d.removals.names.join(', ')}
-      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or belong to another unit. {d.removals.fresh ? 'Nobody has confirmed the people on this device yet, so' : 'Because they are many,'} FaceMarQ asks before it removes them. Nobody is removed until you answer.
+      {d.removals.people > d.removals.names.length && ` and ${count(d.removals.people - d.removals.names.length)} more`}. They have left, are blocked or were taken off by hand. {d.removals.fresh ? 'Nobody has confirmed the people on this device yet, so' : 'Because they are many,'} FaceMarQ asks before it removes them. Nobody is removed until you answer.
       {send && (
         <span className="row wrap tm-answers">
           <Button size="sm" disabled={at.text('place') === 'Extra'} onClick={() => at.set({ tab: 'people', place: 'Extra' })}>
@@ -276,7 +276,6 @@ function People({ d }: { d: TerminalDetail }) {
   useEffect(clear, [place, at.page])
   const send = usePeopleOn<SendResult>(t.id, 'send', sentWords, clear)
   const remove = usePeopleOn<SendResult>(t.id, 'remove', (r) => (r.jobs ? `${people(r.jobs)} will be removed.` : 'Nothing had to be removed.'), clear)
-  const keep = usePeopleOn<Changed>(t.id, 'keep', (r) => `${people(r.count)} will stay on this device.`, clear)
   const enrol = usePeopleOn<Changed>(t.id, 'enrol', () => 'Ask the person to stand in front of the device. It takes the face as soon as it calls in.', clear)
   const change = t.own && t.state !== 'Retired' && t.family !== 'Kiosk' && can('terminals.send')
   const ids = [...picked].map(Number)
@@ -332,7 +331,7 @@ function People({ d }: { d: TerminalDetail }) {
                 cell: (p) => (
                   <span className="tm-two tm-wrap">
                     <span>{p.problem ?? (p.hasFace ? (p.faceReady || t.family === 'Kiosk' ? 'Here and stored' : 'Here, not stored in FaceMarQ') : p.faceReady ? 'Stored, not here' : 'None yet')}</span>
-                    {p.byHand && <small>Sent by hand</small>}
+                    {p.guest && <small>Also works here</small>}
                   </span>
                 ),
               },
@@ -343,7 +342,6 @@ function People({ d }: { d: TerminalDetail }) {
                     trigger={<IconButton icon="dots-three" label={`Actions for ${p.name}`} size="sm" />}
                     items={[
                       { label: 'Send again', icon: 'paper-plane-tilt', hidden: p.place === 'Extra', onSelect: () => send.mutate([p.employeeId]) },
-                      { label: 'Keep here', icon: 'push-pin', hidden: p.place !== 'Extra', onSelect: () => keep.mutate([p.employeeId]) },
                       { label: 'Take face at the device', icon: 'camera', hidden: p.place === 'Extra' || p.place === 'LeftOut', onSelect: () => enrol.mutate([p.employeeId]) },
                       { label: 'Remove from this device', icon: 'user-minus', danger: true, hidden: p.place === 'LeftOut' || p.place === 'Removing', onSelect: () => void askRemove([p.employeeId], p.name) },
                     ]}
@@ -356,11 +354,6 @@ function People({ d }: { d: TerminalDetail }) {
       )}
       {change && (
         <BulkBar selected={picked} noun={picked.size === 1 ? 'person' : 'people'} onClear={clear}>
-          {place === 'Extra' && (
-            <Button kind="quiet" icon="push-pin" busy={keep.isPending} onClick={() => keep.mutate(ids)}>
-              Keep here
-            </Button>
-          )}
           <Button kind="danger-quiet" icon="user-minus" busy={remove.isPending} onClick={() => void askRemove(ids)}>
             Remove
           </Button>

@@ -5,7 +5,7 @@ import { useLive } from '@/app/live'
 import { type Screen, screens } from '@/app/screens'
 import { useSession } from '@/app/session'
 import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, confirm, count } from '@/ui'
-import { Copy, type Draft, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
+import { Copy, type Draft, Heard, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
 import { families, moment, people, plural } from './words'
 
 const back = { to: '/devices', label: 'Devices' }
@@ -103,6 +103,7 @@ export default function Install() {
 
 /** The settings to type on the device, and the wait for its first contact. */
 function Connect({ id }: { id: number }) {
+  const { can } = useSession()
   const list = useApi<TerminalList>('terminals')
   const one = useApi<TerminalDetail>(`terminals/${id}`, {}, { every: 3000 })
   const link = list.data?.link
@@ -191,7 +192,7 @@ function Connect({ id }: { id: number }) {
                   <ul className="tm-help">
                     <li>Is the CPU ID the one in the device's menu? If not, correct it on this page. If the device calls in with another one, it shows up on the page Devices as new.</li>
                     <li>Are the device and this server in the same network?</li>
-                    <li>Do its calls arrive at FaceMarQ? The device must send to port {link?.port}, or whoever runs the server must lead its port to FaceMarQ. If another attendance program still answers there, FaceMarQ hears nothing.</li>
+                    <li>Does its call show up below? If not, it does not reach FaceMarQ: compare the Server IP on the device with the one on this page, and the network.</li>
                     <li>Restart the device. Some models read new settings only then.</li>
                   </ul>
                 )}
@@ -201,6 +202,11 @@ function Connect({ id }: { id: number }) {
           </div>
         </Panel>
       </div>
+      {!here && d?.terminal.own && can('terminals.manage') && (
+        <Panel title="Who is calling" sub="The newest calls that reached FaceMarQ, also those that were not let in">
+          <Heard fit={d.terminal} />
+        </Panel>
+      )}
     </Page>
   )
 }

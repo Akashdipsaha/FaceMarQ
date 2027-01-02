@@ -6,6 +6,7 @@
 #   current   this one works
 #   previous  this one worked before, for "facemarq go-back"
 #   failed    this one did not
+#   left      somebody went back from this one on the page System, which does the same as "facemarq go-back"
 a=/data/app
 image=$(cat /app/version)
 newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; }

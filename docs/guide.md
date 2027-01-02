@@ -763,7 +763,8 @@ Everybody is sent to the devices of their own unit by themselves. You need this 
 
 ### I6. When somebody moves or leaves
 
-- **To another unit:** open the person, **Transfer**, choose the **New unit** and the **First day there**, and click **Transfer** at the bottom.
+- **To another unit:** open the person, **Transfer**, choose the **New unit** and the **First day there**, and click **Transfer** at the bottom. The person is sent to the devices of the new unit and stays on the old ones.
+- **Works in several units:** nothing has to be changed. Send the person to every device where they punch (I5). All punches count for the one person, whichever device they come from. To take somebody off one device, open the person, tab **Devices**, **Take off**.
 - **Leaves:** open the person, **More**, **Mark as left**. Choose the **Last day** and the **Reason**, and click **Mark as left**. After the last day the person is removed from the devices. All attendance stays.
 - **May not enter for some time:** open the person, **More**, **Block**. Choose from when until when, type a **Reason**, and click **Block**.
 
@@ -837,13 +838,14 @@ The page in FaceMarQ shows the **Server IP** and the **CPU ID**; the ports are o
 2. Click **Open device**.\
    You see: **Online**, how many faces it holds, and whether its clock is right.
 3. The box **Clock** has to say **Right**. If it says **Not read yet**, wait a minute or two. If it is wrong, click **Set clock** before anybody punches. A clock that is a few minutes wrong makes people late. If it is more than 10 minutes wrong, the punches are kept aside.
-4. If you see a yellow box "… people should not be on this device", the device knows people who left or belong to another unit. Nobody is removed until you answer. Do it in this order:
+4. If you see a yellow box "… people should not be on this device", the device still knows people who have left or are blocked. Nobody is removed until you answer. Do it in this order:
    - First click **More**, **Fetch faces of all**, and wait until the tab **Jobs** shows that it is done. Then FaceMarQ has a copy of the faces.
-   - Click **See who** and read **all** names. Whoever still punches at this gate: click the three dots beside the name, then **Keep here**.
-   - When nobody who punches here is left in the list, click **Remove**. It removes everybody still in the list.
+   - Click **See who** and read **all** names. Does somebody in the list still work here? Open the person and click **More**, **Take back** or **Unblock**. They then leave the list.
+   - When only people who should go are left in the list, click **Remove**. It removes everybody in the list.
 
    Not sure? Leave the box. FaceMarQ waits as long as you need, and these people can go on punching there. Once nobody is left on the device who should not be there,
-   FaceMarQ takes people off by itself when they leave or move. It asks again when more than 20 would go at once, or when it finds somebody on the device it did not know about.
+   FaceMarQ takes people off by itself when they leave or are blocked.
+   People of other units are never in this box: one person may be on as many devices as needed. It asks again when more than 20 would go at once, or when it finds somebody on the device it did not know about.
 
 **It stays at "Waiting"?** Check in this order:
 
@@ -856,7 +858,8 @@ The page in FaceMarQ shows the **Server IP** and the **CPU ID**; the ports are o
    ```
 
    `TcpTestSucceeded : True` means the way is free. `False` means a firewall or router blocks it: give the table in F6 to your network person.
-4. Does the device have a *communication password*? Write it down, then remove it on the device.
+4. Look at **Who is calling** at the bottom of the page. Every call that reaches FaceMarQ is there, with the reason if it was not let in. Is it the right device with another CPU ID? Click **This is it**. Is the list empty? Then the device does not reach this server: check its **Server IP** again.
+5. Does the device have a *communication password*? Write it down, then remove it on the device.
 
 ### J5. Test it for a week
 
@@ -1131,7 +1134,7 @@ Everything entered after the backup is gone afterwards, so think twice. The pres
 
 ### M3. Update to a new version
 
-**With Docker** it is one click: administrators see **Update** at the top of the page when there is a new version. Click it, then **Update now**, and wait about a minute. All data stays.
+**With Docker** it is one click: administrators see **Update** at the top of the page when there is a new version. Click it, then **Update now**, and wait about a minute. All data stays. Something wrong afterwards? **Setup**, **System**, **Go back to …** starts the version before.
 The steps below are for the installation on Windows without Docker.
 
 **Takes:** 10 minutes.
@@ -1300,7 +1303,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 
 | You see | What to do |
 | --- | --- |
-| "Waiting for the first contact" for more than five minutes | The four checks in J4 |
+| "Waiting for the first contact" for more than five minutes | The checks in J4 |
 | "This server does not listen for wall devices." | FaceMarQ is only being tried on this computer. Install it: [Part F](#part-f-install-it-for-everybody) |
 | "The clock is … ahead" or "… behind" | Click **Set clock**. Punches of a clock that is less than 10 minutes wrong count with the wrong time: correct those days (L3) if somebody became late by it |
 | "… is offline" | Check power, then the network cable, then the router. The punches are safe in the device |
@@ -1310,7 +1313,7 @@ A code in brackets may follow these messages, such as "(Code 258)". You can igno
 | "This device is already installed as …" or "This device was retired as …" | It came with the old records. Open it in the list under **Device Manager**. A retired one can be brought back there, tab **Settings** |
 | "A second device says it is …" | Two devices use one serial number. If you moved the device or its address changed, wait a little. Otherwise find the second device |
 | "Someone unknown was enrolled at …" | Somebody entered a person directly on the device. Add the person in FaceMarQ, or remove the entry |
-| "Should people be removed from …?" | They left, are blocked or belong to another unit. Click **See who**, and **Keep here** for those who still punch there. Then **Remove**. Nobody is removed until you answer |
+| "Should people be removed from …?" | They have left, are blocked or were taken off by hand. Click **See who**, then **Remove**. Nobody is removed until you answer |
 | Job failed: "The device is full." | Remove people who do not punch there |
 | Job failed: "The device has this person without a face." | Take the face: [Part I](#part-i-people-and-their-faces), I4 |
 | Job failed: "This model cannot do that." | Do this step on the device itself |

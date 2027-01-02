@@ -59,7 +59,7 @@ export const places: Record<PlaceOnTerminal, Look & { why: string }> = {
   Waiting: { label: 'On the way', tone: 'away', icon: 'hourglass', why: 'Will be sent as soon as the device calls in.' },
   Missing: { label: 'Missing', tone: 'miss', icon: 'warning-circle', why: 'Should be here and is not.' },
   Failed: { label: 'Failed', tone: 'absent', icon: 'x-circle', why: 'The device refused.' },
-  Extra: { label: 'Should not be here', tone: 'late', icon: 'user-minus', why: 'Has left, is blocked or belongs to a unit that does not punch here.' },
+  Extra: { label: 'Should not be here', tone: 'late', icon: 'user-minus', why: 'Has left, is blocked or was taken off by hand.' },
   Removing: { label: 'Being removed', tone: 'away', icon: 'hourglass', why: 'Goes as soon as the device calls in.' },
   LeftOut: { label: 'Kept off', icon: 'prohibit', why: 'Was taken off this device by hand and is not sent by itself.' },
 }

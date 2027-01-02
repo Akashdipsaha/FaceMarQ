@@ -1,5 +1,6 @@
 // Made from the C# records of the server by "npm run types". Do not edit.
 
+export type CallKind = 'Connected' | 'NotInstalled' | 'Retired' | 'Double' | 'NoNumber' | 'Silent' | 'Unreadable'
 export type Direction = 'None' | 'In' | 'Out'
 export type JobKind = 'SendPerson' | 'SendFace' | 'RemovePerson' | 'Enrol' | 'FetchFace' | 'ReadPunches' | 'RemoveManagers' | 'SetClock' | 'ReadInfo'
 export type JobState = 'Waiting' | 'Sent' | 'Done' | 'Failed' | 'Cancelled'
@@ -8,6 +9,22 @@ export type SendWhat = 'Automatic' | 'NameOnly' | 'Remove'
 export type TerminalFamily = 'Fa' | 'Vf' | 'Kiosk'
 export type TerminalMode = 'Automatic' | 'In' | 'Out'
 export type TerminalState = 'Online' | 'Quiet' | 'Offline' | 'Never' | 'Retired'
+
+export interface CallRow {
+  kind: CallKind
+  address: string
+  serial: string | null
+  name: string | null
+  began: string | null
+  at: string
+  times: number
+}
+
+export interface CallsNow {
+  since: string
+  problems: string[]
+  calls: CallRow[]
+}
 
 export interface Changed {
   count: number
@@ -204,7 +221,7 @@ export interface TerminalPersonRow {
   place: PlaceOnTerminal
   hasFace: boolean
   faceReady: boolean
-  byHand: boolean
+  guest: boolean
   problem: string | null
 }
 

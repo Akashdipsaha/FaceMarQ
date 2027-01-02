@@ -9,9 +9,14 @@ namespace FaceMarq.Platform;
 /// <summary>Raises a problem once and keeps it open until it is over.</summary>
 public sealed class Alerts(Db db, Live live, AlertPost post)
 {
+    /// <summary>An alert that is open already gets the words of today, and nobody is told again.</summary>
     public async Task Raise(string key, Severity severity, string title, string? text = null, string? link = null, int? unitId = null)
     {
-        if (await db.Alerts.IgnoreQueryFilters().AnyAsync(a => a.Key == key && a.ResolvedAt == null)) return;
+        if (await db.Alerts.IgnoreQueryFilters().AnyAsync(a => a.Key == key && a.ResolvedAt == null))
+        {
+            await db.Alerts.IgnoreQueryFilters().Where(a => a.Key == key && a.ResolvedAt == null && (a.Title != title || a.Text != text)).ExecuteUpdateAsync(s => s.SetProperty(a => a.Title, title).SetProperty(a => a.Text, text));
+            return;
+        }
         var alert = db.Alerts.Add(new Alert { Key = key, Severity = severity, Title = title, Text = text, Link = link, UnitId = unitId, RaisedAt = DateTimeOffset.UtcNow });
         try { await db.SaveChangesAsync(); }
         // raised by somebody else in the same moment, as when a device calls over both of its ports

@@ -14,6 +14,15 @@ internal static partial class TerminalPages
             me.Can(Permissions.TerminalsManage) ? await db.UnknownTerminals.AsNoTracking().OrderByDescending(u => u.LastSeen).Select(u => new UnknownRow(u.Serial, u.Family, u.Address, u.FirstSeen, u.LastSeen)).ToListAsync() : [],
             views.Link())).Needs(Permissions.TerminalsView);
 
+        api.MapGet("/calls", async (CallLog calls, Db db) =>
+        {
+            var now = calls.Now();
+            var serials = now.Calls.Where(c => c.Name is not null).Select(c => c.Serial!).ToArray();
+            var mine = await db.Terminals.AsNoTracking().Where(t => serials.Contains(t.Serial)).Select(t => t.Serial).ToListAsync();
+            // devices of units this user does not see stay out, as in the list of devices
+            return now with { Calls = [.. now.Calls.Where(c => c.Name is null || mine.Contains(c.Serial!))] };
+        }).Needs(Permissions.TerminalsManage);
+
         api.MapGet("/contacts", async (Db db) => await db.Contacts.AsNoTracking().OrderBy(c => c.Name).Select(c => new ContactChoice(c.Id, c.Name, c.Phone)).ToListAsync()).Needs(Permissions.TerminalsManage);
 
         api.MapGet("/{id:int}", async (int id, Db db, Views views, Facts facts, Clock clock) =>
@@ -45,7 +54,7 @@ internal static partial class TerminalPages
                 .Select(p => new TerminalPunchRow(p.Id, p.EmployeeId, p.Employee!.Name, p.Employee.EmpNo, p.Employee.PhotoId, p.At, p.Direction, p.PhotoId, p.ReceivedAt)).ToListAsync(), await q.CountAsync());
         }).Needs(Permissions.TerminalsView);
 
-        api.MapPost("", async (InstallInput input, Db db, Me me, LinkDesk desk, Alerts alerts, Live live, Clock clock) =>
+        api.MapPost("", async (InstallInput input, Db db, Me me, LinkDesk desk, CallLog calls, Alerts alerts, Live live, Clock clock) =>
         {
             if (input.Family == TerminalFamily.Kiosk) throw new Problem("Tablets, phones and PCs are paired on their own page.", "family");
             var serial = await FreeSerial(db, input.Serial);
@@ -54,13 +63,13 @@ internal static partial class TerminalPages
             db.Terminals.Add(t);
             await db.SaveChangesAsync();
             await Share(db, me, t.Id, t.UnitId, input.AlsoUnits);
-            await Welcome(db, alerts, serial);
+            await Welcome(db, alerts, calls, serial);
             desk.Forget();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id = t.Id }));
             return new Created(t.Id);
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPut("/{id:int}", async (int id, TerminalInput input, Db db, Me me, Views views, LinkDesk desk, Bell bell) =>
+        api.MapPut("/{id:int}", async (int id, TerminalInput input, Db db, Me me, Views views, LinkDesk desk, CallLog calls, Bell bell) =>
         {
             var t = await views.Own(id);
             await Fill(db, me, t, input);
@@ -72,20 +81,20 @@ internal static partial class TerminalPages
         }).Needs(Permissions.TerminalsManage);
 
         // a number that was mistyped. Once the device has called in, another CPU ID means another device
-        api.MapPut("/{id:int}/serial", async (int id, SerialInput input, Db db, Views views, Facts facts, LinkDesk desk, Alerts alerts, Live live) =>
+        api.MapPut("/{id:int}/serial", async (int id, SerialInput input, Db db, Views views, Facts facts, LinkDesk desk, CallLog calls, Alerts alerts, Live live) =>
         {
             var t = await views.OwnDevice(id);
             if (t.Serial == input.Serial?.Trim()) return Results.NoContent();
             if (facts.Of(id).LinkedAt is not null) throw new Problem("This device has called in with its CPU ID. For another device open it, tab Settings, and click Replace.", "serial", 409);
             t.Serial = await FreeSerial(db, input.Serial);
             await db.SaveChangesAsync();
-            await Welcome(db, alerts, t.Serial);
+            await Welcome(db, alerts, calls, t.Serial);
             desk.Forget();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, Settings settings, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
+        api.MapPost("/{id:int}/replace", async (int id, ReplaceInput input, Db db, Views views, Facts facts, Settings settings, LinkDesk desk, CallLog calls, Alerts alerts, Clock clock, Live live) =>
         {
             var t = await views.OwnDevice(id);
             if (input.Family == TerminalFamily.Kiosk) throw new Problem("Choose the kind of the new device.", "family");
@@ -105,14 +114,14 @@ internal static partial class TerminalPages
             await transaction.CommitAsync();
             // somebody may have read the old ones again before this was final
             settings.Forget();
-            await Welcome(db, alerts, serial);
+            await Welcome(db, alerts, calls, serial);
             await Quiet(alerts, id);
             desk.Forget();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPost("/{id:int}/retire", async (int id, Db db, Views views, LinkDesk desk, Alerts alerts, Clock clock, Live live) =>
+        api.MapPost("/{id:int}/retire", async (int id, Db db, Views views, LinkDesk desk, CallLog calls, Alerts alerts, Clock clock, Live live) =>
         {
             var t = await views.Own(id);
             t.RetiredAt = clock.Utc;
@@ -122,11 +131,12 @@ internal static partial class TerminalPages
             await Empty(db, id, clock, "The device was retired.");
             await Quiet(alerts, id);
             desk.Forget();
+            calls.Settle(t.Serial);
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);
 
-        api.MapPost("/{id:int}/restore", async (int id, Db db, Views views, Facts facts, LinkDesk desk, Bell bell, Live live) =>
+        api.MapPost("/{id:int}/restore", async (int id, Db db, Views views, Facts facts, LinkDesk desk, CallLog calls, Bell bell, Live live) =>
         {
             var t = await views.Own(id, retired: true);
             if (t.RetiredAt is null) return Results.NoContent();
@@ -135,6 +145,7 @@ internal static partial class TerminalPages
             // what it knows has to be read again before anything is sent
             await facts.Change(db, id, _ => new TerminalFacts());
             desk.Forget();
+            calls.Settle(t.Serial);
             bell.Ring();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
             return Results.NoContent();
@@ -201,8 +212,9 @@ internal static partial class TerminalPages
         foreach (var kind in (string[])["offline", "clock", "remove", "double"]) await alerts.Resolve($"terminal-{kind}:{id}");
     }
 
-    private static async Task Welcome(Db db, Alerts alerts, string serial)
+    private static async Task Welcome(Db db, Alerts alerts, CallLog calls, string serial)
     {
+        calls.Settle(serial);
         await db.UnknownTerminals.Where(u => u.Serial == serial).ExecuteDeleteAsync();
         await alerts.Resolve($"terminal-unknown:{serial}");
     }

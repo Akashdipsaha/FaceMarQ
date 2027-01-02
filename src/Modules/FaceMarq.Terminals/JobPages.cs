@@ -91,7 +91,7 @@ internal static class JobPages
                     if (removals.Contains(row.EmployeeId)) row.State = OnTerminal.Present;
                     else if (row.State != OnTerminal.Present) db.TerminalPeople.Remove(row);
                 var notThere = sends.Where(id => rows.All(r => r.EmployeeId != id || r.State != OnTerminal.Present)).ToList();
-                if (notThere.Count > 0) await PeoplePages.TakeOff(db, facts, clock, same.Key, notThere);
+                if (notThere.Count > 0) await PeoplePages.TakeOff(db, facts, same.Key, notThere);
                 if (removals.Count > 0) await PeoplePages.PutOn(db, facts, clock, same.Key, removals);
             }
             await db.SaveChangesAsync();

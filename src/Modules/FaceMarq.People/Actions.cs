@@ -30,9 +30,10 @@ internal static class Actions
             var there = await links.Of(unit.Id);
             var before = people.Select(e => e.UnitId).Distinct().ToList();
             var calendars = await db.Units.Where(u => before.Contains(u.Id)).Select(u => u.HolidayGroupId).Distinct().ToListAsync();
-            var known = await db.TerminalPeople.IgnoreQueryFilters().Where(p => ids.Contains(p.EmployeeId) && p.State != OnTerminal.Removing).Select(p => new { p.TerminalId, p.Terminal!.Name, p.HasFace, Stored = db.DeviceTemplates.Any(t => t.EmployeeId == p.EmployeeId) }).ToListAsync(); // the people were checked
-            var leaves = known.Where(k => there.All(t => t.Id != k.TerminalId)).ToList();
-            return new MoveEffect(people.Count(e => e.UnitId != unit.Id), [.. there.Select(t => t.Name)], [.. leaves.Select(k => k.Name).Distinct().Order()], leaves.Count(k => k.HasFace && !k.Stored), calendars.Any(c => c != unit.HolidayGroupId));
+            var known = await db.TerminalPeople.IgnoreQueryFilters().Where(p => ids.Contains(p.EmployeeId) && p.State != OnTerminal.Removing).Select(p => new { p.TerminalId, p.Terminal!.Name, p.Terminal.Family, p.HasFace, Stored = db.DeviceTemplates.Any(t => t.EmployeeId == p.EmployeeId) }).ToListAsync(); // the people were checked
+            var others = known.Where(k => there.All(t => t.Id != k.TerminalId)).ToList();
+            string[] Names(bool kiosk) => [.. others.Where(k => k.Family == TerminalFamily.Kiosk == kiosk).Select(k => k.Name).Distinct().Order()];
+            return new MoveEffect(people.Count(e => e.UnitId != unit.Id), [.. there.Select(t => t.Name)], Names(false), Names(true), calendars.Any(c => c != unit.HolidayGroupId));
         }).Needs(Permissions.PeopleMove);
 
         api.MapPost("/group", async (GroupInput x, Db db, PeopleWork work) =>

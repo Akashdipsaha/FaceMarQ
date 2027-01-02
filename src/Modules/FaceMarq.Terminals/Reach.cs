@@ -37,7 +37,10 @@ public sealed record Difference(IReadOnlyList<int> SendFace, IReadOnlyList<int> 
     }
 }
 
-/// <summary>Works out who punches where: people of the terminal's unit, of units that use it as well, and of units that share faces with it.</summary>
+/// <summary>
+/// Works out who punches where: people of the terminal's unit, of units that use it as well, and of units that share faces with it.
+/// Somebody may punch at any number of terminals, so whoever works here and is on a terminal already stays there, whatever their unit.
+/// </summary>
 public sealed class Reach
 {
     public sealed record Site(int Id, int UnitId, TerminalFamily Family, IReadOnlySet<int> Units);
@@ -79,12 +82,16 @@ public sealed class Reach
     public sealed record Picture(int EmployeeId, Guid FileId, DateTimeOffset At);
     public static IQueryable<Picture> Pictures(IQueryable<Employee> people, Db db) => people.Where(e => e.PhotoId != null).Join(db.StoredFiles.Where(f => f.ContentType == "image/jpeg"), e => e.PhotoId, f => (Guid?)f.Id, (e, f) => new Picture(e.Id, f.Id, f.CreatedAt));
 
-    public IReadOnlyList<Want> Wanted(int terminal, HandPicked picked)
+    /// <param name="there">Who is on it now.</param>
+    public IReadOnlyList<Want> Wanted(int terminal, HandPicked picked, IEnumerable<int> there)
     {
         if (!Sites.TryGetValue(terminal, out var site)) return [];
         var left = picked.Left.ToHashSet();
-        return [.. site.Units.SelectMany(u => _people[u]).Concat(picked.Kept.Where(_byId.ContainsKey).Select(id => _byId[id])).DistinctBy(p => p.Id).Where(p => !left.Contains(p.Id)).Select(p => Make(p.Id, site.Family))];
+        return [.. site.Units.SelectMany(u => _people[u]).Concat(picked.Kept.Concat(site.Family == TerminalFamily.Kiosk ? [] : there).Where(_byId.ContainsKey).Select(id => _byId[id])).DistinctBy(p => p.Id).Where(p => !left.Contains(p.Id)).Select(p => Make(p.Id, site.Family))];
     }
+
+    /// <summary>Those on it who work here and belong to a unit that is not sent there by itself.</summary>
+    public IReadOnlyList<int> Guests(int terminal, IEnumerable<int> there) => Sites.TryGetValue(terminal, out var site) ? [.. there.Where(id => _byId.TryGetValue(id, out var p) && !site.Units.Contains(p.UnitId))] : [];
 
     private Want Make(int id, TerminalFamily family) => _faces.TryGetValue((id, family), out var f) ? new(id, f.At, _barred.Contains(id), f.Terminal) : new(id, null, _barred.Contains(id));
     public bool HasFace(int employee, TerminalFamily family) => !_barred.Contains(employee) && _faces.ContainsKey((employee, family));

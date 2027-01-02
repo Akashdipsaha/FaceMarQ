@@ -309,6 +309,40 @@
     max-width: 46ch;
     color: var(--ink-2);
   }
+  .tm-heard {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tm-heard li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+  }
+  .tm-heard li + li {
+    border-top: 1px solid var(--line);
+  }
+  .tm-heard li > .tm-two:first-of-type {
+    flex: 1;
+    min-width: 0;
+  }
+  .tm-heard li > .tm-two.end {
+    text-align: right;
+  }
+  .tm-heard code {
+    overflow-wrap: anywhere;
+  }
+  .tm-heard li[data-tone='ok'] > .ico {
+    color: var(--ok);
+  }
+  .tm-heard li[data-tone='late'] > .ico {
+    color: var(--late);
+  }
+  .tm-heard li[data-tone='absent'] > .ico {
+    color: var(--absent);
+  }
   .tm-help {
     display: grid;
     gap: 8px;
