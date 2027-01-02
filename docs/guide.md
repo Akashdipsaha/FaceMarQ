@@ -826,7 +826,7 @@ A device can hold punches the old server never got. Save them before you change 
 5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the device for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
 6. Save. Restart the device if it asks for it.
 
-The page in FaceMarQ uses the same names: **Server IP**, **CPU ID**, **Command port**, **Heartbeat port**. If this device keeps other ports, write them there and click **Save**; they also have to be opened on the server once, see [docker.md](docker.md). The names on devices differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
+The page in FaceMarQ uses the same names: **Server IP**, **CPU ID**, **Command port**, **Heartbeat port**. If this device keeps other ports, write them there and click **Save**; they also have to be opened on the server once. The names on devices differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
 
 ### J4. See it come online
 
