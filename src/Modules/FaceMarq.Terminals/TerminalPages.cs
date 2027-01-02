@@ -16,7 +16,7 @@ internal static partial class TerminalPages
 
         api.MapGet("/contacts", async (Db db) => await db.Contacts.AsNoTracking().OrderBy(c => c.Name).Select(c => new ContactChoice(c.Id, c.Name, c.Phone)).ToListAsync()).Needs(Permissions.TerminalsManage);
 
-        api.MapGet("/{id:int}", async (int id, Db db, Views views, Facts facts, Settings settings, Clock clock) =>
+        api.MapGet("/{id:int}", async (int id, Db db, Views views, Facts facts, Clock clock) =>
         {
             var row = (await views.Rows(id)).FirstOrDefault() ?? throw Problem.NotFound("device");
             var t = await db.Terminals.AsNoTracking().SingleAsync(x => x.Id == id);
@@ -32,8 +32,7 @@ internal static partial class TerminalPages
                 fetch = await ToFetch(db, t, false).CountAsync();
             }
             var waiting = await db.PunchIssues.CountAsync(i => i.TerminalId == id && i.State == IssueState.Open);
-            var (link, ports) = (views.Link(), settings.Private<TerminalPorts>(TerminalPorts.Key(id)));
-            return new TerminalDetail(row, t.Address, t.CreatedAt, f.LinkedAt, t.ContactId, also, groups, new(f.ReadAt, f.Firmware, f.Faces, f.FaceLimit, f.Records, f.RecordLimit, f.Managers, f.Strangers), question, fetch, waiting, ports?.Port ?? link.Port, ports?.UdpPort ?? link.UdpPort);
+            return new TerminalDetail(row, t.Address, t.CreatedAt, f.LinkedAt, t.ContactId, also, groups, new(f.ReadAt, f.Firmware, f.Faces, f.FaceLimit, f.Records, f.RecordLimit, f.Managers, f.Strangers), question, fetch, waiting);
         }).Needs(Permissions.TerminalsView);
 
         api.MapGet("/{id:int}/punches", async (int id, DateOnly? date, int? page, Db db, Clock clock) =>
@@ -72,22 +71,16 @@ internal static partial class TerminalPages
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);
 
-        // what is set on the device. Once it has called in, another CPU ID means another device
-        api.MapPut("/{id:int}/connection", async (int id, ConnectionInput input, Db db, Views views, Facts facts, Settings settings, LinkDesk desk, Alerts alerts, Live live) =>
+        // a number that was mistyped. Once the device has called in, another CPU ID means another device
+        api.MapPut("/{id:int}/serial", async (int id, SerialInput input, Db db, Views views, Facts facts, LinkDesk desk, Alerts alerts, Live live) =>
         {
             var t = await views.OwnDevice(id);
-            var link = views.Link();
-            if (input.Port is null or < 1 or > 65535) throw new Problem("Enter a port from 1 to 65535.", "port");
-            if (input.UdpPort is null or < 1 or > 65535) throw new Problem("Enter a port from 1 to 65535.", "udpPort");
-            if (t.Serial != input.Serial?.Trim())
-            {
-                if (facts.Of(id).LinkedAt is not null) throw new Problem("This device has called in with its CPU ID. For another device open it, tab Settings, and click Replace.", "serial", 409);
-                t.Serial = await FreeSerial(db, input.Serial);
-                await db.SaveChangesAsync();
-                await Welcome(db, alerts, t.Serial);
-                desk.Forget();
-            }
-            await settings.Set(db, TerminalPorts.Key(id), new TerminalPorts(input.Port == link.Port ? null : input.Port, input.UdpPort == link.UdpPort ? null : input.UdpPort));
+            if (t.Serial == input.Serial?.Trim()) return Results.NoContent();
+            if (facts.Of(id).LinkedAt is not null) throw new Problem("This device has called in with its CPU ID. For another device open it, tab Settings, and click Replace.", "serial", 409);
+            t.Serial = await FreeSerial(db, input.Serial);
+            await db.SaveChangesAsync();
+            await Welcome(db, alerts, t.Serial);
+            desk.Forget();
             live.Send(new LiveEvent("terminal", t.UnitId, new { id }));
             return Results.NoContent();
         }).Needs(Permissions.TerminalsManage);

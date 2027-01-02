@@ -45,7 +45,7 @@ Never choose *default settings*, *clear* or *initialise* on the device. That del
 ## 4. Point one device to FaceMarQ
 
 In FaceMarQ: open **Device Manager, Install a device**, enter the 16-digit serial number (on the back or bottom of the device, or under **Menu, System Info, Product Info**) and the unit.
-The page shows the values to enter.
+The page shows the address to enter.
 
 On the device:
 
@@ -54,8 +54,8 @@ On the device:
 3. Open **Push to Server**. Some versions call it *Server* or *Real-time*.
    - Switch: **On**
    - Server IP: the address of the FaceMarQ computer
-   - Command port: **8016** (or the number the page in FaceMarQ shows)
-   - Heartbeat port: **8016** (or the number shown)
+   - Command port: **8016** (or the number on your address card)
+   - Heartbeat port: **8016** (or the number on your address card)
 4. Save, and restart the device if it asks for it.
 
 Usually within a minute the FaceMarQ page changes to **Connected**. The names of the menus differ a little between versions; the photos from step 1 show where the old address is.

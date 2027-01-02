@@ -34,7 +34,7 @@ Do one step, look whether you see what is written here, then do the next. Words 
 1. Open **Device Manager**, **Devices** and click the device. It says **Not connected yet**. That is right, because it has not called FaceMarQ so far.\
    Not there? Click **Retired** above the list. A device that was silent for more than 90 days stands there: open it, tab **Settings**, and click **Bring it back**.
 2. Do people of another unit punch here too? On the tab **Settings**, choose their units under **People of other units who punch here**, and save.
-3. On the tab **Overview** click **Show the settings**. You see the numbers you need at the device. Go on with step 2.
+3. On the tab **Overview** click **Show the settings**. You see the address of the server and the CPU ID. Go on with step 2.
 
 **Is it not in the list?**
 
@@ -49,9 +49,9 @@ Do one step, look whether you see what is written here, then do the next. Words 
    ![Where the device hangs](images/guide/device-place.png)
 
 5. Click **Install**.\
-   You see: the numbers you need at the device, and "Waiting for the first contact". Leave this page open, or take a photo of it.
+   You see: the address of the server and the CPU ID, and "Waiting for the first contact". Leave this page open. The ports are on your **address card**: take it along to the device.
 
-   ![The numbers to enter on the device](images/guide/device-connect.png)
+   ![The settings of the device](images/guide/device-connect.png)
 
 ## Step 2: Save what is on the device
 

@@ -30,12 +30,6 @@ public sealed record TerminalFacts
     public bool ClockIsWrong => ClockOffset is > 600 or < -600;
 }
 
-/// <summary>The ports set on a terminal, where they are not the server's own. For whoever connects it; the server has to be reachable there as well.</summary>
-public sealed record TerminalPorts(int? Port, int? UdpPort)
-{
-    public static string Key(int terminal) => $"terminals.ports.{terminal}";
-}
-
 public sealed class Facts(Settings settings)
 {
     private static readonly SemaphoreSlim One = new(1);

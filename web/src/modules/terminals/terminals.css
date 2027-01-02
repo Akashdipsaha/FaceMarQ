@@ -277,11 +277,12 @@
     align-content: center;
     margin: 0;
   }
-  .tm-set .field {
-    max-width: 260px;
-  }
-  .tm-set > button {
-    justify-self: start;
+  .tm-cpu {
+    display: grid;
+    grid-template-columns: minmax(0, 260px) auto;
+    justify-content: start;
+    align-items: start;
+    gap: 8px;
   }
   .tm-copy {
     display: inline-flex;

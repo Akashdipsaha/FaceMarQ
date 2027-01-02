@@ -41,6 +41,8 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
 
     private readonly ConcurrentDictionary<string, Known> _known = [];
     private readonly ConcurrentDictionary<int, Place> _touched = [];
+    /// <summary>Those whose first call since the start is in the log.</summary>
+    private readonly ConcurrentDictionary<int, bool> _greeted = [];
     private readonly ConcurrentDictionary<int, SemaphoreSlim> _gates = [];
     private readonly ConcurrentDictionary<long, Run> _runs = [];
     /// <summary>Leaves database connections free for the pages when many terminals catch up at once.</summary>
@@ -119,10 +121,11 @@ public sealed class LinkDesk(IServiceScopeFactory scopes, Clock clock, Facts fac
         if (isBack)
         {
             await services.GetRequiredService<Alerts>().Resolve($"terminal-offline:{id}");
-            live.Send(new LiveEvent("terminal", k.UnitId, new { id }));
-            log.LogInformation("Device {Serial} is connected, from {Address}", k.Who.Serial, address);
         }
         var known = facts.Of(id);
+        // the old system may have seen it a minute ago, so being back is not all that counts
+        if (isBack || known.LinkedAt is null) live.Send(new LiveEvent("terminal", k.UnitId, new { id }));
+        if (_greeted.TryAdd(id, true) || isBack || known.LinkedAt is null) log.LogInformation("Device {Serial} is connected, from {Address}", k.Who.Serial, address);
         var linked = known.LinkedAt ?? clock.Utc;
         if (known.LinkedAt is null) await facts.Change(db, id, f => f with { LinkedAt = linked });
         // its clock, its memory and who is on it are read about once a day, and always when it comes back: a short power cut may have reset the clock

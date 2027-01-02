@@ -794,9 +794,9 @@ Do people of another unit punch there too? Choose their units on the tab **Setti
    ![Where the device hangs](images/guide/device-place.png)
 
 5. Click **Install**.\
-   You see: the page **Connect East Mill gate** with the numbers you need at the device, and "Waiting for the first contact". Leave this page open, or take a photo of it.
+   You see: the page **Connect East Mill gate** with the address of the server and the CPU ID, and "Waiting for the first contact". Leave this page open. The ports are on your **address card**: take it along to the device.
 
-   ![The numbers to enter on the device](images/guide/device-connect.png)
+   ![The settings of the device](images/guide/device-connect.png)
 
 ### J2. Save what is on the device
 
@@ -826,7 +826,7 @@ A device can hold punches the old server never got. Save them before you change 
 5. If there is a *communication password*, write it down for the way back, then empty the field. If you only see dots, ask the company that installed the device for it first. If it asks when to send punches, choose *real time*. Set its date and time right.
 6. Save. Restart the device if it asks for it.
 
-The page in FaceMarQ uses the same names: **Server IP**, **CPU ID**, **Command port**, **Heartbeat port**. If this device keeps other ports, write them there and click **Save**; they also have to be opened on the server once. The names on devices differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
+The page in FaceMarQ shows the **Server IP** and the **CPU ID**; the ports are on your address card. The names on devices differ a little between versions. If you do not find a page, look at your photos: it is the page where the old server address stands.
 
 ### J4. See it come online
 
@@ -847,7 +847,7 @@ The page in FaceMarQ uses the same names: **Server IP**, **CPU ID**, **Command p
 
 **It stays at "Waiting"?** Check in this order:
 
-1. Are the numbers on the device exactly those on the page? Look at every digit.
+1. Are the numbers on the device exactly as on your address card? Look at every digit.
 2. Compare the **CPU ID** with the one in the device's menu. If it was mistyped, correct it on the page with the settings (**Show the settings**) and click **Save**.
 3. On a PC beside the device, open **PowerShell** from the Start menu and type this, with your address and port:
 

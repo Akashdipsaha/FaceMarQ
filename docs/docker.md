@@ -82,7 +82,7 @@ New-NetFirewallRule -DisplayName "FaceMarQ heartbeat" -Direction Inbound -Protoc
 powershell -ExecutionPolicy Bypass -File device-ports.ps1 -Command 9922 -Heartbeat 9924
 ```
 
-FaceMarQ then listens on these ports too, and for five minutes the window shows who calls. On Linux, write this into a file `compose.override.yaml` beside `compose.yaml`, then type `docker compose up -d`:
+FaceMarQ then listens on these ports too, and for five minutes the window shows who calls. Does Windows pass the port on to another server, for example the old one (`netsh interface portproxy show all`)? The script asks, ends that, and remembers it: `device-ports.ps1 -Back` puts everything back. On Linux, write this into a file `compose.override.yaml` beside `compose.yaml`, then type `docker compose up -d`:
 
 ```yaml
 services:

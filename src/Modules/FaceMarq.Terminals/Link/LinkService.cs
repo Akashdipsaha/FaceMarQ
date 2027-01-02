@@ -124,7 +124,7 @@ public sealed partial class LinkService(LinkDesk desk, LinkSettings options, Set
         {
             ArrayPool<byte>.Shared.Return(chunk);
             if (!session.Known && !stop.IsCancellationRequested)
-                Tell(address, session.Serial is { } serial ? $"with the CPU ID {Plain(System.Text.Encoding.UTF8.GetBytes(serial))} was not let in: it is not installed, or retired."
+                Tell(address, session.Serial is { } serial ? $"with the CPU ID {Plain(System.Text.Encoding.UTF8.GetBytes(serial))} was not let in: it is not installed, or retired, or another device uses the same CPU ID."
                     : start is null ? "opened the command port and said nothing." : $"did not give a CPU ID. It began with: {Plain(start)}");
             if (session.Open is not null) await session.Lost(stop.IsCancellationRequested ? "The server was stopped." : why);
         }

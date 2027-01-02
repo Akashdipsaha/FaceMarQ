@@ -9,12 +9,12 @@ public sealed record TerminalList(IReadOnlyList<TerminalRow> Terminals, IReadOnl
 public sealed record UnitRef(int Id, string Name);
 public sealed record TerminalMemory(DateTimeOffset? ReadAt, string? Firmware, int? Faces, int? FaceLimit, int? Records, int? RecordLimit, int? Managers, int? Strangers);
 public sealed record RemovalQuestion(int People, bool Fresh, IReadOnlyList<string> Names, IReadOnlyList<int> Employees);
-public sealed record TerminalDetail(TerminalRow Terminal, string? Address, DateTimeOffset CreatedAt, DateTimeOffset? LinkedAt, int? ContactId, IReadOnlyList<UnitRef> AlsoUnits, IReadOnlyList<string> SharedWith, TerminalMemory Memory, RemovalQuestion? Removals, int FacesToFetch, int WaitingPunches, int Port, int UdpPort);
+public sealed record TerminalDetail(TerminalRow Terminal, string? Address, DateTimeOffset CreatedAt, DateTimeOffset? LinkedAt, int? ContactId, IReadOnlyList<UnitRef> AlsoUnits, IReadOnlyList<string> SharedWith, TerminalMemory Memory, RemovalQuestion? Removals, int FacesToFetch, int WaitingPunches);
 public sealed record ContactChoice(int Id, string Name, string? Phone);
 
 public sealed record TerminalInput(string? Name, int? UnitId, int? ContactId, TerminalMode Mode, string? Model, int[] AlsoUnits);
 public sealed record InstallInput(string? Serial, TerminalFamily Family, string? Name, int? UnitId, int? ContactId, TerminalMode Mode, string? Model, int[] AlsoUnits);
-public sealed record ConnectionInput(string? Serial, int? Port, int? UdpPort);
+public sealed record SerialInput(string? Serial);
 public sealed record ReplaceInput(string? Serial, TerminalFamily Family, string? Model);
 
 /// <summary>Where one person stands on one terminal.</summary>

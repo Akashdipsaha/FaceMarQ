@@ -508,8 +508,8 @@ function Settings({ d }: { d: TerminalDetail }) {
           {t.family !== 'Kiosk' && (
             <div>
               <div>
-                <b>CPU ID and ports</b>
-                <p className="muted sm">What is set on the device so that it finds this server.</p>
+                <b>Connection</b>
+                <p className="muted sm">Its CPU ID and the address of this server.</p>
               </div>
               <Button icon="plugs" to={`/devices/install?id=${t.id}`}>
                 Show

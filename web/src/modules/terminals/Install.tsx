@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ConnectionInput, InstallInput, TerminalDetail, TerminalFamily, TerminalList } from '@/api/terminals'
+import type { InstallInput, SerialInput, TerminalDetail, TerminalFamily, TerminalList } from '@/api/terminals'
 import { call, fieldError, useApi, useSend } from '@/app/api'
 import { useLive } from '@/app/live'
 import { type Screen, screens } from '@/app/screens'
 import { useSession } from '@/app/session'
-import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, NumberField, Steps, TextField, confirm, count } from '@/ui'
+import { Button, Icon, Note, Page, Panel, Skeleton, Spinner, Steps, TextField, confirm, count } from '@/ui'
 import { Copy, type Draft, LinkOff, PlaceFields, emptyDraft, useAddress } from './parts'
 import { families, moment, people, plural } from './words'
 
@@ -144,7 +144,7 @@ function Connect({ id }: { id: number }) {
                   </small>
                 )}
               </dd>
-              {d && <OnDevice key={`${d.terminal.serial} ${d.port} ${d.udpPort}`} d={d} />}
+              {d && <CpuId key={d.terminal.serial} d={d} />}
               <dt>Communication password</dt>
               <dd>{link.hasPassword ? 'The one set on this server' : 'Leave empty'}</dd>
               <dt>Send punches</dt>
@@ -191,7 +191,7 @@ function Connect({ id }: { id: number }) {
                   <ul className="tm-help">
                     <li>Is the CPU ID the one in the device's menu? If not, correct it on this page. If the device calls in with another one, it shows up on the page Devices as new.</li>
                     <li>Are the device and this server in the same network?</li>
-                    <li>Does the server listen on the ports that are set on the device, and does its firewall let them in? Whoever runs the server knows.</li>
+                    <li>Do its calls arrive at FaceMarQ? The device must send to port {link?.port}, or whoever runs the server must lead its port to FaceMarQ. If another attendance program still answers there, FaceMarQ hears nothing.</li>
                     <li>Restart the device. Some models read new settings only then.</li>
                   </ul>
                 )}
@@ -205,39 +205,28 @@ function Connect({ id }: { id: number }) {
   )
 }
 
-/** What is set on this one device. The CPU ID can be corrected until the device has called in. */
-function OnDevice({ d }: { d: TerminalDetail }) {
+/** The number the device calls in with. It can be corrected until the device has called. */
+function CpuId({ d }: { d: TerminalDetail }) {
   const { can } = useSession()
   const { id, serial } = d.terminal
-  const link = useApi<TerminalList>('terminals').data?.link
-  const [cpu, setCpu] = useState(serial)
-  const [port, setPort] = useState<number | null>(d.port)
-  const [udpPort, setUdpPort] = useState<number | null>(d.udpPort)
-  const save = useSend(() => call('PUT', `terminals/${id}/connection`, { serial: cpu.trim(), port, udpPort } satisfies ConnectionInput), { areas: ['terminals'], done: 'Saved' })
-  const may = can('terminals.manage') && d.terminal.own
-  const dirty = cpu.trim() !== serial || port !== d.port || udpPort !== d.udpPort
-  const other = link && (port !== link.port || udpPort !== link.udpPort)
-  const send = () => dirty && save.mutate()
-  const onKeyDown = (e: React.KeyboardEvent) => e.key === 'Enter' && send()
+  const [value, setValue] = useState(serial)
+  const save = useSend(() => call('PUT', `terminals/${id}/serial`, { serial: value.trim() } satisfies SerialInput), { areas: ['terminals'], done: 'CPU ID saved' })
+  const dirty = value.trim() !== serial
   return (
     <>
       <dt>CPU ID</dt>
-      <dd className="tm-set">{may && !d.linkedAt ? <TextField aria-label="CPU ID" value={cpu} onChange={setCpu} onKeyDown={onKeyDown} maxLength={60} autoComplete="off" error={fieldError(save.error, 'serial')} /> : <Copy text={serial} label="the CPU ID" />}</dd>
-      <dt>Command port</dt>
-      <dd className="tm-set">{may ? <NumberField aria-label="Command port" value={port} onChange={setPort} onKeyDown={onKeyDown} maxLength={5} autoComplete="off" error={fieldError(save.error, 'port')} /> : <Copy text={String(d.port)} label="the port" />}</dd>
-      <dt>Heartbeat port</dt>
-      <dd className="tm-set">{may ? <NumberField aria-label="Heartbeat port" value={udpPort} onChange={setUdpPort} onKeyDown={onKeyDown} maxLength={5} autoComplete="off" error={fieldError(save.error, 'udpPort')} /> : <Copy text={String(d.udpPort)} label="the heartbeat port" />}</dd>
-      {may && (
-        <>
-          <dt />
-          <dd className="tm-set">
-            <Button kind={dirty ? 'primary' : 'secondary'} disabled={!dirty} busy={save.isPending} onClick={send}>
+      <dd>
+        {d.linkedAt || !d.terminal.own || !can('terminals.manage') ? (
+          <Copy text={serial} label="the CPU ID" />
+        ) : (
+          <form className="tm-cpu" noValidate onSubmit={(e) => (e.preventDefault(), dirty && save.mutate())}>
+            <TextField aria-label="CPU ID" value={value} onChange={setValue} maxLength={60} autoComplete="off" error={fieldError(save.error, 'serial')} />
+            <Button submit kind={dirty ? 'primary' : 'secondary'} disabled={!dirty} busy={save.isPending}>
               Save
             </Button>
-            <small className="muted">{other ? `FaceMarQ itself listens on ${link.port}. Other ports have to be opened on the server once; saving them here does not do that.` : 'Write here what is set on the device.'}</small>
-          </dd>
-        </>
-      )}
+          </form>
+        )}
+      </dd>
     </>
   )
 }
