@@ -65,7 +65,7 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
                 if (await db.Units.FirstOrDefaultAsync(u => u.Code == "A") is { } known)
                 {
                     var b = await db.Units.FirstAsync(u => u.Code == "B");
-                    return (known.Id, b.Id, (await db.Employees.FirstAsync(e => e.UnitId == known.Id)).Id, (await db.Employees.FirstAsync(e => e.UnitId == b.Id)).Id);
+                    return (known.Id, b.Id, (await db.Employees.SingleAsync(e => e.EmpNo == "A1")).Id, (await db.Employees.SingleAsync(e => e.EmpNo == "B1")).Id);
                 }
                 var type = await db.UnitTypes.FirstAsync();
                 Unit one = new() { Code = "A", Name = "Unit A", TypeId = type.Id }, two = new() { Code = "B", Name = "Unit B", TypeId = type.Id };
@@ -162,7 +162,7 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         var care = ActivatorUtilities.CreateInstance<FaceMarq.Terminals.Care>(server.Services);
         var bela = await server.InDb(async (db, _) =>
         {
-            var e = new Employee { EmpNo = "B7", Name = "Gone Test", DeviceNo = 107, UnitId = b, State = EmployeeState.Left, LeftOn = new(2026, 1, 1) };
+            var e = new Employee { EmpNo = "B7", Name = "Gone Leaver", DeviceNo = 107, UnitId = b, State = EmployeeState.Left, LeftOn = new(2026, 1, 1) };
             db.Employees.Add(e);
             await db.SaveChangesAsync();
             return e.Id;
@@ -217,7 +217,7 @@ public sealed class ServerTests(TestServer server) : IClassFixture<TestServer>
         var (here, other, guest) = await server.InDb(async (db, s) =>
         {
             Terminal one = new() { Serial = "9900000000000081", Name = "Gate one", Family = TerminalFamily.Fa, UnitId = a, LastSeen = DateTimeOffset.UtcNow }, two = new() { Serial = "9900000000000082", Name = "Gate two", Family = TerminalFamily.Fa, UnitId = b, LastSeen = DateTimeOffset.UtcNow };
-            var e = new Employee { EmpNo = "B8", Name = "Guest Test", DeviceNo = 108, UnitId = b, Units = [new() { Since = new(2020, 1, 1), UnitId = b }] };
+            var e = new Employee { EmpNo = "B8", Name = "Guest Visitor", DeviceNo = 108, UnitId = b, Units = [new() { Since = new(2020, 1, 1), UnitId = b }] };
             db.AddRange(one, two, e);
             await db.SaveChangesAsync();
             db.TerminalPeople.Add(new TerminalPerson { TerminalId = one.Id, EmployeeId = e.Id, State = OnTerminal.Present, HasFace = true, UpdatedAt = DateTimeOffset.UtcNow });
